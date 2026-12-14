@@ -1,0 +1,69 @@
+name: Data a web
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 3 1 * *'   # 1. den v měsíci ve 3:00 UTC: nová místa z OpenStreetMap
+  workflow_dispatch:
+    inputs:
+      data:
+        description: 'Stáhnout znovu místa z OpenStreetMap'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: web
+  cancel-in-progress: false
+
+jobs:
+  data:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.data)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stáhnout místa z OpenStreetMap
+        run: node scripts/build-places.mjs
+      - name: Uložit data
+        run: |
+          git config user.name "kam-dnes-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/places.json
+          git diff --cached --quiet || git commit -m "Data: místa z OpenStreetMap $(date +%Y-%m-%d)"
+          git push
+
+  deploy:
+    needs: data
+    if: always() && (needs.data.result == 'success' || needs.data.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Připravit web
+        run: |
+          mkdir _site
+          cp -r index.html styles.css app.js stack.js config.js sw.js manifest.webmanifest icons vendor data _site/
+          rm -f _site/data/curated.json
+          sed -i "s/kamdnes-v1/kamdnes-$(git rev-parse --short HEAD)/" _site/sw.js
+          if [ -n "${{ secrets.MAPY_KEY }}" ]; then
+            echo "window.KAMDNES_CONFIG = { mapyKey: '${{ secrets.MAPY_KEY }}' };" > _site/config.js
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: dep
+        uses: actions/deploy-pages@v4
