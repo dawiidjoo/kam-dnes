@@ -43,7 +43,7 @@ jobs:
 
   deploy:
     needs: data
-    if: always() && (needs.data.result == 'success' || needs.data.result == 'skipped')
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
