@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kam dnes – výlety po Česku</title>
+<meta name="description" content="Rodinné výlety po Česku podle času, nálady a počasí. Funguje offline.">
+<meta name="theme-color" content="#2f5d50">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header><div class="hero"><div class="wrap herow"><div><h1>Kam dnes</h1><p>Výlety po Česku pro celou rodinu, podle času, nálady a počasí</p></div><div class="hbtn"><button type="button" class="pill" id="pill"></button><button type="button" class="pill" id="inst" hidden>Nainstalovat do telefonu</button></div></div>
+<svg class="hills" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="1010" cy="42" r="24" fill="#f3c27c"/>
+<path d="M0 104 Q160 40 320 92 T640 78 T930 66 T1200 88 V150 H0Z" fill="#b4cdb8"/>
+<g fill="#93b39c"><rect x="303" y="66" width="34" height="30"/><rect x="298" y="56" width="10" height="16"/><rect x="332" y="56" width="10" height="16"/><path d="M313 66 l7-13 7 13z"/></g>
+<g stroke="#93b39c" stroke-width="3" fill="none" stroke-linecap="round"><path d="M922 68 L930 36 L938 68 M925 56 H935 M927 46 H933"/></g><rect x="923" y="29" width="14" height="8" rx="2" fill="#93b39c"/>
+<path d="M0 128 Q220 86 450 118 T860 112 T1200 104 V150 H0Z" fill="#7fa58b"/>
+<g fill="#5f8a70"><path d="M110 118 l11 -26 11 26z"/><path d="M132 120 l9 -20 9 20z"/><path d="M690 116 l11 -26 11 26z"/><path d="M712 118 l9 -20 9 20z"/><path d="M1080 110 l11 -26 11 26z"/></g>
+<path d="M0 150 Q300 124 600 142 T1200 136 V150 Z" fill="var(--bg)"/>
+</svg></div>
+<nav role="tablist">
+<button role="tab" data-v="dnes" aria-selected="true">Kam dnes</button>
+<button role="tab" data-v="profil" aria-selected="false">Rodina</button>
+<button role="tab" data-v="hist" aria-selected="false">Moje místa</button>
+<button role="tab" data-v="sbirka" aria-selected="false">Sbírka</button>
+<button role="tab" data-v="data" aria-selected="false">Data</button>
+</nav></header>
+
+<main class="wrap">
+<section id="v-dnes">
+<div class="grid">
+<form class="card" id="ask">
+<h2>Kam vyrazíme?</h2>
+<label class="f">Odkud</label>
+<div class="chips" id="from"></div>
+<div class="sub" id="fromv" style="font-size:13px;margin-top:6px"></div>
+<label class="f">Kdy</label>
+<div class="chips" id="when"></div>
+<input type="date" id="wdate" style="margin-top:8px" hidden>
+<label class="f" for="hrs">Kolik máme času</label>
+<div class="val" id="hrsv"></div>
+<input type="range" id="hrs" min="2" max="12" step="1">
+<label class="f">Jak pojedeme</label>
+<div class="chips" id="tr"></div>
+<label class="f">Na co máme chuť</label>
+<div class="chips" id="cats"></div>
+<details class="more"><summary>Upřesnit: nálada, počasí, cesta, známky</summary>
+<label class="f" for="maxt">Nejdéle na cestu tam</label>
+<div class="val" id="maxtv"></div>
+<input type="range" id="maxt" min="0" max="7" step="1">
+<label class="f">Nálada</label>
+<div class="chips" id="mood"></div>
+<label class="f">Chceme</label>
+<div class="chips" id="mode"></div>
+<label class="f" id="wxl">Počasí</label>
+<div class="chips" id="wx"></div>
+<label class="f">Kde chceme být</label>
+<div class="chips" id="env"></div>
+<label class="f">Kolik míst</label>
+<div class="chips" id="multi"></div>
+<label class="f">Turistické známky</label>
+<div class="chips" id="znf"></div>
+<div class="foot" style="margin-top:14px">Offline volíte počasí ručně. Když je appka online, vezme si předpověď z Open-Meteo.</div>
+</details>
+<button class="go" type="submit">Najít výlety</button>
+</form>
+<div>
+<div class="mapbox"><div id="map" role="region" aria-label="Mapa s doporučenými výlety"></div><div class="mapnote" id="mapnote"></div></div>
+<div class="res" id="res"></div>
+</div>
+</div>
+</section>
+
+<section id="v-profil" hidden>
+<div class="head2"><h2>Profil rodiny</h2><span class="sub">Ukládá se jen v tomto zařízení</span></div>
+<div class="two" style="margin-top:16px">
+<div class="card"><h2>Kde bydlíme</h2>
+<label class="f" for="addr">Adresa domova</label>
+<input type="text" id="addr" list="addrs" autocomplete="off">
+<datalist id="addrs"></datalist>
+<div class="sub" id="addrv" style="font-size:13px;margin-top:4px"></div>
+<button class="small" id="homegps" type="button" style="margin-top:8px">Nastavit podle polohy (jsem doma)</button>
+<label class="f">Uložená místa</label>
+<div id="saved"></div><button class="small" id="addsaved" type="button">+ Přidat místo (chata, babička…)</button>
+<h2 style="margin-top:22px">Děti</h2><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button>
+</div>
+<div class="card"><h2>Co zvládneme</h2>
+<label class="f" for="walk">Nejvíc pěšky celkem (docházka tam a zpět i okruh)</label><div class="val" id="walkv"></div>
+<input type="range" id="walk" min="1" max="15" step="1">
+<label class="check"><input type="checkbox" id="stroller"> Bereme kočárek</label>
+<label class="f">Potřebujeme na místě</label><div class="chips" id="needs"></div>
+<label class="f" for="budget">Vstupné pro celou rodinu</label>
+<select id="budget"><option value="0">Neřešíme</option><option value="1000">Do 1 000 Kč</option><option value="500">Do 500 Kč</option><option value="-1">Jen zdarma</option></select>
+<label class="f">Co nás baví</label><div id="ints"></div><div class="sub" style="font-size:13px">Rozbalte skupinu a vyberte, co vás baví. V „Kam dnes“ pak stačí zvolit jen hlavní skupinu.</div></div>
+</div>
+</section>
+
+<section id="v-hist" hidden>
+<div class="head2"><h2>Moje místa</h2><span class="sub">Navštívená místa a seznam „Chceme někdy“ zpřesňují doporučení</span></div>
+<div class="stats" id="stats"></div>
+<div class="two">
+<div class="card"><h2>Import z Google a Mapy.com</h2>
+<p class="sub" style="margin-top:0">Nahrajte export z <a href="https://takeout.google.com/" target="_blank" rel="noopener">Google Takeout</a> (Uložené seznamy jako CSV, Recenze jako JSON) nebo body z Mapy.com jako GPX či KML. Appka místa spáruje se svou databází.</p>
+<input type="file" id="imp" multiple accept=".csv,.json,.gpx,.kml">
+<div id="impres" style="margin-top:12px"></div></div>
+<div class="card"><h2>Chceme někdy</h2><div id="wish"></div>
+<div class="row" style="margin-top:8px"><div><input type="text" id="wp" list="wpl" aria-label="Místo" placeholder="Začněte psát název" autocomplete="off"><datalist id="wpl"></datalist></div><div><button class="small" type="button" id="wadd">+ Přidat</button></div></div></div>
+<div class="card" style="grid-column:1/-1"><h2>Zapsat výlet</h2>
+<div class="row"><div><label class="f" for="hp">Místo</label><input type="text" id="hp" list="hpl" placeholder="Začněte psát název" autocomplete="off"><datalist id="hpl"></datalist></div>
+<div><label class="f" for="hd">Datum</label><input type="date" id="hd"></div>
+<div><label class="f" for="hr">Hodnocení</label><select id="hr"><option value="5">5 – skvělé</option><option value="4" selected>4 – dobré</option><option value="3">3 – ujde</option><option value="2">2 – slabé</option><option value="1">1 – nikdy více</option></select></div>
+<div><label class="check"><input type="checkbox" id="ha" checked> Chceme znovu</label></div>
+<div><button class="go" style="margin:0" id="hadd" type="button">Uložit</button></div></div></div>
+<div class="card" style="grid-column:1/-1"><h2>Navštívená</h2><table class="stack"><thead><tr><th>Místo</th><th>Kdy</th><th>Hodnocení</th><th>Znovu</th><th></th></tr></thead><tbody id="htb"></tbody></table></div>
+</div>
+</section>
+
+<section id="v-sbirka" hidden>
+<div class="lvl" id="lvl"></div>
+<div class="two" style="margin-top:16px">
+<div class="card"><h2>Mapa objevů</h2><div class="kraje" id="kraje"></div><p class="sub" id="okresy" style="font-size:14px;margin-bottom:0"></p></div>
+<div class="card"><h2>Turistické známky</h2><div id="zn"></div>
+<label class="f" for="zncount">Kolik známek už máte ve sbírce mimo appku</label>
+<input type="number" id="zncount" min="0" max="7000" inputmode="numeric">
+<p class="sub" style="font-size:13px">Známky u míst jsou zatím označené jen u vybraných míst.</p></div>
+</div>
+<div class="card" style="margin-top:20px"><div class="head2"><h2>Odznaky</h2><span class="sub">Bronz, stříbro, zlato, platina, legenda. Velké kategorie mají vyšší laťku.</span></div><div id="badges"></div></div>
+<div class="card" style="margin-top:20px"><div class="head2"><h2>Cestovní pasy</h2><span class="sub">Za každé navštívené místo razítko. Klepnutím dítě zvolí, jak se mu líbilo.</span></div><div id="pasy"></div></div>
+</section>
+<section id="v-data" hidden>
+<div class="head2"><h2>Data a aktualizace</h2><span class="sub">Appka běží offline z dat v zařízení. Internet je potřeba jen na aktualizaci.</span></div>
+<div class="two" style="margin-top:16px">
+<div class="card"><h2>Stav dat</h2><div id="dstat"></div>
+<button class="go" type="button" id="upd">Aktualizovat data</button>
+<h2 style="margin-top:22px">Záloha</h2><p class="sub" style="font-size:14px">Profil, historie a sbírka jsou jen v tomto zařízení. Zálohu si uložte třeba do cloudu.</p><div class="row"><div><button class="small" type="button" id="bkp">Stáhnout zálohu</button></div><div><label class="small" style="display:inline-flex;align-items:center">Obnovit ze zálohy<input type="file" id="rst" accept=".json" hidden></label></div></div>
+<div id="prog" style="margin-top:14px"></div></div>
+<div class="card"><h2>Co je v zařízení</h2><table><thead><tr><th>Kategorie</th><th>Míst</th></tr></thead><tbody id="pkg"></tbody></table>
+<p class="sub" style="font-size:14px">Počasí se nestahuje dopředu. Když jste zrovna online, appka si vezme předpověď z Open-Meteo, jinak ho volíte ručně. Podkladová mapa se načítá z internetu a dlaždice, které jste už viděli, zůstanou v mezipaměti. Navigaci předá do appky Mapy.com, která má vlastní offline mapy.</p></div>
+</div>
+</section>
+<p class="foot">Místa: OpenStreetMap (© přispěvatelé OSM, ODbL) a ručně ověřený výběr. Otevírací doby, vstupné a zázemí jsou orientační, před cestou je ověřte. Doporučení počítá bodování přímo v zařízení, bez AI a bez placených služeb.</p>
+</main>
+
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="stack.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Kam dnes – výlety po Česku",
+  "short_name": "Kam dnes",
+  "description": "Rodinné výlety po Česku podle času, nálady a počasí. Funguje offline.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f3ee",
+  "theme_color": "#2f5d50",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
