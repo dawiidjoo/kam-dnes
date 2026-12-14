@@ -5,10 +5,27 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const OVERPASS = process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
+const OVERPASS_ENV = process.env.OVERPASS_URL;
 const MOCK = process.env.OVERPASS_MOCK;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+const OK = {
+  'Středočeský': 'Benešov,Beroun,Kladno,Kolín,Kutná Hora,Mělník,Mladá Boleslav,Nymburk,Praha-východ,Praha-západ,Příbram,Rakovník',
+  'Jihočeský': 'České Budějovice,Český Krumlov,Jindřichův Hradec,Písek,Prachatice,Strakonice,Tábor',
+  'Plzeňský': 'Domažlice,Klatovy,Plzeň-město,Plzeň-jih,Plzeň-sever,Rokycany,Tachov',
+  'Karlovarský': 'Cheb,Karlovy Vary,Sokolov',
+  'Ústecký': 'Děčín,Chomutov,Litoměřice,Louny,Most,Teplice,Ústí nad Labem',
+  'Liberecký': 'Česká Lípa,Jablonec nad Nisou,Liberec,Semily',
+  'Královéhradecký': 'Hradec Králové,Jičín,Náchod,Rychnov nad Kněžnou,Trutnov',
+  'Pardubický': 'Chrudim,Pardubice,Svitavy,Ústí nad Orlicí',
+  'Vysočina': 'Havlíčkův Brod,Jihlava,Pelhřimov,Třebíč,Žďár nad Sázavou',
+  'Jihomoravský': 'Blansko,Brno-město,Brno-venkov,Břeclav,Hodonín,Vyškov,Znojmo',
+  'Olomoucký': 'Jeseník,Olomouc,Prostějov,Přerov,Šumperk',
+  'Zlínský': 'Kroměříž,Uherské Hradiště,Vsetín,Zlín',
+  'Moravskoslezský': 'Bruntál,Frýdek-Místek,Karviná,Nový Jičín,Opava,Ostrava-město'
+};
+const OKRESY = {};
+for (const [k, v] of Object.entries(OK)) for (const o of v.split(',')) OKRESY[o] = k;
 const KRAJ = { '10': 'Praha', '20': 'Středočeský', '31': 'Jihočeský', '32': 'Plzeňský', '41': 'Karlovarský', '42': 'Ústecký', '51': 'Liberecký', '52': 'Královéhradecký', '53': 'Pardubický', '63': 'Vysočina', '64': 'Jihomoravský', '71': 'Olomoucký', '72': 'Zlínský', '80': 'Moravskoslezský' };
 
 // Výběr objektů z OSM. Každý řádek: Overpass filtr a funkce, která z tagů určí podkategorie.
@@ -111,14 +128,20 @@ const DEF = {
   vino: [1, 0.5, 1, 0, 90, 'p'], speciality: [1, 0.5, 1, 0, 60, 'zp'], restaurace: [1, 0.5, 1, 0, 90, 'p'], farmobchody: [1, 0.3, 1, 0, 30, 'p']
 };
 
+const SERVERS = OVERPASS_ENV ? [OVERPASS_ENV] : ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function overpass(q) {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
+    const url = SERVERS[i % SERVERS.length];
     try {
-      const r = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'kam-dnes-planovac/1.0 (rodinny projekt)' } });
-      if (r.ok) return (await r.json()).elements || [];
-      console.warn('Overpass', r.status, '— zkouším znovu');
-    } catch (e) { console.warn('Overpass chyba', e.message); }
-    await sleep(15000 * (i + 1));
+      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'kam-dnes-planovac/1.0 (rodinny projekt; github actions)' } });
+      const text = await r.text();
+      if (r.ok && text.trimStart().startsWith('{')) {
+        const j = JSON.parse(text);
+        if (j.remark && /runtime error|timed out|out of memory/i.test(j.remark)) console.warn('Overpass poznámka:', j.remark.slice(0, 200));
+        else return j.elements || [];
+      } else console.warn('Overpass', url, r.status, text.replace(/\s+/g, ' ').slice(0, 200));
+    } catch (e) { console.warn('Overpass chyba', url, e.message); }
+    await sleep(10000 * (i + 1));
   }
   throw new Error('Overpass nedostupné');
 }
@@ -132,21 +155,32 @@ async function main() {
   let areas;
   if (MOCK) areas = JSON.parse(fs.readFileSync(MOCK, 'utf8')).areas;
   else {
-    const els = await overpass('[out:json][timeout:120];rel["ISO3166-2"~"^CZ-"]["admin_level"~"^(6|7)$"];out tags;');
-    areas = els.map(e => ({ code: e.tags['ISO3166-2'], name: e.tags.name, level: e.tags.admin_level }))
-      .filter(a => a.level === '7' || a.code === 'CZ-10');
+    // okresy hledáme podle názvu v hranicích Česka; kraj doplníme z tabulky OKRESY (nezávisí na ISO kódech v OSM)
+    const els = await overpass('[out:json][timeout:180];area["ISO3166-1"="CZ"]["admin_level"="2"]->.cz;rel(area.cz)["boundary"="administrative"]["name"~"^[Oo]kres "];out ids tags;');
+    const seen = new Set();
+    areas = [{ q: 'area["ISO3166-2"="CZ-10"]', name: 'Praha', kraj: 'Praha' }];
+    for (const e of els) {
+      const name = String(e.tags.name).replace(/^[Oo]kres /, '').trim();
+      const kraj = OKRESY[name];
+      if (!kraj || seen.has(name)) continue;
+      seen.add(name);
+      areas.push({ q: `area(${3600000000 + e.id})`, name, kraj });
+    }
+    const missing = Object.keys(OKRESY).filter(n => !seen.has(n));
+    if (missing.length) console.warn('Nenalezené okresy:', missing.join(', '));
   }
   console.log('Okresů ke stažení:', areas.length);
   const byKey = new Map();
+  let empty = 0;
   for (const [i, a] of areas.entries()) {
-    const kraj = KRAJ[a.code.slice(3, 5)] || '?';
-    const okres = a.code === 'CZ-10' ? 'Praha' : a.name.replace(/^[Oo]kres /, '');
+    const kraj = a.kraj, okres = a.name;
     let els;
-    if (MOCK) els = JSON.parse(fs.readFileSync(MOCK, 'utf8')).elements[a.code] || [];
+    if (MOCK) els = JSON.parse(fs.readFileSync(MOCK, 'utf8')).elements[a.name] || [];
     else {
-      const q = `[out:json][timeout:180];area["ISO3166-2"="${a.code}"]->.a;(${SELECTORS.map(s => s + '(area.a);').join('')});out center tags;`;
-      els = await overpass(q);
-      await sleep(3000);
+      const q = `[out:json][timeout:300];${a.q}->.a;(${SELECTORS.map(s => s + '(area.a);').join('')});out center tags;`;
+      try { els = await overpass(q); } catch (e) { console.warn('Přeskakuji', okres, e.message); els = []; }
+      if (!els.length) empty++;
+      await sleep(5000);
     }
     for (const e of els) {
       const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
@@ -166,6 +200,7 @@ async function main() {
     }
     console.log(`${i + 1}/${areas.length} ${okres}: celkem ${byKey.size}`);
   }
+  if (!MOCK && (byKey.size < 500 || empty > areas.length / 3)) throw new Error(`Málo dat z OSM (${byKey.size} míst, ${empty} prázdných okresů), data neukládám.`);
   // ručně vybraná místa mají přednost; OSM duplikáty v okolí 600 m se stejným názvem vypustíme
   const osm = [...byKey.values()].filter(p => !curated.some(c => dist(c.lat, c.lon, p.lat, p.lon) < 0.6 &&
     (norm(c.n).includes(norm(p.n)) || norm(p.n).includes(norm(c.n)) || c.t.some(x => p.t.includes(x)))));
