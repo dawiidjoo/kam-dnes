@@ -150,38 +150,55 @@ const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '
 const dist = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 6371; };
 const r4 = x => Math.round(x * 1e4) / 1e4;
 
+// bod v mnohoúhelníku: počítá průsečíky se všemi hranami (vnější i vnitřní), kruhy není třeba skládat
+function inside(lat, lon, edges) {
+  let c = false;
+  for (const [y1, x1, y2, x2] of edges) if ((y1 > lat) !== (y2 > lat) && lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) c = !c;
+  return c;
+}
+function toOkres(rel, name, kraj) {
+  const edges = []; let s = 90, w = 180, n = -90, e = -180;
+  for (const m of rel.members || []) {
+    if (m.type !== 'way' || !m.geometry) continue;
+    const g = m.geometry;
+    for (let i = 1; i < g.length; i++) {
+      edges.push([g[i - 1].lat, g[i - 1].lon, g[i].lat, g[i].lon]);
+      s = Math.min(s, g[i].lat); n = Math.max(n, g[i].lat); w = Math.min(w, g[i].lon); e = Math.max(e, g[i].lon);
+    }
+  }
+  return { name, kraj, edges, bb: [s, w, n, e] };
+}
+const CZ = 'area["ISO3166-1"="CZ"]["admin_level"="2"]->.cz;';
+
 async function main() {
   const curated = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/curated.json'), 'utf8'));
-  let areas;
-  if (MOCK) areas = JSON.parse(fs.readFileSync(MOCK, 'utf8')).areas;
-  else {
-    // okresy hledáme podle názvu v hranicích Česka; kraj doplníme z tabulky OKRESY (nezávisí na ISO kódech v OSM)
-    const els = await overpass('[out:json][timeout:180];area["ISO3166-1"="CZ"]["admin_level"="2"]->.cz;rel(area.cz)["boundary"="administrative"]["name"~"^[Oo]kres "];out ids tags;');
-    const seen = new Set();
-    areas = [{ q: 'area["ISO3166-2"="CZ-10"]', name: 'Praha', kraj: 'Praha' }];
-    for (const e of els) {
-      const name = String(e.tags.name).replace(/^[Oo]kres /, '').trim();
-      const kraj = OKRESY[name];
-      if (!kraj || seen.has(name)) continue;
-      seen.add(name);
-      areas.push({ q: `area(${3600000000 + e.id})`, name, kraj });
-    }
-    const missing = Object.keys(OKRESY).filter(n => !seen.has(n));
-    if (missing.length) console.warn('Nenalezené okresy:', missing.join(', '));
+  // 1) hranice okresů (jeden dotaz), kraj podle tabulky OKRESY
+  let rels;
+  if (MOCK) rels = JSON.parse(fs.readFileSync(MOCK, 'utf8')).okresy;
+  else rels = await overpass(`[out:json][timeout:600];${CZ}(rel(area.cz)["boundary"="administrative"]["name"~"^[Oo]kres "];rel(area.cz)["boundary"="administrative"]["name"="Praha"];);out geom;`);
+  const okresy = []; const seen = new Set();
+  for (const r of rels) {
+    const nm = String(r.tags.name).replace(/^[Oo]kres /, '').trim();
+    const kraj = nm === 'Praha' ? 'Praha' : OKRESY[nm];
+    if (!kraj || seen.has(nm)) continue;
+    seen.add(nm); okresy.push(toOkres(r, nm, kraj));
   }
-  console.log('Okresů ke stažení:', areas.length);
+  const missing = [...Object.keys(OKRESY), 'Praha'].filter(n => !seen.has(n));
+  console.log('Okresů:', okresy.length, missing.length ? '— chybí: ' + missing.join(', ') : '');
+  if (!MOCK && okresy.length < 60) throw new Error('Nepodařilo se načíst hranice okresů.');
+  const where = (lat, lon) => okresy.find(o => lat >= o.bb[0] && lat <= o.bb[2] && lon >= o.bb[1] && lon <= o.bb[3] && inside(lat, lon, o.edges));
+
+  // 2) místa: jeden dotaz na každý typ za celé Česko
   const byKey = new Map();
   let empty = 0;
-  for (const [i, a] of areas.entries()) {
-    const kraj = a.kraj, okres = a.name;
+  for (const [i, sel] of SELECTORS.entries()) {
     let els;
-    if (MOCK) els = JSON.parse(fs.readFileSync(MOCK, 'utf8')).elements[a.name] || [];
+    if (MOCK) els = JSON.parse(fs.readFileSync(MOCK, 'utf8')).elements[i] || [];
     else {
-      const q = `[out:json][timeout:300];${a.q}->.a;(${SELECTORS.map(s => s + '(area.a);').join('')});out center tags;`;
-      try { els = await overpass(q); } catch (e) { console.warn('Přeskakuji', okres, e.message); els = []; }
-      if (!els.length) empty++;
-      await sleep(5000);
+      try { els = await overpass(`[out:json][timeout:600];${CZ}${sel}(area.cz);out center tags;`); } catch (e) { console.warn('Přeskakuji', sel, e.message); els = []; empty++; }
+      await sleep(3000);
     }
+    let added = 0;
     for (const e of els) {
       const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
       if (!t.name || lat == null) continue;
@@ -190,25 +207,28 @@ async function main() {
       const key = norm(t.name) + '|' + Math.round(lat * 100) + '|' + Math.round(lon * 100);
       const old = byKey.get(key);
       if (old) { tags.forEach(x => old.t.includes(x) || old.t.push(x)); continue; }
+      const ok = where(lat, lon);
+      if (!ok) continue;
       const d = DEF[tags[0]];
       byKey.set(key, {
         id: e.type[0] + e.id, n: t.name, lat: r4(lat), lon: r4(lon), t: tags, in: !!d[0], w: d[1], st: !!d[2], age: d[3], stay: d[4], m: d[5],
         pt: true, d: t.description || '', sez: null, dp: 0.3, ds: 1, price: t.fee === 'no' ? 0 : null,
         fac: (t.toilets === 'yes' ? 'w' : '') + (t.changing_table === 'yes' ? 'b' : '') + (t.dog === 'yes' ? 'd' : ''),
-        climb: 0, mon: false, kraj, okres, zn: false, web: t.website || t['contact:website'] || '', wiki: t.wikipedia || '', src: 'osm'
+        climb: 0, mon: false, kraj: ok.kraj, okres: ok.name, zn: false, web: t.website || t['contact:website'] || '', wiki: t.wikipedia || '', src: 'osm'
       });
+      added++;
     }
-    console.log(`${i + 1}/${areas.length} ${okres}: celkem ${byKey.size}`);
+    console.log(`${i + 1}/${SELECTORS.length} ${sel}: +${added}, celkem ${byKey.size}`);
   }
-  if (!MOCK && (byKey.size < 500 || empty > areas.length / 3)) throw new Error(`Málo dat z OSM (${byKey.size} míst, ${empty} prázdných okresů), data neukládám.`);
+  if (!MOCK && (byKey.size < 500 || empty > SELECTORS.length / 3)) throw new Error(`Málo dat z OSM (${byKey.size} míst, ${empty} nedostupných dotazů), data neukládám.`);
   // ručně vybraná místa mají přednost; OSM duplikáty v okolí 600 m se stejným názvem vypustíme
   const osm = [...byKey.values()].filter(p => !curated.some(c => dist(c.lat, c.lon, p.lat, p.lon) < 0.6 &&
     (norm(c.n).includes(norm(p.n)) || norm(p.n).includes(norm(c.n)) || c.t.some(x => p.t.includes(x)))));
   const places = [...curated, ...osm];
   const counts = {};
   places.forEach(p => p.t.forEach(k => counts[k] = (counts[k] || 0) + 1));
-  const okresy = [...new Set(places.map(p => p.okres))].length;
-  const out = { meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy, counts, source: '© přispěvatelé OpenStreetMap (ODbL) a ručně vybraná místa' }, places };
+  const nOkresy = new Set(places.map(p => p.okres)).size;
+  const out = { meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, source: '© přispěvatelé OpenStreetMap (ODbL) a ručně vybraná místa' }, places };
   fs.writeFileSync(path.join(ROOT, 'data/places.json'), JSON.stringify(out));
   console.log('Hotovo:', places.length, 'míst');
 }
