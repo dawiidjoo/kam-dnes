@@ -14,6 +14,13 @@ const MOOD={a:'Aktivní',p:'Pohodová',z:'Zvídavá',d:'Dobrodružná'};
 const TR={car:'Auto',pt:'Vlak / bus',bike:'Kolo',walk:'Pěšky'};
 const MODE={new:'Něco nového',old:'Osvědčené',any:'Je mi to jedno'};
 const WX={fc:'Podle předpovědi',sun:'Slunečno',cloud:'Zataženo',rain:'Prší'};
+const VIBE={any:'Je mi to jedno',out:'Pryč z města',gem:'Skryté klenoty',town:'Klidně ve městě'};
+// velká města (střed, poloměr v km): co je uvnitř, bereme jako „ve městě“
+const CITY=[[50.075,14.44,13],[49.195,16.608,8],[49.835,18.282,8],[49.747,13.378,6],[50.767,15.056,5],[49.594,17.251,5],[50.661,14.032,5],[50.209,15.832,5],[48.975,14.474,5],[50.034,15.781,5],[49.224,17.666,4],[49.396,15.591,4],[50.231,12.872,4],[50.147,14.103,3.5],[50.503,13.636,3.5],[50.64,13.825,3],[49.78,18.43,3],[49.938,17.902,3.5],[49.684,18.35,3],[49.855,18.543,3]];
+// známost: 2 = davy, 1 = známé, 0 = spíš klid
+const FAME2=new Set('zoopraha ntm planet petrin karlstejn krivoklat kutnahora krumlov lednice hluboka macocha pravcicka adrspach safari iqlandia vida zoobrno dolnimorava lipno pustevny bouzov choco aquapalace morsky techmania dinoplzen prachov zooostrava roznov'.split(' '));
+const FAME0=new Set('amerika zajezd zehusice bileopavy tvaruzky babicka kokorin hrubaskala landek akvhk boheminium toulcuv svijany'.split(' '));
+const BUSY=new Set(['zoo','atrakce','koupaliste','safari','dinoparky','science']);
 const MULTI={one:'Jedno místo',two:'Klidně dvě'};
 const NEED={w:'WC',b:'Přebalovák',h:'Hřiště',o:'Občerstvení',d:'Pes s sebou'};
 const ADDR={'Praha 4 – Chodov':[50.031,14.491],'Praha 6 – Dejvice':[50.100,14.392],'Praha 9 – Letňany':[50.133,14.51],'Praha 5 – Stodůlky':[50.046,14.33],'Praha 10 – Strašnice':[50.073,14.49],'Praha 8 – Kobylisy':[50.125,14.45],'Praha 1 – Staré Město':[50.087,14.421],'Brno':[49.195,16.608],'Plzeň':[49.747,13.378],'Ostrava':[49.835,18.282],'Liberec':[50.767,15.056],'Hradec Králové':[50.209,15.832],'Pardubice':[50.038,15.779],'Olomouc':[49.594,17.251],'České Budějovice':[48.975,14.474],'Sázava':[49.872,14.897],'Beroun':[49.964,14.072],'Jihlava':[49.396,15.59]};
@@ -30,12 +37,12 @@ const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
 const DEF={profile:{kids:[],addr:'Praha 1 – Staré Město',ll:null,saved:[],walk:5,stroller:false,needs:['w'],budget:0,ints:['zoo','farmy','dinoparky','skaly','vodopady','vyhlidky','vrcholy','rozhledny','hrady','zamky','science','hriste','sladke']},
 hist:[],
 wish:[],zn:[],zncount:0,pass:{},gps:null,
-ask:{hrs:6,maxt:null,tr:'car',mood:'p',mode:'any',wx:'fc',env:'auto',cats:[],from:'home',when:'today',date:'',multi:'one',znf:'any'},
+ask:{hrs:6,maxt:null,tr:'car',mood:'p',mode:'any',wx:'fc',env:'auto',cats:[],from:'home',when:'today',date:'',multi:'one',znf:'any',vibe:'any'},
 data:{last:null},v:5};
 let S;
 try{S=JSON.parse(localStorage.getItem('kamdnes.app'))}catch(e){}
 if(!S||!S.profile)S=JSON.parse(JSON.stringify(DEF));
-if(S.ask.znf==null)S.ask.znf='any';
+if(S.ask.znf==null)S.ask.znf='any';if(S.ask.vibe==null)S.ask.vibe='any';
 if(S.v<5&&S.profile.ints.includes('vyhlidky'))S.profile.ints.push('vrcholy');
 if(S.v<4){S.profile.ints=[...new Set(S.profile.ints.map(k=>({louky:'lesy',zriceniny:'hrady',podzemi:'technika'})[k]||k))].filter(k=>k in SUB);S.v=4}
 if(S.v<5){S.profile.ints=[...new Set(S.profile.ints)].filter(k=>k in SUB);S.v=5}
@@ -80,6 +87,7 @@ chips($('#mood'),MOOD,()=>S.ask.mood,k=>{S.ask.mood=k;save()});
 chips($('#mode'),MODE,()=>S.ask.mode,k=>{S.ask.mode=k;save()});
 chips($('#wx'),WX,()=>S.ask.wx,k=>{S.ask.wx=k;save()});
 chips($('#env'),ENV,()=>S.ask.env,k=>{S.ask.env=k;save()});
+chips($('#vibe'),VIBE,()=>S.ask.vibe,k=>{S.ask.vibe=k;save()});
 chips($('#cats'),Object.fromEntries(Object.entries(CAT).map(([k,v])=>[k,v[0]])),()=>S.ask.cats,k=>tog(S.ask.cats,k),true);
 chips($('#needs'),NEED,()=>S.profile.needs,k=>tog(S.profile.needs,k),true);
 $('#ints').innerHTML=Object.entries(CAT).map(([c,[n]])=>`<details class="grp" style="--gc:${GCOL[c]}"><summary>${ico(c)}<span>${n}</span><span class="cnt" data-cnt="${c}"></span></summary><button type="button" class="gh" data-c="${c}"></button><div class="chips" data-cat="${c}"></div></details>`).join('');
@@ -97,6 +105,7 @@ maxt.oninput=()=>{S.ask.maxt=MAXT[maxt.value];ml();save()};
 
 // geo
 const dist=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*6371};
+P.forEach(p=>{p.urb=p.okres==='Praha'||CITY.some(([a,b,r])=>dist(a,b,p.lat,p.lon)<r);p.fame=p.cur?(FAME2.has(p.id)?2:FAME0.has(p.id)?0:1):(p.wiki?1:0)});
 const travel=(km,tr,p)=>{
  if(tr==='car')return p.dp==null?null:km*1.3/70*60+10;
  if(tr==='pt')return (p.pt||km<12)?km*1.35/50*60+25:null;
@@ -155,6 +164,8 @@ function score(p,ll,closedOut){
  const wt=walkTot(p);if(wt>pr.walk*1.3)return null;
  if(pr.budget===-1&&p.price!==0&&p.price!=null)return null;
  if(a.znf==='new'&&!(p.zn&&!S.zn.includes(p.id)))return null;
+ if((a.vibe==='out'||a.vibe==='gem')&&p.urb)return null;
+ if(a.vibe==='gem'&&p.fame===2)return null;
  let s=50;const why=[];
  const add=(v,txt)=>{s+=v;if(txt)why.push([v,txt])};
  if(a.maxt!=null&&t>a.maxt)add(-15,'cesta o '+fmt(t-a.maxt)+' delší než limit');
@@ -179,6 +190,10 @@ function score(p,ll,closedOut){
  if(a.env==='auto'){if(W==='rain')p.in?add(22,'je pod střechou, nevadí déšť'):add(-25,'venku v dešti');else if(W==='sun'&&!p.in)add(8,'za sluníčka venku')}
  else if(a.env==='out'){p.in?add(-18,'hlavně uvnitř'):add(16,'venku, jak chcete');if(W==='rain'&&!p.in)add(0,'prší, pláštěnky s sebou')}
  else if(a.env==='in'){p.in?add(16,'pod střechou, jak chcete'):add(-20,'hlavně venku')}
+ const wkend=[0,6].includes(day().getDay());
+ if(a.vibe==='out'){if(p.fame===2)add(wkend?-12:-6,wkend?'o víkendu tu bývá plno':'oblíbené, může tu být víc lidí');else add(8,'mimo město')}
+ else if(a.vibe==='gem'){p.fame===0?add(22,'méně známé místo, spíš klid'):add(-6,null);if(wkend&&p.t.some(k=>BUSY.has(k)))add(-10,'o víkendu tu bývá živo')}
+ else if(a.vibe==='town'){if(p.urb)add(10,'ve městě')}
  add(Math.max(0,10-t/(a.hrs*6)),t<45?'blízko, '+fmt(t)+' cesty':null);
  const v=S.hist.filter(h=>h.p===p.id).sort((x,y)=>y.d.localeCompare(x.d));
  const last=v[0],days=last?(Date.now()-new Date(last.d+'T12:00').getTime())/864e5:null;
