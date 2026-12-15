@@ -396,7 +396,7 @@ chips($('#znf'),{any:'Je mi to jedno',new:'Jen kde ještě nemám známku'},()=>
 drawFrom();pill();
 let DEFER=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;$('#inst').hidden=false});
 $('#inst').onclick=async()=>{if(!DEFER)return;DEFER.prompt();await DEFER.userChoice;DEFER=null;$('#inst').hidden=true};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 const go=()=>{const h=location.hash.slice(1);show(['profil','hist','sbirka','data'].includes(h)?h:'dnes')};
 window.addEventListener('hashchange',go);go();
 }
