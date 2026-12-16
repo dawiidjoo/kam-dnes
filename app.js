@@ -176,13 +176,24 @@ $('#wipe').onclick=()=>{if(!confirm('Smazat historii výletů, seznamy (Chceme n
  Object.assign(S,{hist:[],wish:[],ign:[],snooze:{},zn:[],znn:[],zncount:0,pass:{},lvl:1});save();location.reload()};
 $('#wipeall').onclick=()=>{if(!confirm('Smazat úplně všechno, včetně rodiny, adresy domova a nastavení? Appka bude jako po první instalaci.'))return;
  try{localStorage.removeItem('kamdnes.app')}catch(e){}location.reload()};
-$('#bkp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kam-dnes-zaloha-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()};
+// šifrování zálohy a sdílení heslem (AES-GCM, klíč z hesla přes PBKDF2); bez hesla soubor nikdo nepřečte
+const TE=new TextEncoder(),TD=new TextDecoder();
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)},ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const kdf=async(pw,salt,it)=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+async function seal(obj,pw){if(!pw)return JSON.stringify(obj);const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=310000;
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await kdf(pw,salt,it),TE.encode(JSON.stringify(obj))));
+ return JSON.stringify({kamdnes:'sifra',v:1,it,salt:b64(salt),iv:b64(iv),data:b64(ct)})}
+async function unseal(text){const j=JSON.parse(text);if(j.kamdnes!=='sifra')return j;const pw=$('#pw').value;
+ if(!pw){alert('Soubor je zašifrovaný. Zadejte heslo do pole „Heslo k souborům“ a vyberte soubor znovu.');throw 'nopw'}
+ try{return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(j.iv)},await kdf(pw,ub64(j.salt),j.it),ub64(j.data))))}catch(e){alert('Heslo nesedí, soubor se nepodařilo otevřít.');throw 'badpw'}}
+const pwOk=()=>{const pw=$('#pw').value;if(!pw)return confirm('Soubor nebude zašifrovaný a kdokoli ho přečte (jména dětí, výlety). Pokračovat bez hesla?');if(pw.length<6){alert('Heslo by mělo mít aspoň 6 znaků.');return false}return true};
+$('#bkp').onclick=async()=>{if(!pwOk())return;const pw=$('#pw').value;const b=new Blob([await seal(S,pw)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kam-dnes-zaloha-'+iso(new Date())+(pw?'-sifrovana':'')+'.json';document.body.appendChild(a);a.click();a.remove()};
 // sdílení mezi telefony: sloučí historii, seznamy a sbírku (profil zůstává)
 $('#shr').onclick=async()=>{const data={kamdnes:'merge',v:1,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,zncount:S.zncount,pass:S.pass,profile:{kids:S.profile.kids,saved:S.profile.saved}};
- const f=new File([JSON.stringify(data)],'kam-dnes-sdileni.json',{type:'application/json'});
+ if(!pwOk())return;const pw=$('#pw').value;const f=new File([await seal(data,pw)],pw?'kam-dnes-sdileni-sifrovane.json':'kam-dnes-sdileni.json',{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Kam dnes – naše výlety'});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
-$('#mrg').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(_){j=null}
+$('#mrg').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=await unseal(await f.text())}catch(x){if(x==='nopw'||x==='badpw'){e.target.value='';return}j=null}
  if(!j||!(j.kamdnes==='merge'||j.hist)){alert('Soubor není ze sdílení Kam dnes.');return}
  const key=h=>h.p+'|'+h.d;const have=new Set(S.hist.map(key));let nh=0;(j.hist||[]).forEach(h=>{if(!have.has(key(h))){S.hist.push(h);have.add(key(h));nh++}});
  const uni=(a,b)=>{let n=0;(b||[]).forEach(x=>{if(!a.includes(x)){a.push(x);n++}});return n};
@@ -190,14 +201,14 @@ $('#mrg').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=
  S.zncount=Math.max(+S.zncount||0,+j.zncount||0);for(const[k,v]of Object.entries(j.pass||{}))S.pass[k]=Object.assign({},v,S.pass[k]||{});
  const pk=(j.profile||{}).kids||[];pk.forEach(k=>{if(k.n&&!S.profile.kids.some(x=>x.n===k.n))S.profile.kids.push(k)});
  save();e.target.value='';$('#mrgres').innerHTML=`<div class="note"><b>Sloučeno.</b> Nové výlety: ${nh}, Chceme někdy: ${nw}, nezajímá nás: ${ni}, známky: ${nz}.</div>`};
-$('#rst').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.profile)throw 0;S=Object.assign(JSON.parse(JSON.stringify(DEF)),j);save();location.reload()}catch(_){alert('Soubor není záloha z Kam dnes.')}};
+$('#rst').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=await unseal(await f.text())}catch(x){e.target.value='';if(x!=='nopw'&&x!=='badpw')alert('Soubor není záloha z Kam dnes.');return}try{if(!j.profile)throw 0;S=Object.assign(JSON.parse(JSON.stringify(DEF)),j);save();location.reload()}catch(_){alert('Soubor není záloha z Kam dnes.')}};
 
 // počasí (Open-Meteo, jen online)
 const FC={};
 async function forecast(ll,d){
  if(!navigator.onLine)return null;
  const key=ll.map(x=>x.toFixed(1)).join(',');
- if(!FC[key]){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ll[0]}&longitude=${ll[1]}&daily=weather_code,precipitation_probability_max,temperature_2m_max&timezone=Europe%2FPrague&forecast_days=16`);FC[key]=(await r.json()).daily}catch(e){return null}}
+ if(!FC[key]){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ll[0].toFixed(1)}&longitude=${ll[1].toFixed(1)}&daily=weather_code,precipitation_probability_max,temperature_2m_max&timezone=Europe%2FPrague&forecast_days=16`);FC[key]=(await r.json()).daily}catch(e){return null}}
  const f=FC[key],i=f&&f.time?f.time.indexOf(iso(d)):-1;if(i<0)return null;
  const code=f.weather_code[i],pp=f.precipitation_probability_max[i],tm=Math.round(f.temperature_2m_max[i]);
  const wx=pp>=55||(code>=51&&code!==45&&code!==48)?'rain':code<=1?'sun':'cloud';
