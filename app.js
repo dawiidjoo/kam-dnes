@@ -217,12 +217,15 @@ function combo(r,pool,ll){
  const avail=S.ask.hrs*60,food=r.p.t.some(k=>SUBCAT[k]==='jidlo');let best=null;
  for(const q of pool){if(q.p.id===r.p.id)continue;
   const d=dist(r.p.lat,r.p.lon,q.p.lat,q.p.lon);if(d>35)continue;
-  const tab=S.ask.tr==='car'?d*1.3/60*60+10:travel(d,S.ask.tr,q.p);if(tab==null)continue;
-  const back=tFrom(ll,q.p),tot=r.t+r.p.stay*0.8+tab+q.p.stay*0.8+back;
+  // do 1,5 km dojdeme pěšky (tam a zpátky k autu/zastávce), dál se přejíždí
+  const wk=d*1.3,foot=wk<=2&&d<=1.5;
+  const tab=foot?wk*15:S.ask.tr==='car'?d*1.3/60*60+10:travel(d,S.ask.tr,q.p);if(tab==null)continue;
+  const back=foot?0:tFrom(ll,q.p),tot=r.t+r.p.stay*0.8+tab*(foot?2:1)+q.p.stay*0.8+(foot?r.t:back);
   if(tot>avail)continue;
-  if(walkTot(r.p)+walkTot(q.p)>S.profile.walk*1.3)continue;
-  const qf=q.p.t.some(k=>SUBCAT[k]==='jidlo'),sc=q.s+(qf&&!food?12:0)-tab/3;
-  if(!best||sc>best.sc)best={q,tab,tot,sc,food:qf&&!food}}
+  const wsum=walkTot(r.p)+(foot?2*wk+walkTot(q.p)*0.5:walkTot(q.p));
+  if(wsum>S.profile.walk*1.3)continue;
+  const qf=q.p.t.some(k=>SUBCAT[k]==='jidlo'),sc=q.s+(qf&&!food?12:0)+(foot?25:0)-tab/3;
+  if(!best||sc>best.sc)best={q,tab,tot,sc,foot,wk,food:qf&&!food}}
  return best;
 }
 
@@ -256,7 +259,7 @@ async function run(){
  const st=start();WXE=null;WXT='';
  if(S.ask.wx==='fc'){const f=await forecast(st.ll,day());if(f){WXE=f.wx;WXT='Předpověď na '+dayTxt()+': '+f.txt+'.'}else{WXE='cloud';WXT='Předpověď teď není k dispozici (offline nebo moc daleko dopředu), počítám se zataženou oblohou.'}}
  const closed=[],all=P.map(p=>score(p,st.ll,closed)).filter(r=>r&&r.s>20).sort((a,b)=>b.s-a.s);
- RES=all.slice(0,6);if(S.ask.multi==='two')RES.forEach(r=>r.c=combo(r,all.slice(0,400),st.ll));SEL=null;drawMap(true);
+ RES=all.slice(0,6);if(S.ask.multi==='two')RES.forEach(r=>r.c=combo(r,all,st.ll));SEL=null;drawMap(true);
  const noCar=S.ask.tr==='car'?P.filter(p=>p.dp==null).length:0;
  $('#res').innerHTML=(RES.length?`<div class="head2"><h2>${RES.length} tipů na ${esc(dayTxt())}</h2><span class="sub">${esc(st.n)} · ${esc(TR[S.ask.tr])} · ${S.ask.hrs} h${S.ask.maxt!=null?' · cesta max '+fmt(S.ask.maxt):''} · ${esc(MOOD[S.ask.mood].toLowerCase())} nálada</span></div>`:'')+
  (WXT?`<div class="note">${esc(WXT)}</div>`:'')+(closed.length?(()=>{const mo=closed.filter(c=>c[1]==='v pondělí zavřeno').length,se=closed.length-mo;return `<details class="note"><summary>Na ${esc(dayTxt())} vynechávám ${closed.length} míst${[mo?mo+' má v pondělí zavřeno':'',se?se+' je mimo sezónu':''].filter(Boolean).length?' ('+[mo?mo+' má v pondělí zavřeno':'',se?se+' je mimo sezónu':''].filter(Boolean).join(', ')+')':''}</summary>${closed.slice(0,60).map(([p,w])=>esc(p.n)+' ('+w+')').join(', ')}${closed.length>60?' a další':''}</details>`})():'')+
@@ -270,7 +273,7 @@ async function run(){
   <div class="meta">${p.t.map(k=>SUB[k]).join(', ')} · cesta ${exact()?'':'asi '}${fmt(r.t)} tam · pobyt ${fmt(p.stay)}${p.in?' · pod střechou':''}${r.visited?' · byli jste '+r.visited+'×':''}</div>
   <div class="meta">${[reach(p),'okruh '+km1(p.w)+' km',p.climb?'stoupání '+p.climb+' m':'',(p.price==null?'':'vstupné '+(p.price?'asi '+p.price+' Kč rodina':'zdarma')),fac?'zázemí: '+fac:'',p.sez?'sezóna '+sezTxt(p):'',p.mon?'v pondělí zavřeno':''].filter(Boolean).join(' · ')}</div>
   ${p.d?`<p>${esc(p.d)}</p>`:'<p class="sub" style="font-size:14px">Z OpenStreetMap. Podrobnosti ověřte před cestou.</p>'}<div class="why">${r.why.map(([v,t])=>`<span class="${v<0?'neg':v==0?'neu':''}">${v<0?'− ':v>0?'+ ':''}${esc(t)}</span>`).join('')}</div>
-  ${S.ask.multi==='two'?(c?`<div class="note" style="margin:10px 0 0"><b>Kombinace:</b> potom ${esc(c.q.p.n)}${c.food?' (jídlo cestou)':''}, přejezd ${fmt(c.tab)}. Celý den i s cestou asi ${fmt(c.tot)}.</div>`:`<div class="note" style="margin:10px 0 0">Do ${S.ask.hrs} h se k tomu druhé místo nevejde.</div>`):''}
+  ${S.ask.multi==='two'?(c?`<div class="note" style="margin:10px 0 0"><b>Kombinace:</b> potom ${esc(c.q.p.n)}${c.food?' (jídlo cestou)':''}, ${c.foot?'pěšky asi '+(c.wk<1?Math.round(c.wk*10)*100+' m':km1(c.wk)+' km')+' ('+fmt(c.tab)+'), bez přejíždění':'přejezd '+fmt(c.tab)}. Celý den i s cestou asi ${fmt(c.tot)}.</div>`:`<div class="note" style="margin:10px 0 0">Do ${S.ask.hrs} h se k tomu druhé místo nevejde.</div>`):''}
   <div class="acts"><a href="${route}" target="_blank" rel="noopener">Trasa v Mapy.com</a>${p.web&&/^https?:\/\//.test(p.web)?`<a href="${esc(p.web)}" target="_blank" rel="noopener">Web místa</a>`:''}${p.wiki?`<a href="https://cs.wikipedia.org/wiki/${encodeURIComponent((p.wiki.split(':')[1]||p.wiki).replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedie</a>`:''}${S.ask.tr==='pt'?`<a href="${idos}" target="_blank" rel="noopener">Spojení v IDOS</a>`:''}<button type="button" data-wish="${p.id}">${S.wish.includes(p.id)?'Na seznamu ✓':'Chceme někdy'}</button><button type="button" data-been="${p.id}">Byli jsme tu</button><button type="button" data-snz="${p.id}">Dnes ne</button><button type="button" class="ign" data-ign="${p.id}">Nezajímá nás</button>${p.zn&&!S.zn.includes(p.id)?`<button type="button" data-zn="${p.id}">Mám známku</button>`:''}</div>
   <div class="stars" data-for="${p.id}" hidden>Jak se líbilo? ${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}" aria-label="${n} z 5">☆</button>`).join('')}</div></div>
   <div class="score">${tipTxt(r)}<div class="dots">${[0,1,2,3,4].map(k=>`<i class="${r.s>=60+k*18?'on':''}"></i>`).join('')}</div></div></article>`}).join('')
