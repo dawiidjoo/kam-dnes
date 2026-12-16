@@ -10,6 +10,10 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const OVERPASS_ENV = process.env.OVERPASS_URL;
 const MOCK = process.env.OVERPASS_MOCK;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// časový rozpočet: GitHub job má limit 5 h; dotazy na místa max. 170 min, zázemí a Wikipedie do 230 min, pak se vždy uloží, co máme
+const T0 = Date.now(), MIN = 60000;
+let DEADLINE = T0 + (+process.env.OSM_BUDGET_MIN || 170) * MIN;
+const left = () => DEADLINE - Date.now();
 
 const OK = {
   'Středočeský': 'Benešov,Beroun,Kladno,Kolín,Kutná Hora,Mělník,Mladá Boleslav,Nymburk,Praha-východ,Praha-západ,Příbram,Rakovník',
@@ -145,21 +149,22 @@ const DEF = {
 
 const SERVERS = OVERPASS_ENV ? [OVERPASS_ENV] : ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 // POST s dlouhým časovým limitem (fetch v Node po 5 minutách bez odpovědi vzdá, velké dotazy Overpass trvají déle)
-function post(url, body) {
+function post(url, body, ms = 12 * 60000) {
   return new Promise((resolve, reject) => {
-    const req = https.request(url, { method: 'POST', timeout: 900000, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), 'User-Agent': 'kam-dnes-planovac/1.0 (https://github.com/dawiidjoo/kam-dnes)' } }, res => {
+    const req = https.request(url, { method: 'POST', timeout: ms, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), 'User-Agent': 'kam-dnes-planovac/1.0 (https://github.com/dawiidjoo/kam-dnes)' } }, res => {
       const ch = []; res.on('data', c => ch.push(c)); res.on('end', () => resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, text: Buffer.concat(ch).toString('utf8') })); res.on('error', reject);
     });
-    req.on('timeout', () => req.destroy(new Error('časový limit 15 min')));
+    req.on('timeout', () => req.destroy(new Error('server neodpověděl včas')));
     req.on('error', reject); req.end(body);
   });
 }
 const htmlMsg = t => (t.match(/<p>[\s\S]*?<\/p>/g) || []).map(x => x.replace(/<[^>]+>/g, ' ')).join(' ').replace(/\s+/g, ' ').trim() || t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 async function overpass(q) {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     const url = SERVERS[i % SERVERS.length];
+    if (left() < 2 * MIN) throw new Error('časový rozpočet vyčerpán');
     try {
-      const r = await post(url, 'data=' + encodeURIComponent(q));
+      const r = await post(url, 'data=' + encodeURIComponent(q), Math.min(12 * MIN, left()));
       const text = r.text;
       if (r.ok && text.trimStart().startsWith('{')) {
         const j = JSON.parse(text);
@@ -167,7 +172,7 @@ async function overpass(q) {
         else return j.elements || [];
       } else console.warn('Overpass', url, r.status, htmlMsg(text).slice(0, 220));
     } catch (e) { console.warn('Overpass chyba', url, e.message); }
-    await sleep(15000 * (i + 1));
+    if (left() > 3 * MIN) await sleep(15000 * (i + 1));
   }
   throw new Error('Overpass nedostupné');
 }
@@ -232,7 +237,7 @@ async function main() {
       }
       await sleep(3000);
       // po prvním kole zkusíme neúspěšné dotazy znovu, po pauze (servery bývají přetížené jen chvíli)
-      if (oi === SELECTORS.length - 1 && failed.length) { console.log(`Druhý pokus o ${failed.length} dotazů za 3 minuty`); await sleep(180000); order.push(...failed); }
+      if (oi === SELECTORS.length - 1 && failed.length) { if (left() > 20 * MIN) { console.log(`Druhý pokus o ${failed.length} dotazů za 3 minuty`); await sleep(180000); order.push(...failed); } else empty += failed.length; }
     }
     let added = 0;
     for (const e of els) {
@@ -259,6 +264,8 @@ async function main() {
     console.log(`${retry ? 'znovu ' : ''}${i + 1}/${SELECTORS.length} ${sel}: +${added}, celkem ${byKey.size}`);
   }
   // 2b) zázemí v okolí: WC, hřiště, občerstvení (jen polohy, bez tagů)
+  DEADLINE = Math.max(DEADLINE, Date.now() + 25 * MIN);
+  console.log(`Místa hotová za ${Math.round((Date.now() - T0) / MIN)} min`);
   await nearbyFacilities([...byKey.values()]);
   // 2c) Wikidata a Wikipedie: fotka, česká Wikipedie, známost podle návštěvnosti článku
   await wikiEnrich([...byKey.values()]);
@@ -408,7 +415,7 @@ async function wikiEnrich(places) {
   withWd.forEach(p => (byWd.get(p.wd) || byWd.set(p.wd, []).get(p.wd)).push(p));
   const ids = [...byWd.keys()];
   let ok = 0;
-  for (let i = 0; i < ids.length; i += 250) {
+  for (let i = 0; i < ids.length && left() > 2 * MIN; i += 250) {
     const q = `SELECT ?item ?img ?sl ?cs WHERE { VALUES ?item { ${ids.slice(i, i + 250).map(x => 'wd:' + x).join(' ')} }
       OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wikibase:sitelinks ?sl }
       OPTIONAL { ?cs schema:about ?item; schema:isPartOf <https://cs.wikipedia.org/> } }`;
@@ -438,7 +445,7 @@ async function wikiEnrich(places) {
   let done = 0, fail = 0, idx = 0;
   const errs = {};
   async function worker() {
-    while (idx < cs.length) {
+    while (idx < cs.length && left() > 2 * MIN) {
       const p = cs[idx++], title = encodeURIComponent(p.wiki.slice(3).replace(/ /g, '_'));
       for (let a = 0; a < 4; a++) {
         try {
