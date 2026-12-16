@@ -8,20 +8,21 @@ const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'stack.js', 'config.j
   'vendor/fonts/nunito-sans-latin-400-normal.woff2', 'vendor/fonts/nunito-sans-latin-ext-400-normal.woff2',
   'vendor/fonts/nunito-sans-latin-700-normal.woff2', 'vendor/fonts/nunito-sans-latin-ext-700-normal.woff2',
   'data/places.json'];
-const TILES = 'kamdnes-tiles', MAXTILES = 3000;
+const TILES = 'kamdnes-tiles', MAXTILES = 3000, PHOTOS = 'kamdnes-photos', MAXPHOTOS = 500;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== TILES).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== TILES && k !== PHOTOS).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
-async function trimTiles() {
-  const c = await caches.open(TILES), ks = await c.keys();
-  for (let i = 0; i < ks.length - MAXTILES; i++) await c.delete(ks[i]);
+async function trim(name, max) {
+  const c = await caches.open(name), ks = await c.keys();
+  for (let i = 0; i < ks.length - max; i++) await c.delete(ks[i]);
 }
+const trimTiles = () => trim(TILES, MAXTILES);
 
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
@@ -31,6 +32,15 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(r); if (hit) return hit;
       const res = await fetch(r); if (res.ok) { await c.put(r, res.clone()); trimTiles(); }
+      return res;
+    }));
+    return;
+  }
+  // fotky míst z Wikimedia Commons: jednou stažené jsou k dispozici i offline
+  if (u.hostname === 'upload.wikimedia.org') {
+    e.respondWith(caches.open(PHOTOS).then(async c => {
+      const hit = await c.match(r); if (hit) return hit;
+      const res = await fetch(r); if (res.ok) { await c.put(r, res.clone()); trim(PHOTOS, MAXPHOTOS); }
       return res;
     }));
     return;

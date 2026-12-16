@@ -75,6 +75,9 @@
 </form>
 <div>
 <div class="mapbox"><div id="map" role="region" aria-label="Mapa s doporučenými výlety"></div><div class="mapnote" id="mapnote"></div></div>
+<div class="mapbar"><input type="search" id="q" placeholder="Hledat místo podle názvu" aria-label="Hledat místo podle názvu" autocomplete="off"><button type="button" class="small" id="allp">Všechna místa na mapě</button></div>
+<div id="qlist" class="qlist"></div>
+<div class="res" id="qres"></div>
 <div class="res" id="res"></div>
 </div>
 </div>
@@ -99,6 +102,7 @@
 <label class="f" for="pace">Naše tempo chůze (i s pauzami)</label><div class="val" id="pacev"></div>
 <input type="range" id="pace" min="10" max="45" step="1">
 <div class="sub" style="font-size:13px">Změřte si ho: ušli jsme <input type="text" id="pckm" inputmode="decimal" style="width:60px;display:inline-block" placeholder="km"> km za <input type="number" id="pcmin" style="width:70px;display:inline-block" placeholder="min"> minut <button class="small" type="button" id="pacecal">Nastavit</button> <button class="small" type="button" id="paceauto">Podle věku</button></div>
+<div class="sub" id="tfv" style="font-size:13px;margin-top:10px"></div>
 <label class="check"><input type="checkbox" id="stroller"> Bereme kočárek</label>
 <label class="f">Potřebujeme na místě</label><div class="chips" id="needs"></div>
 <label class="f" for="budget">Vstupné pro celou rodinu</label>

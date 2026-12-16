@@ -3,6 +3,7 @@
 // Lokální test bez internetu: OVERPASS_MOCK=cesta/k/souboru.json node scripts/build-places.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OVERPASS_ENV = process.env.OVERPASS_URL;
@@ -41,7 +42,8 @@ const SELECTORS = [
   'nwr["waterway"="waterfall"]["name"]',
   'nwr["natural"="gorge"]["name"]',
   'nwr["natural"="cave_entrance"]["name"]["tourism"]',
-  'rel["route"="hiking"]["name"~"[Nn]aučná"]',
+  'rel["route"~"^(hiking|foot)$"]["name"~"[Nn]aučn|^NS |[Ee]dukační|[Ss]tezka"]',
+  'nwr["boundary"="protected_area"]["protection_title"~"[Pp]amátkov[áé] rezervace"]["name"]',
   'rel["route"~"^(hiking|foot)$"]["name"~"[Pp]ohád|[Ss]křít|[Vv]ečerníč|[Kk]rakono|[Rr]umcajs|[Ss]trašid|[Čč]ertí|[Čč]ertov[ay] (stezk|cest)|[Vv]odníkov|[Kk]rteč|[Ll]outk|[Ll]outek|[Hh]račk|[Hh]raček|[Hh]ejkal|[Pp]ernikov"]',
   'nwr["tourism"~"^(attraction|museum|theme_park|artwork)$"]["name"~"[Pp]ohád|[Ss]křít|[Vv]ečerníč|[Kk]rakono|[Rr]umcajs|[Ss]trašid|[Čč]ertí|[Čč]ertov[ay] (stezk|cest)|[Vv]odníkov|[Kk]rteč|[Ll]outk|[Ll]outek|[Hh]račk|[Hh]raček|[Hh]ejkal|[Pp]ernikov"]',
   'nwr["leisure"="park"]["name"~"[Pp]ohád|[Ss]křít|[Vv]ečerníč|[Kk]rakono|[Rr]umcajs|[Ss]trašid|[Čč]ertí|[Čč]ertov[ay] (stezk|cest)|[Vv]odníkov|[Kk]rteč|[Ll]outk|[Ll]outek|[Hh]račk|[Hh]raček|[Hh]ejkal|[Pp]ernikov"]',
@@ -123,6 +125,7 @@ function classify(t) {
   if (t.shop === 'farm') out.add('farmobchody');
   if (t.shop === 'chocolate' || t.shop === 'confectionery') out.add('sladke');
   if (t.amenity === 'restaurant') out.add('restaurace');
+  if (/[Pp]amátkov[áé] rezervace/.test(t.protection_title || '')) out.add('mesta');
   return [...out];
 }
 
@@ -207,15 +210,18 @@ async function main() {
     let els;
     if (MOCK) els = JSON.parse(fs.readFileSync(MOCK, 'utf8')).elements[i] || [];
     else {
-      try { els = await overpass(`[out:json][timeout:600];${CZ}${sel}(area.cz);out center tags;`); } catch (e) { console.warn('Přeskakuji', sel, e.message); els = []; empty++; }
+      try { els = await overpass(`[out:json][timeout:600];${CZ}${sel}(area.cz);out tags bb;`); } catch (e) { console.warn('Přeskakuji', sel, e.message); els = []; empty++; }
       await sleep(3000);
     }
     let added = 0;
     for (const e of els) {
-      const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
+      const t = e.tags || {}, b = e.bounds;
+      const lat = e.lat ?? e.center?.lat ?? (b && (b.minlat + b.maxlat) / 2), lon = e.lon ?? e.center?.lon ?? (b && (b.minlon + b.maxlon) / 2);
+      const size = b ? Math.round(dist(b.minlat, b.minlon, b.maxlat, b.maxlon) * 100) / 100 : 0;
       if (!t.name || lat == null) continue;
       const tags = classify(t);
       if (!tags.length) continue;
+      if (t.route && size > 30) continue; // dálkové trasy (stovky km) nejsou výlet na den
       const key = norm(t.name) + '|' + Math.round(lat * 100) + '|' + Math.round(lon * 100);
       const old = byKey.get(key);
       if (old) { tags.forEach(x => old.t.includes(x) || old.t.push(x)); continue; }
@@ -223,18 +229,21 @@ async function main() {
       if (!ok) continue;
       const d = DEF[tags[0]];
       byKey.set(key, {
-        id: e.type[0] + e.id, n: t.name, lat: r4(lat), lon: r4(lon), t: tags, in: !!d[0], w: d[1], st: !!d[2], age: d[3], stay: d[4], m: d[5],
-        pt: true, d: t.description || '', sez: null, dp: 0.3, ds: 1, price: t.fee === 'no' ? 0 : null,
-        fac: (t.toilets === 'yes' ? 'w' : '') + (t.changing_table === 'yes' ? 'b' : '') + (t.dog === 'yes' ? 'd' : ''),
-        climb: 0, mon: false, kraj: ok.kraj, okres: ok.name, zn: false, web: t.website || t['contact:website'] || '', wiki: t.wikipedia || '', src: 'osm'
+        id: e.type[0] + e.id, n: niceName(t), lat: r4(lat), lon: r4(lon), t: tags, in: !!d[0], w: d[1], st: !!d[2], age: d[3], stay: d[4], m: d[5],
+        pt: true, d: t.description || '', sez: null, dp: 0.3, ds: 1, ...osmExtra(t), size,
+        climb: 0, mon: false, kraj: ok.kraj, okres: ok.name, zn: false, web: t.website || t['contact:website'] || t['contact:url'] || '', wiki: t.wikipedia || '', src: 'osm'
       });
       added++;
     }
     console.log(`${i + 1}/${SELECTORS.length} ${sel}: +${added}, celkem ${byKey.size}`);
   }
+  // 2b) zázemí v okolí: WC, hřiště, občerstvení (jen polohy, bez tagů)
+  await nearbyFacilities([...byKey.values()]);
+  // 2c) Wikidata a Wikipedie: fotka, česká Wikipedie, známost podle návštěvnosti článku
+  await wikiEnrich([...byKey.values()]);
   if (!MOCK && (byKey.size < 500 || empty > SELECTORS.length / 3)) throw new Error(`Málo dat z OSM (${byKey.size} míst, ${empty} nedostupných dotazů), data neukládám.`);
   // ručně vybraná místa mají přednost; OSM duplikáty v okolí 600 m se stejným názvem vypustíme
-  const osm = [...byKey.values()].filter(p => !curated.some(c => dist(c.lat, c.lon, p.lat, p.lon) < 0.6 &&
+  const osm = qualityFilter([...byKey.values()]).filter(p => !curated.some(c => dist(c.lat, c.lon, p.lat, p.lon) < 0.6 &&
     (norm(c.n).includes(norm(p.n)) || norm(p.n).includes(norm(c.n)) || c.t.some(x => p.t.includes(x)))));
   const places = [...curated, ...osm];
   // 3) turistické známky (turisticke-znamky.cz, veřejný XML feed): přiřadit k místům, chybějící přidat
@@ -242,7 +251,7 @@ async function main() {
   const counts = {};
   places.forEach(p => p.t.forEach(k => counts[k] = (counts[k] || 0) + 1));
   const nOkresy = new Set(places.map(p => p.okres)).size;
-  const out = { meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, source: '© přispěvatelé OpenStreetMap (ODbL) a ručně vybraná místa' }, places };
+  const out = { meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, v: 2, source: '© přispěvatelé OpenStreetMap (ODbL), Wikidata, turisticke-znamky.cz a ručně vybraná místa' }, places: places.map(compact) };
   fs.writeFileSync(path.join(ROOT, 'data/places.json'), JSON.stringify(out));
   console.log('Hotovo:', places.length, 'míst');
 }
@@ -302,4 +311,151 @@ function addStamps(places, where) {
   }
   console.log(`Známky: ${cz.length} českých, přiřazeno k místům ${matched}, přidáno nových ${added}`);
 }
+
+const UA = { 'User-Agent': 'kam-dnes-planovac/1.0 (https://github.com/dawiidjoo/kam-dnes; rodinny projekt)' };
+// hezčí název: „Městská památková rezervace Telč“ → „Telč – historické centrum“
+function niceName(t) {
+  const n = String(t.name).trim(), m = n.match(/^(Městská|Vesnická) památková rezervace\s+(.+)$/i);
+  if (m) return m[2] + (/^Vesn/i.test(m[1]) ? ' – lidová architektura' : ' – historické centrum');
+  return n;
+}
+// údaje přímo z OSM: otevírací doba, vstupné, zázemí, fotka
+function osmExtra(t) {
+  const x = {};
+  const oh = String(t.opening_hours || '').trim();
+  if (oh && oh.length <= 160) x.oh = oh;
+  if (t.fee === 'no') x.price = 0;
+  else {
+    const m = String(t.charge || t.fee || '').match(/(\d{2,4})\s*(Kč|CZK|,-)/i);
+    const n = m ? +m[1] : NaN;
+    if (n >= 10 && n <= 2000) x.price = Math.round(n * 3 / 10) * 10; // asi 2 dospělí a 2 děti za poloviční
+    else { x.price = null; if (t.fee === 'yes') x.pf = 1; }
+  }
+  x.fac = (t.toilets === 'yes' ? 'w' : '') + (t.changing_table === 'yes' ? 'b' : '') + (t.dog === 'yes' ? 'd' : '') + (t.wheelchair === 'yes' ? 'k' : '');
+  const im = String(t.wikimedia_commons || t.image || '');
+  const f = im.match(/^File:(.+)$/i) || im.match(/commons\.wikimedia\.org\/wiki\/File:([^?#]+)/i);
+  if (f) x.img = decodeURIComponent(f[1]).replace(/_/g, ' ');
+  if (/^Q\d+$/.test(t.wikidata || '')) x.wd = t.wikidata;
+  return x;
+}
+// WC, hřiště a občerstvení do 400 m od místa (doplní zázemí tam, kde ho místo samo nemá)
+async function nearbyFacilities(places) {
+  const KINDS = [['w', 'nwr["amenity"="toilets"]'], ['h', 'nwr["leisure"="playground"]'], ['o', 'nwr["amenity"~"^(restaurant|cafe|fast_food|ice_cream|biergarten)$"]']];
+  for (const [code, sel] of KINDS) {
+    let els;
+    try {
+      if (MOCK) els = (JSON.parse(fs.readFileSync(MOCK, 'utf8')).fac || {})[code] || [];
+      else { els = await overpass(`[out:json][timeout:600];${CZ}${sel}(area.cz);out skel center qt;`); await sleep(3000); }
+    } catch (e) { console.warn('Zázemí', code, 'přeskočeno:', e.message); continue; }
+    const grid = new Map(), k = (a, b) => Math.floor(a * 100) + ':' + Math.floor(b * 100);
+    for (const e of els) {
+      const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
+      if (lat == null) continue;
+      const key = k(lat, lon); (grid.get(key) || grid.set(key, []).get(key)).push([lat, lon]);
+    }
+    let n = 0;
+    for (const p of places) {
+      if (p.fac.includes(code)) continue;
+      let hit = false;
+      for (let i = -1; i <= 1 && !hit; i++) for (let j = -1; j <= 1 && !hit; j++)
+        for (const [a, b] of grid.get(k(p.lat + i / 100, p.lon + j / 100)) || []) if (dist(p.lat, p.lon, a, b) < 0.4) { hit = true; break; }
+      if (hit) { p.fac += code; n++; }
+    }
+    console.log(`Zázemí ${code}: ${els.length} bodů v ČR, doplněno u ${n} míst`);
+  }
+}
+// Wikidata (fotka P18, počet jazykových verzí, článek na cs.wikipedii) a návštěvnost článků
+async function wikiEnrich(places) {
+  if (MOCK) { const j = JSON.parse(fs.readFileSync(MOCK, 'utf8')); for (const p of places) Object.assign(p, (j.wiki || {})[p.wd] || {}); return; }
+  const withWd = places.filter(p => p.wd), byWd = new Map();
+  withWd.forEach(p => (byWd.get(p.wd) || byWd.set(p.wd, []).get(p.wd)).push(p));
+  const ids = [...byWd.keys()];
+  let ok = 0;
+  for (let i = 0; i < ids.length; i += 250) {
+    const q = `SELECT ?item ?img ?sl ?cs WHERE { VALUES ?item { ${ids.slice(i, i + 250).map(x => 'wd:' + x).join(' ')} }
+      OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wikibase:sitelinks ?sl }
+      OPTIONAL { ?cs schema:about ?item; schema:isPartOf <https://cs.wikipedia.org/> } }`;
+    for (let a = 0; a < 3; a++) {
+      try {
+        const r = await fetch('https://query.wikidata.org/sparql', { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/sparql-results+json' }, body: 'query=' + encodeURIComponent(q) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        for (const b of j.results.bindings) {
+          const id = b.item.value.split('/').pop();
+          for (const p of byWd.get(id) || []) {
+            if (b.img && !p.img) p.img = decodeURIComponent(b.img.value.split('/').pop()).replace(/_/g, ' ');
+            if (b.sl) p.sl = +b.sl.value;
+            if (b.cs && !p.wiki) p.wiki = 'cs:' + decodeURIComponent(b.cs.value.split('/wiki/').pop()).replace(/_/g, ' ');
+          }
+        }
+        ok++; break;
+      } catch (e) { console.warn('Wikidata', i, e.message); await sleep(5000 * (a + 1)); }
+    }
+    await sleep(1000);
+  }
+  console.log(`Wikidata: ${ids.length} položek, úspěšných dávek ${ok}, s fotkou ${places.filter(p => p.img).length}`);
+  // návštěvnost článků na cs.wikipedii za posledních 12 měsíců (průměr za měsíc)
+  const cs = places.filter(p => /^cs:/.test(p.wiki || ''));
+  const now = new Date(), end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), start = new Date(Date.UTC(end.getUTCFullYear() - 1, end.getUTCMonth(), 1));
+  const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '') + '00';
+  let done = 0, fail = 0, idx = 0;
+  async function worker() {
+    while (idx < cs.length) {
+      const p = cs[idx++], title = encodeURIComponent(p.wiki.slice(3).replace(/ /g, '_'));
+      try {
+        const r = await fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/cs.wikipedia.org/all-access/user/${title}/monthly/${ymd(start)}/${ymd(end)}`, { headers: UA });
+        if (r.status === 404) { p.pv = 0; done++; continue; }
+        if (!r.ok) throw new Error(r.status);
+        const it = (await r.json()).items || [];
+        p.pv = it.length ? Math.round(it.reduce((a, b) => a + b.views, 0) / 12) : 0; done++;
+      } catch (e) { fail++; }
+      await sleep(60);
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker));
+  console.log(`Návštěvnost Wikipedie: ${done} článků, chyb ${fail}`);
+  PV_OK = done > cs.length * 0.7;
+}
+let PV_OK = false;
+// známost (2 davy, 1 známé, 0 klid) a kvalita záznamu (0–3)
+function rate(p) {
+  const pv = p.pv || 0, sl = p.sl || 0;
+  p.f = pv >= 4000 || sl >= 30 ? 2 : pv >= 300 || sl >= 8 ? 1 : 0;
+  p.q = (p.img ? 1 : 0) + (pv >= 100 || (p.wiki && !PV_OK) ? 1 : 0) + (p.d || p.web || p.oh ? 1 : 0);
+}
+// méně kvalitní přírodní místa (bezejmenné rybníčky, drobné rezervace, kopečky) vypustíme
+const NATURE = new Set(['voda', 'lesy', 'vrcholy', 'skaly']);
+function qualityFilter(places) {
+  places.forEach(rate);
+  if (!PV_OK && !MOCK) { console.warn('Bez návštěvnosti Wikipedie, filtr kvality přeskočen'); return places; }
+  const MIN = { voda: 0.8, lesy: 1.5, vrcholy: Infinity, skaly: 0.6 };
+  const out = places.filter(p => {
+    if (!p.t.every(k => NATURE.has(k)) || p.zn) return true;
+    if (p.img || (p.pv || 0) >= 40 || (p.sl || 0) >= 3) return true;
+    return p.t.some(k => (p.size || 0) >= MIN[k]);
+  });
+  console.log(`Filtr kvality: vypuštěno ${places.length - out.length} málo zajímavých přírodních míst`);
+  return out;
+}
+// menší soubor: vynechá hodnoty, které appka doplní sama
+const DROP = { pt: true, d: '', sez: null, dp: 0.3, ds: 1, price: null, fac: '', climb: 0, mon: false, zn: false, web: '', wiki: '', src: 'osm' };
+// fotka z Wikimedia Commons: cesta „a/ab/Soubor.jpg“ (podle MD5 názvu), aby šel načíst náhled
+function imgPath(name) {
+  const f = String(name).trim().replace(/ /g, '_');
+  if (!/\.(jpe?g|png|webp|gif)$/i.test(f)) return undefined;
+  const h = crypto.createHash('md5').update(f, 'utf8').digest('hex');
+  return h[0] + '/' + h.slice(0, 2) + '/' + f;
+}
+function compact(p) {
+  if (p.img && !/^[0-9a-f]\/[0-9a-f]{2}\//.test(p.img)) p.img = imgPath(p.img);
+  const o = {};
+  for (const [k, v] of Object.entries(p)) {
+    if (['wd', 'sl', 'pv', 'size'].includes(k) && p.src !== 'curated') continue;
+    if (k in DROP && DROP[k] === v && p.src !== 'curated') continue;
+    if (v === undefined) continue;
+    o[k] = v;
+  }
+  return o;
+}
+
 main().catch(e => { console.error(e); process.exit(1); });
