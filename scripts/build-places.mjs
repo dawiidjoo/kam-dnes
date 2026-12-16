@@ -199,6 +199,7 @@ async function main() {
   if (!MOCK && okresy.length < 60) throw new Error('Nepodařilo se načíst hranice okresů.');
   const where = (lat, lon) => okresy.find(o => lat >= o.bb[0] && lat <= o.bb[2] && lon >= o.bb[1] && lon <= o.bb[3] && inside(lat, lon, o.edges));
 
+  try { STAMPS = await loadStamps(); console.log('Známek ve feedu:', STAMPS.length); } catch (e) { console.warn('Feed známek nedostupný:', e.message); }
   // 2) místa: jeden dotaz na každý typ za celé Česko
   const byKey = new Map();
   let empty = 0;
@@ -236,11 +237,69 @@ async function main() {
   const osm = [...byKey.values()].filter(p => !curated.some(c => dist(c.lat, c.lon, p.lat, p.lon) < 0.6 &&
     (norm(c.n).includes(norm(p.n)) || norm(p.n).includes(norm(c.n)) || c.t.some(x => p.t.includes(x)))));
   const places = [...curated, ...osm];
+  // 3) turistické známky (turisticke-znamky.cz, veřejný XML feed): přiřadit k místům, chybějící přidat
+  try { addStamps(places, where); } catch (e) { console.warn('Známky přeskočeny:', e.message); }
   const counts = {};
   places.forEach(p => p.t.forEach(k => counts[k] = (counts[k] || 0) + 1));
   const nOkresy = new Set(places.map(p => p.okres)).size;
   const out = { meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, source: '© přispěvatelé OpenStreetMap (ODbL) a ručně vybraná místa' }, places };
   fs.writeFileSync(path.join(ROOT, 'data/places.json'), JSON.stringify(out));
   console.log('Hotovo:', places.length, 'míst');
+}
+function stampTags(n) {
+  const x = n.toLowerCase();
+  const m = [[/zříceni/, 'zriceniny'], [/hrad/, 'hrady'], [/zámek|zámeck/, 'zamky'], [/rozhledn/, 'rozhledny'], [/vyhlídk/, 'vyhlidky'], [/jeskyn/, 'jeskyne'],
+    [/klášter|kostel|kaple|poutní|bazilik|katedrál/, 'kostely'], [/muzeum|expozic|galeri/, 'muzea'], [/pivovar/, 'pivovary'], [/zoo|zoopark/, 'zoo'],
+    [/skanzen/, 'skanzeny'], [/vodopád/, 'vodopady'], [/lanov/, 'lanovky'], [/důl|doly|štola|hornick/, 'technika'], [/rybník|přehrad|jezero|nádrž/, 'voda'],
+    [/naučná stezka/, 'naucne'], [/skal/, 'skaly'], [/vrch|hora|kopec|chata/, 'vrcholy'], [/stezka/, 'naucne'], [/park/, 'lesy']];
+  for (const [re2, k] of m) if (re2.test(x)) return [k];
+  return ['mesta'];
+}
+const unx = s => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, '&').trim();
+const tag = (s, t) => { const m = s.match(new RegExp('<' + t + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + t + '>')); return m ? unx(m[1]) : null; };
+function parseStamps(xml) {
+  const out = [];
+  for (const m of xml.matchAll(/<tourist_stamp\b[^>]*>([\s\S]*?)<\/tourist_stamp>/g)) {
+    const b = m[1].replace(/<salespoints\b[\s\S]*?<\/salespoints>/, '').replace(/<description\b[\s\S]*?<\/description>/, '');
+    const code = tag(b, 'code') || '', num = parseInt(tag(b, 'number') || code.replace(/\D/g, ''), 10);
+    const cb = (b.match(/<country\b([^>]*)>([\s\S]*?)<\/country>/) || ['', '', '']);
+    const country = (cb[1] + ' ' + cb[2]).match(/\bCZ\b|Česk/) ? 'CZ' : /^CZ/i.test(code) ? 'CZ' : 'X';
+    const lb = tag(b, 'location') || '', lat = parseFloat(tag(lb, 'latitude')), lon = parseFloat(tag(lb, 'longitude'));
+    const links = tag(b, 'links') || '';
+    out.push({ num, name: tag(b, 'name'), country, lat, lon, url: tag(links, 'detail') || '' });
+  }
+  return out;
+}
+let STAMPS = null;
+async function loadStamps() {
+  if (MOCK) { const j = JSON.parse(fs.readFileSync(MOCK, 'utf8')); return j.stamps ? parseStamps(j.stamps) : []; }
+  const r = await fetch('https://turisticke-znamky.cz/api/feeds/tourist-stamps.xml', { headers: { 'User-Agent': 'kam-dnes-planovac/1.0 (rodinny projekt; github actions)' } });
+  if (!r.ok) throw new Error('feed ' + r.status);
+  return parseStamps(await r.text());
+}
+function addStamps(places, where) {
+  if (!STAMPS) return;
+  const cz = STAMPS.filter(s => s.country === 'CZ' && isFinite(s.lat) && isFinite(s.lon) && s.num > 0);
+  let matched = 0, added = 0;
+  for (const st of cz) {
+    const words = norm(st.name).split(' ').filter(w => w.length >= 4);
+    let best = null, bd = 1e9;
+    for (const p of places) {
+      if (Math.abs(p.lat - st.lat) > 0.01 || Math.abs(p.lon - st.lon) > 0.015) continue;
+      const d = dist(p.lat, p.lon, st.lat, st.lon), q = norm(p.n);
+      const ok = d < 0.15 || (d < 0.5 && words.some(w => q.includes(w.slice(0, 5))));
+      if (ok && d < bd) { bd = d; best = p; }
+    }
+    if (best && best.znum == null) { best.zn = true; best.znum = st.num; matched++; continue; }
+    if (best) continue;
+    const o = where(st.lat, st.lon);
+    if (!o) continue;
+    const t = stampTags(st.name), d = DEF[t[0]];
+    places.push({ id: 'tz' + st.num, n: st.name, lat: r4(st.lat), lon: r4(st.lon), t, in: !!d[0], w: d[1], st: !!d[2], age: d[3], stay: d[4], m: d[5],
+      pt: true, d: '', sez: null, dp: 0.3, ds: 1, price: null, fac: '', climb: 0, mon: false, kraj: o.kraj, okres: o.name, zn: true, znum: st.num,
+      web: st.url, wiki: '', src: 'tz' });
+    added++;
+  }
+  console.log(`Známky: ${cz.length} českých, přiřazeno k místům ${matched}, přidáno nových ${added}`);
 }
 main().catch(e => { console.error(e); process.exit(1); });
