@@ -96,6 +96,9 @@
 <div class="card"><h2>Co zvládneme</h2>
 <label class="f" for="walk">Nejvíc pěšky celkem (docházka tam a zpět i okruh)</label><div class="val" id="walkv"></div>
 <input type="range" id="walk" min="1" max="15" step="1">
+<label class="f" for="pace">Naše tempo chůze (i s pauzami)</label><div class="val" id="pacev"></div>
+<input type="range" id="pace" min="10" max="45" step="1">
+<div class="sub" style="font-size:13px">Změřte si ho: ušli jsme <input type="text" id="pckm" inputmode="decimal" style="width:60px;display:inline-block" placeholder="km"> km za <input type="number" id="pcmin" style="width:70px;display:inline-block" placeholder="min"> minut <button class="small" type="button" id="pacecal">Nastavit</button> <button class="small" type="button" id="paceauto">Podle věku</button></div>
 <label class="check"><input type="checkbox" id="stroller"> Bereme kočárek</label>
 <label class="f">Potřebujeme na místě</label><div class="chips" id="needs"></div>
 <label class="f" for="budget">Vstupné pro celou rodinu</label>

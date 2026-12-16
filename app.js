@@ -112,10 +112,13 @@ const travel=(km,tr,p)=>{
  if(tr==='car')return p.dp==null?null:km*1.3/70*60+10;
  if(tr==='pt')return (p.pt||km<12)?km*1.35/50*60+25:null;
  if(tr==='bike')return km<=35?km*1.25/15*60:null;
- return km<=6?km*1.2/4*60:null};
+ return km<=6?km*1.2*PACE():null};
 const tFrom=(ll,p)=>{const km=dist(ll[0],ll[1],p.lat,p.lon);let t=travel(km,S.ask.tr,p);if(t!=null&&exact())t=Math.round(t*(0.88+((p.lat*1000+p.lon*100)%25)/100));return t};
 const dock=p=>S.ask.tr==='pt'?p.ds:(p.dp??0);
 const walkTot=p=>2*dock(p)+p.w;
+// tempo chůze rodiny v min/km: vlastní nastavení, jinak odhad podle nejmladšího dítěte
+const autoPace=()=>{const a=S.profile.kids.map(k=>+k.a).filter(x=>!isNaN(x)),y=a.length?Math.min(...a):99;return y<4?30:y<6?24:y<9?19:y<12?17:15};
+const PACE=()=>S.profile.pace||autoPace();
 
 // offline data
 const openOn=(p,d)=>{const m=d.getMonth()+1;if(p.sez){const [a,b]=p.sez.split('-').map(Number);if(m<a||m>b)return 'mimo sezónu'}if(p.mon&&d.getDay()===1)return 'v pondělí zavřeno';return ''};
@@ -180,7 +183,8 @@ function score(p,ll,closedOut){
  if(t==null)return null;
  if(a.maxt!=null&&t>a.maxt+15)return null;
  const avail=a.hrs*60;
- if(2*t+p.stay*0.7>avail)return null;
+ const xw=walkTot(p)*(PACE()-15);
+ if(2*t+p.stay*0.7+xw>avail)return null;
  if(a.cats.length&&!a.cats.some(c=>{const sel=a.subs.filter(k=>SUBCAT[k]===c);return sel.length?p.t.some(k=>sel.includes(k)):p.t.some(k=>SUBCAT[k]===c)}))return null;
  if(a.subs.length&&p.t.some(k=>a.subs.includes(k)))why0='to, co hledáte: '+p.t.filter(k=>a.subs.includes(k)).map(k=>SUB[k].toLowerCase()).join(', ');
  const wt=walkTot(p);if(wt>pr.walk*1.3)return null;
@@ -193,7 +197,7 @@ function score(p,ll,closedOut){
  const add=(v,txt)=>{s+=v;if(txt)why.push([v,txt])};
  if(why0)add(10,why0);
  if(a.maxt!=null&&t>a.maxt)add(-15,'cesta o '+fmt(t-a.maxt)+' delší než limit');
- if(2*t+p.stay>avail)add(-8,'návštěva bude zkrácená');
+ if(2*t+p.stay+xw>avail)add(-8,'návštěva bude zkrácená');
  if(S.wish.includes(p.id))add(20,'máte na seznamu Chceme někdy');
  const ik=p.t.filter(k=>(IGC[k]||0)>=2&&!pr.ints.includes(k));
  if(ik.length){const n=Math.max(...ik.map(k=>IGC[k]));add(-Math.min(24,n*4),'podobná místa často skrýváte ('+ik.map(k=>SUB[k].toLowerCase()).join(', ')+')')}
@@ -236,7 +240,7 @@ function combo(r,pool,ll){
   const d=dist(r.p.lat,r.p.lon,q.p.lat,q.p.lon);if(d>35)continue;
   // do 1,5 km dojdeme pěšky (tam a zpátky k autu/zastávce), dál se přejíždí
   const wk=d*1.3,foot=wk<=2&&d<=1.5;
-  const tab=foot?Math.max(5,wk*15):S.ask.tr==='car'?d*1.3/60*60+10:travel(d,S.ask.tr,q.p);if(tab==null)continue;
+  const tab=foot?Math.max(5,wk*PACE()):S.ask.tr==='car'?d*1.3/60*60+10:travel(d,S.ask.tr,q.p);if(tab==null)continue;
   const back=foot?0:tFrom(ll,q.p),tot=r.t+r.p.stay*0.8+tab*(foot?2:1)+q.p.stay*0.8+(foot?r.t:back);
   if(tot>avail)continue;
   const wsum=walkTot(r.p)+(foot?2*wk+walkTot(q.p)*0.5:walkTot(q.p));
@@ -249,7 +253,7 @@ function combo(r,pool,ll){
 // pěší okruh: výchozí místo (u auta/zastávky) + 1–3 místa v okolí, zpět na start
 function loop(r,pool){
  const pr=S.profile,ages=pr.kids.map(k=>+k.a).filter(x=>!isNaN(x)),young=ages.length?Math.min(...ages):99;
- const pace=young<6?20:15,maxL=Math.max(1.5,pr.walk),R=Math.min(3,maxL/3),avail=S.ask.hrs*60;
+ const pace=PACE(),maxL=Math.max(1.5,pr.walk),R=Math.min(3,maxL/3),avail=S.ask.hrs*60;
  const nb=pool.filter(q=>q.p.id!==r.p.id&&dist(r.p.lat,r.p.lon,q.p.lat,q.p.lon)<=R).slice(0,7);
  if(!nb.length)return null;
  const D=(a,b)=>dist(a.lat,a.lon,b.lat,b.lon)*1.3;
@@ -311,7 +315,7 @@ async function run(){
   const fac=p.fac.split('').map(f=>NEED[f].toLowerCase()).join(', ');
   const c=r.c;
   return `<article class="item" data-id="${p.id}"><div class="gico" style="--gc:${GCOL[SUBCAT[p.t[0]]]}">${ico(SUBCAT[p.t[0]],28)}<em>${i+1}</em></div><div><h3>${esc(p.n)}${p.zn?`<span class="znb">${hasZn(p)?'známka ✓':'známka'}${p.znum!=null?' č. '+p.znum:''}</span>`:''}</h3>
-  <div class="meta">${p.t.map(k=>SUB[k]).join(', ')} · cesta ${exact()?'':'asi '}${fmt(r.t)} tam · pobyt ${fmt(p.stay)}${p.in?' · pod střechou':''}${r.visited?' · byli jste '+r.visited+'×':''}</div>
+  <div class="meta">${p.t.map(k=>SUB[k]).join(', ')} · cesta ${exact()?'':'asi '}${fmt(r.t)} tam · pobyt ${fmt(Math.round(p.stay+walkTot(p)*(PACE()-15)))}${p.in?' · pod střechou':''}${r.visited?' · byli jste '+r.visited+'×':''}</div>
   <div class="meta">${[reach(p),'okruh '+km1(p.w)+' km',p.climb?'stoupání '+p.climb+' m':'',(p.price==null?'':'vstupné '+(p.price?'asi '+p.price+' Kč rodina':'zdarma')),fac?'zázemí: '+fac:'',p.sez?'sezóna '+sezTxt(p):'',p.mon?'v pondělí zavřeno':''].filter(Boolean).join(' · ')}</div>
   ${p.d?`<p>${esc(p.d)}</p>`:'<p class="sub" style="font-size:14px">Z OpenStreetMap. Podrobnosti ověřte před cestou.</p>'}<div class="why">${r.why.map(([v,t])=>`<span class="${v<0?'neg':v==0?'neu':''}">${v<0?'− ':v>0?'+ ':''}${esc(t)}</span>`).join('')}</div>
   ${r.l?`<div class="note" style="margin:10px 0 0"><b>Pěší okruh asi ${km1(r.l.L)} km</b> (chůze ${fmt(r.l.tw)}): ${esc(p.n)} → ${r.l.ord.map(q=>esc(q.p.n)).join(' → ')} → zpět na start. Celý den i s cestou asi ${fmt(r.l.tot)}. <a href="https://mapy.com/fnc/v1/route?mapset=outdoor&start=${p.lon},${p.lat}&end=${p.lon},${p.lat}&waypoints=${r.l.ord.map(q=>q.p.lon+','+q.p.lat).join(';')}&routeType=foot_hiking" target="_blank" rel="noopener">Okruh v Mapy.com</a></div>`:''}
@@ -348,10 +352,15 @@ $('#saved').addEventListener('click',async e=>{const b=e.target.closest('[data-s
 $('#addsaved').onclick=()=>{S.profile.saved.push({n:'',a:'Praha 1 – Staré Město',ll:null});save();renderSaved()};
 renderSaved();
 function renderKids(){$('#kids').innerHTML=S.profile.kids.map((k,i)=>`<div class="kid"><input type="text" aria-label="Jméno" data-i="${i}" data-f="n" value="${esc(k.n)}" placeholder="Jméno"><input type="number" aria-label="Věk" min="0" max="18" data-i="${i}" data-f="a" value="${esc(k.a)}"><button class="x" type="button" data-del="${i}" aria-label="Odebrat">×</button></div>`).join('')||'<p class="sub">Zatím bez dětí, doporučení pak nehlídá věk.</p>'}
-$('#kids').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.profile.kids[t.dataset.i][t.dataset.f]=t.dataset.f==='a'?+t.value:t.value;save()});
+$('#kids').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.profile.kids[t.dataset.i][t.dataset.f]=t.dataset.f==='a'?+t.value:t.value;save();if(!S.profile.pace)paceUI()});
 $('#kids').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.profile.kids.splice(+b.dataset.del,1);save();renderKids()}});
 $('#addkid').onclick=()=>{S.profile.kids.push({n:'',a:5});save();renderKids()};
 renderKids();
+const paceUI=()=>{$('#pacev').textContent=S.profile.pace?S.profile.pace+' min na km (vaše)':autoPace()+' min na km (odhad podle věku dětí)';$('#pace').value=S.profile.pace||autoPace()};
+$('#pace').oninput=e=>{S.profile.pace=+e.target.value;save();paceUI()};
+$('#paceauto').onclick=()=>{S.profile.pace=null;save();paceUI()};
+$('#pacecal').onclick=()=>{const km=parseFloat(String($('#pckm').value).replace(',','.')),mn=+$('#pcmin').value;if(!(km>0&&mn>0)){alert('Zadejte kilometry a minuty.');return}S.profile.pace=Math.max(10,Math.min(45,Math.round(mn/km)));save();paceUI()};
+paceUI();
 const walk=$('#walk');walk.value=S.profile.walk;const wl=()=>{$('#walkv').textContent=walk.value+' km'};wl();
 walk.oninput=()=>{S.profile.walk=+walk.value;wl();save()};
 $('#stroller').checked=S.profile.stroller;$('#stroller').onchange=e=>{S.profile.stroller=e.target.checked;save()};
