@@ -159,7 +159,6 @@ function score(p,ll,closedOut){
  if(S.ign.includes(p.id))return null;
  if(S.snooze[p.id]&&S.snooze[p.id]>=iso(day()))return null;
  let why0='';
- const shut=openOn(p,day());if(shut){closedOut&&closedOut.push([p,shut]);return null}
  const t=tFrom(ll,p);
  if(t==null)return null;
  if(a.maxt!=null&&t>a.maxt+15)return null;
@@ -172,6 +171,7 @@ function score(p,ll,closedOut){
  if(a.znf==='new'&&!(p.zn&&!S.zn.includes(p.id)))return null;
  if((a.vibe==='out'||a.vibe==='gem')&&p.urb)return null;
  if(a.vibe==='gem'&&p.fame===2)return null;
+ const shut=openOn(p,day());if(shut){closedOut&&closedOut.push([p,shut]);return null}
  let s=50;const why=[];
  const add=(v,txt)=>{s+=v;if(txt)why.push([v,txt])};
  if(why0)add(10,why0);
