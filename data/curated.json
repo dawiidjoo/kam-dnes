@@ -1151,7 +1151,8 @@
   "t": [
    "sladke",
    "hrady",
-   "vyhlidky"
+   "vyhlidky",
+   "pohadky"
   ],
   "in": true,
   "w": 2,
@@ -1268,7 +1269,8 @@
   "lat": 50.166,
   "lon": 14.21,
   "t": [
-   "farmy"
+   "farmy",
+   "mazlicci"
   ],
   "in": false,
   "w": 1.5,

@@ -42,6 +42,11 @@ const SELECTORS = [
   'nwr["natural"="gorge"]["name"]',
   'nwr["natural"="cave_entrance"]["name"]["tourism"]',
   'rel["route"="hiking"]["name"~"[Nn]aučná"]',
+  'rel["route"~"^(hiking|foot)$"]["name"~"[Pp]ohád|[Ss]křít|[Vv]ečerníč|[Kk]rakono|[Rr]umcajs|[Ss]trašid|[Čč]ertí|[Čč]ertov[ay] (stezk|cest)|[Vv]odníkov|[Kk]rteč|[Ll]outk|[Ll]outek|[Hh]račk|[Hh]raček|[Hh]ejkal|[Pp]ernikov"]',
+  'nwr["tourism"~"^(attraction|museum|theme_park|artwork)$"]["name"~"[Pp]ohád|[Ss]křít|[Vv]ečerníč|[Kk]rakono|[Rr]umcajs|[Ss]trašid|[Čč]ertí|[Čč]ertov[ay] (stezk|cest)|[Vv]odníkov|[Kk]rteč|[Ll]outk|[Ll]outek|[Hh]račk|[Hh]raček|[Hh]ejkal|[Pp]ernikov"]',
+  'nwr["leisure"="park"]["name"~"[Pp]ohád|[Ss]křít|[Vv]ečerníč|[Kk]rakono|[Rr]umcajs|[Ss]trašid|[Čč]ertí|[Čč]ertov[ay] (stezk|cest)|[Vv]odníkov|[Kk]rteč|[Ll]outk|[Ll]outek|[Hh]račk|[Hh]raček|[Hh]ejkal|[Pp]ernikov"]',
+  'nwr["zoo"="petting_zoo"]["name"]',
+  'nwr["name"~"[Mm]ini ?-?zoo|[Zz]oo ?koutek|[Dd]ětsk[áé] zoo|[Zz]vířátk|[Kk]rmení zvířat|[Kk]ozí (farma|statek)|[Ee]kofarm"]["tourism"]',
   'nwr["aerialway"~"^(cable_car|gondola)$"]["name"]',
   'nwr["railway"="funicular"]["name"]',
   'nwr["amenity"="boat_rental"]["name"]',
@@ -64,6 +69,7 @@ const SELECTORS = [
 ];
 
 const re = (s, r) => r.test(s || '');
+const POH = /[Pp]ohád|[Ss]křít|[Vv]ečerníč|[Kk]rakono|[Rr]umcajs|[Ss]trašid|[Čč]ertí|[Čč]ertov[ay] (stezk|cest)|[Vv]odníkov|[Kk]rteč|[Ll]outk|[Ll]outek|[Hh]račk|[Hh]raček|[Hh]ejkal|[Pp]ernikov/;
 function classify(t) {
   const n = t.name || '', out = new Set();
   const castle = t.historic === 'castle' || t.ruins === 'castle';
@@ -81,7 +87,11 @@ function classify(t) {
   if (t.natural === 'water') out.add('voda');
   if (t.waterway === 'waterfall' || t.natural === 'gorge') out.add('vodopady');
   if (t.natural === 'cave_entrance') out.add('jeskyne');
-  if (t.route === 'hiking') out.add('naucne');
+  const fairy = re(n, POH);
+  if (t.route === 'hiking' || t.route === 'foot') out.add(fairy ? 'pohstezky' : 'naucne');
+  if (fairy && !t.route && (/^(attraction|museum|theme_park|artwork)$/.test(t.tourism || '') || t.leisure === 'park')) out.add('pohadky');
+  const pet = t.zoo === 'petting_zoo' || re(n, /[Mm]ini ?-?zoo|[Zz]oo ?koutek|[Dd]ětsk[áé] zoo|[Zz]vířátk|[Kk]rmení zvířat|[Kk]ozí (farma|statek)|[Ee]kofarm/);
+  if (pet) out.add('mazlicci');
   if (t.aerialway || t.railway === 'funicular') out.add('lanovky');
   if (t.amenity === 'boat_rental') out.add('plavby');
   if (re(n, /[Ss]tezka (v )?(korun|oblac)/)) out.add('koruny');
@@ -101,7 +111,8 @@ function classify(t) {
   if (t.tourism === 'zoo') {
     const z = t.zoo || '';
     if (z === 'safari_park') out.add('safari');
-    else if (z === 'petting_zoo' || z === 'farm' || re(n, /farm|statek|zoopark|minizoo/i)) out.add('farmy');
+    else if (pet) { /* mazlíčci výše */ }
+    else if (z === 'farm' || re(n, /farm|statek|zoopark/i)) out.add('farmy');
     else if (re(n, /dino/i)) out.add('dinoparky');
     else if (re(n, /obora|záchrann/i) || z === 'wildlife_park' || z === 'enclosure') out.add('obory');
     else out.add('zoo');
@@ -118,7 +129,7 @@ function classify(t) {
 // Výchozí vlastnosti podle hlavní podkategorie: [uvnitř, okruh km, kočárek, min. věk, pobyt min, nálady]
 const DEF = {
   hrady: [0, 1, 0, 4, 120, 'pz'], zriceniny: [0, 1.5, 0, 4, 90, 'ad'], zamky: [1, 1, 1, 5, 120, 'pz'], mesta: [0, 3, 1, 0, 180, 'pz'],
-  skanzeny: [0, 2, 1, 0, 150, 'pz'], kostely: [1, 0.5, 1, 6, 60, 'z'], rozhledny: [0, 2, 0, 3, 90, 'pa'], vyhlidky: [0, 2, 0, 3, 90, 'ad'],
+  skanzeny: [0, 2, 1, 0, 150, 'pz'], kostely: [1, 0.5, 1, 6, 60, 'z'], rozhledny: [0, 2, 0, 3, 90, 'pa'], vyhlidky: [0, 2, 0, 3, 90, 'ad'], pohstezky: [0, 3, 1, 0, 150, 'pd'], pohadky: [0, 1, 1, 0, 120, 'pd'], mazlicci: [0, 0.5, 1, 0, 90, 'p'],
   vrcholy: [0, 4, 0, 5, 180, 'ad'], koruny: [0, 2, 1, 0, 120, 'pa'], lanovky: [0, 1, 1, 0, 90, 'pa'], plavby: [0, 0.5, 1, 0, 90, 'pd'],
   skaly: [0, 4, 0, 5, 180, 'ad'], lesy: [0, 4, 0, 3, 150, 'pa'], voda: [0, 3, 1, 0, 150, 'pa'], jeskyne: [1, 1, 0, 4, 90, 'zd'],
   vodopady: [0, 4, 0, 5, 150, 'ad'], naucne: [0, 5, 0, 5, 150, 'za'], science: [1, 1, 1, 4, 210, 'za'], muzea: [1, 1, 1, 6, 90, 'z'],
