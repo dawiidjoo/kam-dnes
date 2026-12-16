@@ -219,7 +219,7 @@ function combo(r,pool,ll){
   const d=dist(r.p.lat,r.p.lon,q.p.lat,q.p.lon);if(d>35)continue;
   // do 1,5 km dojdeme pěšky (tam a zpátky k autu/zastávce), dál se přejíždí
   const wk=d*1.3,foot=wk<=2&&d<=1.5;
-  const tab=foot?wk*15:S.ask.tr==='car'?d*1.3/60*60+10:travel(d,S.ask.tr,q.p);if(tab==null)continue;
+  const tab=foot?Math.max(5,wk*15):S.ask.tr==='car'?d*1.3/60*60+10:travel(d,S.ask.tr,q.p);if(tab==null)continue;
   const back=foot?0:tFrom(ll,q.p),tot=r.t+r.p.stay*0.8+tab*(foot?2:1)+q.p.stay*0.8+(foot?r.t:back);
   if(tot>avail)continue;
   const wsum=walkTot(r.p)+(foot?2*wk+walkTot(q.p)*0.5:walkTot(q.p));
@@ -259,7 +259,9 @@ async function run(){
  const st=start();WXE=null;WXT='';
  if(S.ask.wx==='fc'){const f=await forecast(st.ll,day());if(f){WXE=f.wx;WXT='Předpověď na '+dayTxt()+': '+f.txt+'.'}else{WXE='cloud';WXT='Předpověď teď není k dispozici (offline nebo moc daleko dopředu), počítám se zataženou oblohou.'}}
  const closed=[],all=P.map(p=>score(p,st.ll,closed)).filter(r=>r&&r.s>20).sort((a,b)=>b.s-a.s);
- RES=all.slice(0,6);if(S.ask.multi==='two')RES.forEach(r=>r.c=combo(r,all,st.ll));SEL=null;drawMap(true);
+ if(S.ask.multi==='two'){const cand=all.slice(0,40);cand.forEach(r=>{r.c=combo(r,all,st.ll);r.k=r.s+(r.c?(r.c.foot?10:0):-20)});cand.sort((x,y)=>y.k-x.k);
+  // až 4 tipy s druhým místem v docházce, zbytek nejlepší s přejezdem kvůli pestrosti
+  const ft=cand.filter(r=>r.c&&r.c.foot).slice(0,4),nf=cand.filter(r=>!(r.c&&r.c.foot)),rest=[...nf,...cand.filter(r=>!ft.includes(r)&&!nf.includes(r))].slice(0,6-ft.length);RES=[...ft,...rest].sort((x,y)=>y.k-x.k)}else RES=all.slice(0,6);SEL=null;drawMap(true);
  const noCar=S.ask.tr==='car'?P.filter(p=>p.dp==null).length:0;
  $('#res').innerHTML=(RES.length?`<div class="head2"><h2>${RES.length} tipů na ${esc(dayTxt())}</h2><span class="sub">${esc(st.n)} · ${esc(TR[S.ask.tr])} · ${S.ask.hrs} h${S.ask.maxt!=null?' · cesta max '+fmt(S.ask.maxt):''} · ${esc(MOOD[S.ask.mood].toLowerCase())} nálada</span></div>`:'')+
  (WXT?`<div class="note">${esc(WXT)}</div>`:'')+(closed.length?(()=>{const mo=closed.filter(c=>c[1]==='v pondělí zavřeno').length,se=closed.length-mo;return `<details class="note"><summary>Na ${esc(dayTxt())} vynechávám ${closed.length} míst${[mo?mo+' má v pondělí zavřeno':'',se?se+' je mimo sezónu':''].filter(Boolean).length?' ('+[mo?mo+' má v pondělí zavřeno':'',se?se+' je mimo sezónu':''].filter(Boolean).join(', ')+')':''}</summary>${closed.slice(0,60).map(([p,w])=>esc(p.n)+' ('+w+')').join(', ')}${closed.length>60?' a další':''}</details>`})():'')+
