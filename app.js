@@ -49,7 +49,8 @@ if(S.ask.znf==null)S.ask.znf='any';if(S.ask.vibe==null)S.ask.vibe='any';if(!S.ig
 if(S.v<5&&S.profile.ints.includes('vyhlidky'))S.profile.ints.push('vrcholy');
 if(S.v<4){S.profile.ints=[...new Set(S.profile.ints.map(k=>({louky:'lesy',zriceniny:'hrady',podzemi:'technika'})[k]||k))].filter(k=>k in SUB);S.v=4}
 if(S.v<5){S.profile.ints=[...new Set(S.profile.ints)].filter(k=>k in SUB);S.v=5}
-const save=()=>{try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
+let lvlCheck=null;
+const save=()=>{try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
 
 const show=v=>{document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','profil','hist','sbirka','data'].forEach(x=>$('#v-'+x).hidden=x!==v);if(v==='hist')renderHist();if(v==='profil')tfUI();if(v==='data')renderData();if(v==='sbirka')renderSb();if(v==='dnes'){drawFrom();run()}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
@@ -171,6 +172,10 @@ $('#upd').onclick=async()=>{
   else $('#prog').innerHTML='<div class="note">Data jsou aktuální.</div>'}
  catch(e){$('#prog').innerHTML='<div class="note">Aktualizace se nepovedla. Jste online?</div>'}
  btn.disabled=false;btn.textContent='Aktualizovat data'};
+$('#wipe').onclick=()=>{if(!confirm('Smazat historii výletů, seznamy (Chceme někdy, Nezajímá nás, Dnes ne), známky, pasy a body?\n\nRodina, domov a nastavení zůstanou. Tip: předtím si stáhněte zálohu.'))return;
+ Object.assign(S,{hist:[],wish:[],ign:[],snooze:{},zn:[],znn:[],zncount:0,pass:{},lvl:1});save();location.reload()};
+$('#wipeall').onclick=()=>{if(!confirm('Smazat úplně všechno, včetně rodiny, adresy domova a nastavení? Appka bude jako po první instalaci.'))return;
+ try{localStorage.removeItem('kamdnes.app')}catch(e){}location.reload()};
 $('#bkp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kam-dnes-zaloha-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()};
 // sdílení mezi telefony: sloučí historii, seznamy a sbírku (profil zůstává)
 $('#shr').onclick=async()=>{const data={kamdnes:'merge',v:1,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,zncount:S.zncount,pass:S.pass,profile:{kids:S.profile.kids,saved:S.profile.saved}};
@@ -446,6 +451,14 @@ const RANK=[[1,'Začátečník'],[10,'Výletník'],[20,'Průzkumník'],[30,'Obje
 // 60 úrovní: rychlý začátek, pak čím dál větší grind (úroveň 60 ≈ 8 000 bodů, zhruba 600 různých míst)
 const LV=Array.from({length:60},(_,i)=>{const n=i+1;return [i?Math.round(5.2*Math.pow(i,1.8)/5)*5:0,RANK.filter(r=>n>=r[0]).pop()[1]]});
 const tierOf=(n,t)=>{let i=-1;t.forEach((x,j)=>{if(n>=x)i=j});return i};
+// oznámení nové úrovně cestovatele (porovná s naposledy viděnou úrovní)
+const curLvl=()=>LV.filter(l=>stats().pts>=l[0]).length;
+function toast(html){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t);t.onclick=()=>t.classList.remove('on')}
+ t.innerHTML=html;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),7000)}
+lvlCheck=()=>{const n=curLvl(),o=S.lvl;S.lvl=n;if(o==null||n<=o)return;
+ const tit=LV[n-1][1],newT=LV[o-1]&&LV[o-1][1]!==tit;
+ toast(`<b>Nová úroveň ${n}!</b> ${n-o>1?'Poskočili jste o '+(n-o)+' úrovně. ':''}${newT?'Nový titul: <b>'+esc(tit)+'</b>.':'Jste '+esc(tit.toLowerCase())+'.'}<br><small>Podrobnosti ve Sbírce. Klepnutím zavřete.</small>`)};
+if(S.lvl==null){S.lvl=curLvl();try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}}
 function stats(){
  const vis=[...new Set(S.hist.map(h=>h.p))].filter(id=>byId[id]).map(id=>byId[id]);
  const kr=new Set(vis.map(p=>p.kraj)),ok=new Set(vis.map(p=>p.okres)),zn=znOwned()+(+S.zncount||0);
