@@ -71,6 +71,7 @@
 <div class="chips" id="znf"></div>
 <div class="foot" style="margin-top:14px">Offline volíte počasí ručně. Když je appka online, vezme si předpověď z Open-Meteo.</div>
 </details>
+<label class="f">Oblíbená zadání</label><div class="chips" id="presets"></div><button type="button" class="small" id="psave" style="margin-top:8px">Uložit toto zadání</button>
 <button class="go" type="submit">Najít výlety</button>
 </form>
 <div>
@@ -153,6 +154,7 @@
 <h2 style="margin-top:22px">Heslo k souborům</h2><p class="sub" style="font-size:14px">Záloha i soubor pro druhý telefon obsahují jména dětí a vaše výlety. S heslem budou zašifrované a bez něj je nikdo nepřečte. Heslo se nikam neukládá, takže si ho zapamatujte. Bez něj zálohu neobnovíte.</p><input type="password" id="pw" autocomplete="new-password" placeholder="Heslo (aspoň 6 znaků)" style="max-width:320px">
 <h2 style="margin-top:22px">Druhý telefon</h2><p class="sub" style="font-size:14px">Pošlete si výlety, seznamy a sbírku mezi telefony (třeba přes WhatsApp nebo e-mail). Na druhém telefonu je „Sloučit“ přidá k tamním, nic nesmaže.</p><div class="row"><div><button class="small" type="button" id="shr">Poslat do druhého telefonu</button></div><div><label class="small" style="display:inline-flex;align-items:center">Sloučit ze souboru<input type="file" id="mrg" accept=".json,application/json" hidden></label></div></div><div id="mrgres"></div>
 <h2 style="margin-top:22px">Záloha</h2><p class="sub" style="font-size:14px">Profil, historie a sbírka jsou jen v tomto zařízení. Zálohu si uložte třeba do cloudu.</p><div class="row"><div><button class="small" type="button" id="bkp">Stáhnout zálohu</button></div><div><label class="small" style="display:inline-flex;align-items:center">Obnovit ze zálohy<input type="file" id="rst" accept=".json" hidden></label></div></div>
+<h2 style="margin-top:22px">Nápověda</h2><p class="sub" style="font-size:14px">Krátký průvodce, jak appku používat.</p><button class="small" type="button" id="introagain">Zobrazit průvodce</button>
 <h2 style="margin-top:22px">Začít znovu</h2><p class="sub" style="font-size:14px">Smaže zapsané výlety, seznamy a sbírku v tomto telefonu. Data o místech zůstanou.</p><div class="row"><div><button class="small" type="button" id="wipe">Smazat výlety a sbírku</button></div><div><button class="small danger" type="button" id="wipeall">Smazat úplně vše</button></div></div>
 <div id="prog" style="margin-top:14px"></div></div>
 <div class="card"><h2>Co je v zařízení</h2><table><thead><tr><th>Kategorie</th><th>Míst</th></tr></thead><tbody id="pkg"></tbody></table>
