@@ -776,12 +776,14 @@ function intro(i){let m=document.getElementById('intro');if(!m){m=document.creat
   ['Co vás baví?','Vyberte aspoň tři věci. Další zájmy se appka naučí z vašich výletů a hodnocení.',
    `<div class="chips" style="justify-content:center">${PICKS.filter(k=>k in SUB).map(k=>`<button type="button" data-int="${k}" aria-pressed="${ints.includes(k)}">${esc(SUB[k])}</button>`).join('')}</div><p class="sub" id="icnt" style="text-align:center;font-size:13px"></p>`],
   ['Hotovo, můžete vyrazit','Po výletu klepněte „Byli jsme tu“ a dejte hvězdičky, tipy se tím zpřesní. Podrobnosti jako WC, kočárek nebo rozpočet najdete v Nastavení. Tip: v prohlížeči zvolte „Přidat na plochu“ a appka pojede i offline.','']];
+ if(i<0){m.innerHTML=`<div class="mbox welcome"><div class="wico">🏞️</div><h2>Vítejte v Kam dnes</h2><p style="text-align:center">Poradíme, kam dnes vyrazit na výlet, s dětmi i bez nich.</p><ul><li><b>🧭</b><span>Tipy podle času, počasí a toho, co vás baví</span></li><li><b>📵</b><span>Funguje i bez signálu</span></li><li><b>🔒</b><span>Vaše údaje zůstávají jen v tomto telefonu</span></li></ul><p class="sub" style="text-align:center;font-size:14px">Chcete si appku za půl minuty přizpůsobit? Pár otázek o rodině a zájmech, kdykoli to jde změnit.</p><div class="row2" style="margin-top:14px"><button type="button" class="small" data-wlater>Rozhlédnu se sám</button><button type="button" class="go" data-wgo>Přizpůsobit</button></div></div>`;
+  m.hidden=false;m.onclick=e=>{if(e.target.closest('[data-wgo]'))intro(0);else if(e.target.closest('[data-wlater]')){m.hidden=true;S.intro=1;if(!pr.ints.length)pr.ints=[...DEF.profile.ints];save();onbHint()}};return}
  const [h,t,body]=steps[i];
  m.innerHTML=`<div class="mbox"><div class="dots2">${steps.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><h2>${h}</h2><p>${t}</p>${body}<div class="row2" style="margin-top:16px">${i<N-1?`<button type="button" class="small" data-iskip>${i?'Zpět':'Přeskočit'}</button><button type="button" class="go" data-inext>Další</button>`:`<button type="button" class="small" data-iback>Zpět</button><button type="button" class="go" data-idone>Najít výlet</button>`}</div></div>`;
  const cnt=()=>{const c=m.querySelector('#icnt');if(c){const n=(S.ask.who==='adults'?pr.intsA:pr.ints).filter(k=>PICKS.includes(k)).length;c.textContent=n<3?`Vybráno ${n} z aspoň 3`:`Vybráno ${n}`}};cnt();
  const sel=m.querySelector('#iaddr');if(sel)sel.onchange=()=>{pr.addr=sel.value;pr.ll=null;save();m.querySelector('#igpsv').textContent='';typeof homeNote==='function'&&homeNote()};
  m.hidden=false;
- const end=()=>{m.hidden=true;S.intro=1;if(!pr.ints.length)pr.ints=[...DEF.profile.ints];save();renderKids();typeof drawInts==='function'&&drawInts();typeof paceUI==='function'&&paceUI();$('#addr').value=pr.ll?'':pr.addr;homeNote()};
+ const end=()=>{m.hidden=true;S.intro=1;onbHint();if(!pr.ints.length)pr.ints=[...DEF.profile.ints];save();renderKids();typeof drawInts==='function'&&drawInts();typeof paceUI==='function'&&paceUI();$('#addr').value=pr.ll?'':pr.addr;homeNote()};
  m.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.age!=null){const a=+b.dataset.age,on=b.getAttribute('aria-pressed')==='true';S.ask.who='kids';m.querySelector('[data-solo]').setAttribute('aria-pressed','false');
    if(on){pr.kids=pr.kids.filter(k=>{const x=+k.a;return (x<3?0:x<6?3:x<10?6:x<15?10:15)!==a})}else pr.kids.push({n:'',a:{0:1,3:4,6:7,10:12,15:16}[a]});
@@ -792,9 +794,12 @@ function intro(i){let m=document.getElementById('intro');if(!m){m=document.creat
   if(b.dataset.inext!=null)return intro(i+1);
   if(b.dataset.iback!=null||(b.dataset.iskip!=null&&i>0))return intro(i-1);
   if(b.dataset.iskip!=null){end();return}
-  if(b.dataset.idone!=null){end();show('dnes');history.replaceState(null,'','#');$('#ask')?.requestSubmit?.()}}}
+  if(b.dataset.idone!=null){S.onb=1;end();show('dnes');history.replaceState(null,'','#');$('#ask')?.requestSubmit?.()}}}
 $('#introagain').onclick=()=>intro(0);
-if(!S.intro){if(S.hist.length||S.profile.kids.length){S.intro=1;save()}else{S.profile.ints=[];setTimeout(()=>intro(0),400)}}
+// nenápadná připomínka na hlavní stránce, dokud uživatel průvodce nedokončí nebo ji neodmítne
+function onbHint(){const h=$('#onbhint');if(h)h.hidden=!!(S.onb||S.onbNo||S.hist.length||!S.intro||S.profile.kids.length||S.ask.who==='adults')}
+$('#onbgo').onclick=()=>intro(0);$('#onbno').onclick=()=>{S.onbNo=1;save();onbHint()};onbHint();
+if(!S.intro){if(S.hist.length||S.profile.kids.length){S.intro=1;save()}else{S.profile.ints=[];setTimeout(()=>intro(-1),400)}}
 const go=()=>{const [h,g]=location.hash.slice(1).split('/');if(h==='nast'&&g&&document.getElementById('g-'+g)){history.replaceState(null,'','#nast');show('nast');openGrp(g);return}show(['profil','hist','sbirka','data','nast'].includes(h)?h:'dnes')};
 mapUI();
 window.addEventListener('hashchange',go);go();
