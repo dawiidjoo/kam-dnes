@@ -377,6 +377,12 @@ function pick(id,scroll){SEL=SEL===id?null:id;drawMap(false);document.querySelec
 const reach=p=>{const tr=S.ask.tr;if(!p.cur)return '';if(tr==='car')return p.dp<=0.2?'parkoviště přímo u místa':'od parkoviště '+km1(p.dp)+' km';if(tr==='pt')return 'od zastávky '+km1(p.ds)+' km';return ''};
 let WXE=null,WXT='',WXTM=null;
 const tipTxt=r=>{const neg=r.why.some(([v])=>v<0);return r.s>=115&&!neg?'Skvělý tip':r.s>=85?'Dobrý tip':'Stojí za zvážení'};
+const imgUrl=(p,w)=>{if(!p.img||!/^[0-9a-f]\/[0-9a-f]{2}\//.test(p.img))return '';const b=p.img.split('/').pop(),e=encodeURIComponent;return `https://upload.wikimedia.org/wikipedia/commons/thumb/${p.img.split('/').slice(0,2).join('/')}/${e(b)}/${w}px-${e(b)}`};
+// čtvercová miniatura místo ikonky (fotka se neořízne na proužek); bez fotky zůstane ikonka
+function thumb(p,i){const u=imgUrl(p,330),c=SUBCAT[p.t[0]];
+ return `<div class="gico${u?' thumb':''}" style="--gc:${GCOL[c]}"${u?` data-photo="${p.id}" role="button" tabindex="0" aria-label="Zvětšit fotku"`:''}>${ico(c,28)}${u?`<img src="${u}" alt="" loading="lazy" crossorigin="anonymous" onerror="const t=this.parentNode;t.classList.remove('thumb');t.removeAttribute('data-photo');this.remove()">`:''}<em>${i+1}</em></div>`}
+function lightbox(p){let m=document.getElementById('lbox');if(!m){m=document.createElement('div');m.id='lbox';m.className='modal';document.body.appendChild(m)}
+ const b=p.img.split('/').pop();m.innerHTML=`<figure class="lb"><img src="${imgUrl(p,960)}" alt="${esc(p.n)}" crossorigin="anonymous"><figcaption><b>${esc(p.n)}</b> · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(b)}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></figcaption></figure>`;m.hidden=false;m.onclick=e=>{if(!e.target.closest('a'))m.hidden=true}}
 function photo(p){if(!p.img)return '';const b=p.img.split('/').pop(),e=encodeURIComponent;const u=/^[0-9a-f]\/[0-9a-f]{2}\//.test(p.img)?`https://upload.wikimedia.org/wikipedia/commons/thumb/${p.img.split('/').slice(0,2).join('/')}/${e(b)}/500px-${e(b)}${/\.(tiff?|svg)$/i.test(b)?'.jpg':''}`:'';if(!u)return '';
  return `<figure class="ph"><img src="${u}" alt="" loading="lazy" crossorigin="anonymous" onerror="this.parentNode.remove()"><figcaption><a href="https://commons.wikimedia.org/wiki/File:${e(b)}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></figcaption></figure>`}
 const ohTxt=p=>{if(!p.oh)return '';const o=ohDay(p.oh,day());return o&&o.open&&o.txt?(o.txt==='nonstop'?'otevřeno nonstop':'otevřeno '+o.txt):''};
@@ -407,7 +413,7 @@ function cardHTML(r,i,st){
   const chip=([v,t])=>`<span class="${v<0?'neg':v==0?'neu':''}">${v<0?'− ':v>0?'+ ':''}${esc(t)}</span>`;
   const b=planB(p);
   const links=[p.web&&/^https?:\/\//.test(p.web)?`<a href="${esc(p.web)}" target="_blank" rel="noopener">Web místa</a>`:'',p.wiki?`<a href="https://cs.wikipedia.org/wiki/${encodeURIComponent((p.wiki.split(':')[1]||p.wiki).replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedie</a>`:'',p.kraj&&KZN[p.kraj]?`<a href="https://www.kudyznudy.cz/kalendar-akci/${KZN[p.kraj]}${[0,6].includes(day().getDay())?'?datum=vikend':''}" target="_blank" rel="noopener">Akce v kraji</a>`:'',S.ask.tr==='pt'?`<a href="${idos}" target="_blank" rel="noopener">Spojení v IDOS</a>`:'',`<button type="button" data-ics="${p.id}" data-t="${Math.round(r.t||0)}">Do kalendáře</button>`,p.zn&&!hasZn(p)?`<button type="button" data-zn="${p.id}">Mám známku</button>`:''].filter(Boolean).join('');
-  return `<article class="item" data-id="${p.id}"><div class="gico" style="--gc:${GCOL[SUBCAT[p.t[0]]]}">${ico(SUBCAT[p.t[0]],28)}<em>${i+1}</em></div><div>${photo(p)}<h3>${esc(p.n)}${p.zn?`<span class="znb">${hasZn(p)?'známka ✓':'známka'}${p.znum!=null?' č. '+p.znum:''}</span>`:''}</h3>
+  return `<article class="item" data-id="${p.id}">${thumb(p,i)}<div><h3>${esc(p.n)}${p.zn?`<span class="znb">${hasZn(p)?'známka ✓':'známka'}${p.znum!=null?' č. '+p.znum:''}</span>`:''}</h3>
   <div class="meta">${esc(p.t.map(k=>SUB[k]).join(', '))}${r.visited?' · byli jste '+r.visited+'×':''}</div>
   <div class="meta main">${main}</div>
   <div class="why">${[...pos,...neg].map(chip).join('')}</div>
@@ -441,6 +447,7 @@ async function run(){
  :`<div class="card empty">Pro zadaný čas, dopravu a den nic nevychází. Zkuste přidat čas, změnit dopravu nebo jiný den.</div>`);
 }
 const resClick=e=>{
+ const ph=e.target.closest('[data-photo]');if(ph){e.stopPropagation();lightbox(byId[ph.dataset.photo]);return}
  const mb=e.target.closest('[data-menu]');if(mb){e.stopPropagation();const l=mb.nextElementSibling;l.hidden=!l.hidden;mb.setAttribute('aria-expanded',String(!l.hidden));return}
  if(e.target.closest('summary')||e.target.closest('details.more2')&&!e.target.closest('button,a'))return;
  const z=e.target.closest('[data-zn]');if(z){e.stopPropagation();if(!S.zn.includes(z.dataset.zn))S.zn.push(z.dataset.zn);{const q=byId[z.dataset.zn];if(q&&q.znum!=null&&!S.znn.includes(q.znum))S.znn.push(q.znum)}save();z.textContent='Známka ve sbírce ✓';z.disabled=true;return}

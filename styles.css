@@ -194,3 +194,12 @@ details.note.status p{margin:8px 0 0}
  #toast{bottom:calc(86px + env(safe-area-inset-bottom))}
  #map{height:240px}
 }
+/* miniatura fotky místo ikonky */
+.gico.thumb{width:112px;height:112px;cursor:zoom-in;overflow:visible;padding:0}
+.gico.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:16px}
+.gico.thumb svg{opacity:.5}
+.item:has(.gico.thumb){grid-template-columns:112px minmax(0,1fr) auto}
+.lb{margin:0;max-width:min(960px,94vw);text-align:center}
+.lb img{max-width:100%;max-height:78vh;border-radius:16px;display:block;margin:0 auto;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.lb figcaption{color:#fff;margin-top:10px;font-size:14px}.lb a{color:#fff}
+@media(max-width:600px){.gico.thumb{width:84px;height:84px}.item:has(.gico.thumb){grid-template-columns:84px minmax(0,1fr)}}
