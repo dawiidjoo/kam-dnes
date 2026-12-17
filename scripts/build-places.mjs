@@ -660,6 +660,7 @@ function qualityFilter(places) {
   if (!PV_OK && !MOCK) { console.warn('Bez návštěvnosti Wikipedie, filtr kvality přeskočen'); return places; }
   const MIN = { voda: 0.8, lesy: 1.5, vrcholy: Infinity, skaly: 0.6 };
   const out = places.filter(p => {
+    if (p.t.every(k => k === 'pamatniky')) return !!(p.zn || p.wiki || (p.sl || 0) >= 8 || (p.pv || 0) >= 300);
     if (!p.t.every(k => NATURE.has(k)) || p.zn) return true;
     if (p.img || (p.pv || 0) >= 40 || (p.sl || 0) >= 3) return true;
     return p.t.some(k => (p.size || 0) >= MIN[k]);

@@ -30,7 +30,9 @@ try{DATA=await (await fetch('data/places.json')).json()}catch(e){throw new Error
 const META=DATA.meta||{};
 const DFLT={pt:true,d:'',sez:null,dp:.3,ds:1,price:null,fac:'',climb:0,mon:false,zn:false,web:'',wiki:'',src:'osm'};
 DATA.places.forEach(p=>{for(const k in DFLT)if(!(k in p))p[k]=DFLT[k]});
-const P=DATA.places.filter(p=>p.t&&p.t.length&&p.t.every(k=>k in SUB)||(p.t=p.t.filter(k=>k in SUB)).length);
+const P=DATA.places.filter(p=>p.t&&p.t.length&&p.t.every(k=>k in SUB)||(p.t=p.t.filter(k=>k in SUB)).length)
+ // drobné pomníčky vynecháme: z památníků jen známé (Wikipedie, známka)
+ .filter(p=>!p.t.every(k=>k==='pamatniky')||p.wiki||p.f>=1||p.zn);
 P.forEach(p=>{p.cur=p.src==='curated';if(!p.d)p.d='';if(p.q==null)p.q=p.cur?3:1});
 const byId=Object.fromEntries(P.map(p=>[p.id,p]));
 const $=s=>document.querySelector(s);
