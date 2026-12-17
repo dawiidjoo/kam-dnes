@@ -203,3 +203,6 @@ details.note.status p{margin:8px 0 0}
 .lb img{max-width:100%;max-height:78vh;border-radius:16px;display:block;margin:0 auto;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 .lb figcaption{color:#fff;margin-top:10px;font-size:14px}.lb a{color:#fff}
 @media(max-width:600px){.gico.thumb{width:84px;height:84px}.item:has(.gico.thumb){grid-template-columns:84px minmax(0,1fr)}}
+
+.go2{width:100%;margin-top:10px;font:800 16px Nunito,sans-serif;background:transparent;color:var(--pine,#2f5d50);border:2px solid currentColor;border-radius:14px;padding:10px;min-height:48px;cursor:pointer}
+.nearr{margin:8px 0 4px}.nearmore{display:block;width:100%;margin:12px 0}
