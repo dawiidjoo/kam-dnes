@@ -269,7 +269,7 @@ const DEF = {
   vino: [1, 0.5, 1, 0, 90, 'p'], speciality: [1, 0.5, 1, 0, 60, 'zp'], restaurace: [1, 0.5, 1, 0, 90, 'p'], farmobchody: [1, 0.3, 1, 0, 30, 'p']
 };
 
-const SERVERS = OVERPASS_ENV ? [OVERPASS_ENV] : ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const SERVERS = OVERPASS_ENV ? [OVERPASS_ENV] : ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 // POST s dlouhým časovým limitem (fetch v Node po 5 minutách bez odpovědi vzdá, velké dotazy Overpass trvají déle)
 function post(url, body, ms = 12 * 60000) {
   return new Promise((resolve, reject) => {
@@ -281,8 +281,8 @@ function post(url, body, ms = 12 * 60000) {
   });
 }
 const htmlMsg = t => (t.match(/<p>[\s\S]*?<\/p>/g) || []).map(x => x.replace(/<[^>]+>/g, ' ')).join(' ').replace(/\s+/g, ' ').trim() || t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-async function overpass(q, off = 0) {
-  for (let i = 0; i < 5; i++) {
+async function overpass(q, off = 0, tries = 5) {
+  for (let i = 0; i < tries; i++) {
     const url = SERVERS[(i + off) % SERVERS.length];
     if (left() < 2 * MIN) throw new Error('časový rozpočet vyčerpán');
     try {
@@ -294,7 +294,7 @@ async function overpass(q, off = 0) {
         else return j.elements || [];
       } else console.warn('Overpass', url, r.status, htmlMsg(text).slice(0, 220));
     } catch (e) { console.warn('Overpass chyba', url, e.message); }
-    if (left() > 3 * MIN) await sleep(15000 * (i + 1));
+    if (left() > 3 * MIN && i < tries - 1) await sleep(Math.min(60000, 15000 * (i + 1)));
   }
   throw new Error('Overpass nedostupné');
 }
@@ -322,19 +322,41 @@ function toOkres(rel, name, kraj) {
   return { name, kraj, edges, bb: [s, w, n, e] };
 }
 const CZ = 'area["ISO3166-1"="CZ"]["admin_level"="2"]->.cz;';
+// zjednodušení hranic pro uložení: body zaokrouhlené na ~10 m, hrany kratší než 200 m sloučené
+function slim(o) {
+  const e = [];
+  for (const ed of o.edges) {
+    const last = e.length ? e[e.length - 1] : null;
+    if (last && last[2] === ed[0] && last[3] === ed[1] && dist(last[0], last[1], ed[0], ed[1]) < 0.2) { last[2] = ed[2]; last[3] = ed[3]; continue; }
+    e.push([...ed]);
+  }
+  return { name: o.name, kraj: o.kraj, bb: o.bb, e: e.flatMap(x => x.map(v => Math.round(v * 1e4) / 1e4)) };
+}
+const unslim = f => { const out = []; for (let i = 0; i < f.length; i += 4) out.push([f[i], f[i + 1], f[i + 2], f[i + 3]]); return out; };
 
 async function main() {
   const curated = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/curated.json'), 'utf8'));
   // 1) hranice okresů (jeden dotaz), kraj podle tabulky OKRESY
-  let rels;
+  // hranice se skoro nemění: po úspěšném stažení je uložíme (zjednodušené) a při výpadku serverů použijeme uložené
+  const OKF = path.join(ROOT, 'data/okresy.json');
+  let rels = null, okresy = []; const seen = new Set();
   if (MOCK) rels = JSON.parse(fs.readFileSync(MOCK, 'utf8')).okresy;
-  else rels = await overpass(`[out:json][timeout:600];${CZ}(rel(area.cz)["boundary"="administrative"]["name"~"^[Oo]kres "];rel(area.cz)["boundary"="administrative"]["name"="Praha"];);out geom;`);
-  const okresy = []; const seen = new Set();
-  for (const r of rels) {
-    const nm = String(r.tags.name).replace(/^[Oo]kres /, '').trim();
-    const kraj = nm === 'Praha' ? 'Praha' : OKRESY[nm];
-    if (!kraj || seen.has(nm)) continue;
-    seen.add(nm); okresy.push(toOkres(r, nm, kraj));
+  else {
+    try { rels = await overpass(`[out:json][timeout:600];${CZ}(rel(area.cz)["boundary"="administrative"]["name"~"^[Oo]kres "];rel(area.cz)["boundary"="administrative"]["name"="Praha"];);out geom;`, 0, 10); }
+    catch (e) { console.warn('Hranice okresů ze serveru nejdou, beru uložené:', e.message); }
+  }
+  if (rels) {
+    for (const r of rels) {
+      const nm = String(r.tags.name).replace(/^[Oo]kres /, '').trim();
+      const kraj = nm === 'Praha' ? 'Praha' : OKRESY[nm];
+      if (!kraj || seen.has(nm)) continue;
+      seen.add(nm); okresy.push(toOkres(r, nm, kraj));
+    }
+    if (!MOCK && okresy.length >= 60) { try { fs.writeFileSync(OKF, JSON.stringify(okresy.map(slim))); } catch (e) { console.warn('Hranice neuloženy:', e.message); } }
+  }
+  if (!MOCK && okresy.length < 60) {
+    try { okresy = JSON.parse(fs.readFileSync(OKF, 'utf8')).map(o => ({ ...o, edges: unslim(o.e) })); seen.clear(); okresy.forEach(o => seen.add(o.name)); console.log('Použity uložené hranice okresů'); }
+    catch (e) { console.warn('Uložené hranice nejsou k dispozici'); }
   }
   const missing = [...Object.keys(OKRESY), 'Praha'].filter(n => !seen.has(n));
   console.log('Okresů:', okresy.length, missing.length ? '— chybí: ' + missing.join(', ') : '');
