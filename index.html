@@ -35,7 +35,7 @@
 <section id="v-dnes">
 <div class="grid">
 <form class="card" id="ask">
-<h2>Kam vyrazíme?</h2>
+<div class="h2row"><h2>Kam vyrazíme?</h2><div class="chips seg" id="who" role="group" aria-label="Kdo jede"></div></div>
 <div id="presw"><div class="chips" id="presets"></div></div>
 <label class="f">Kdy</label>
 <div class="chips" id="when"></div>
@@ -105,7 +105,7 @@
 <label class="f">Uložená místa</label>
 <div id="saved"></div><button class="small" id="addsaved" type="button">+ Přidat místo (chata, babička…)</button>
 </div></details>
-<details class="sgrp" id="g-zajmy"><summary><b>Co nás baví</b><span>oblíbené druhy míst</span></summary><div class="sbody"><div id="ints"></div><div class="sub" style="font-size:13px">Rozbalte skupinu a vyberte, co vás baví. V „Kam dnes“ pak stačí zvolit jen hlavní skupinu.</div></div></details>
+<details class="sgrp" id="g-zajmy"><summary><b>Co nás baví</b><span>oblíbené druhy míst</span></summary><div class="sbody"><div class="chips" id="edw" role="group" aria-label="Zájmy pro"></div><p class="sub" id="edwn" style="font-size:13px;margin:6px 0 0" hidden>Zájmy pro výlety bez dětí, třeba lezení, golf nebo vinné sklepy. Použijí se, když ve formuláři zvolíte „Bez dětí“. Věk dětí, kočárek ani dětské tempo se pak nepočítají.</p><div id="ints" style="margin-top:10px"></div><div class="sub" style="font-size:13px">Rozbalte skupinu a vyberte, co vás baví. V „Kam dnes“ pak stačí zvolit jen hlavní skupinu.</div></div></details>
 <details class="sgrp" id="g-potreby"><summary><b>Co potřebujeme</b><span>WC, kočárek, rozpočet</span></summary><div class="sbody"><label class="check"><input type="checkbox" id="stroller"> Bereme kočárek</label>
 <label class="f">Potřebujeme na místě</label><div class="chips" id="needs"></div>
 <label class="f" for="budget">Vstupné pro celou rodinu</label>

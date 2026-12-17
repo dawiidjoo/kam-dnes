@@ -208,3 +208,7 @@ details.note.status p{margin:8px 0 0}
 .nearr{margin:8px 0 4px}.nearmore{display:block;width:100%;margin:12px 0}
 
 .item h3 .nm{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:underline dotted 1.5px;text-underline-offset:3px;text-decoration-color:var(--mut)}.item h3 .nm:hover,.item h3 .nm:focus-visible{color:var(--pine);text-decoration-color:currentColor}.item h3 .nm:focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:4px}
+
+.h2row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.h2row h2{margin:0}
+.chips.seg{gap:0;flex-wrap:nowrap}.chips.seg button{min-height:36px;padding:5px 12px;font-size:14px;border-radius:0}.chips.seg button:first-child{border-radius:999px 0 0 999px}.chips.seg button:last-child{border-radius:0 999px 999px 0;margin-left:-1.5px}
+.chips.short button:nth-child(n+7):not([aria-pressed=true]){display:none}.more6{margin-top:8px;font-size:14px}

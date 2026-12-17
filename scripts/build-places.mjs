@@ -10,9 +10,11 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const OVERPASS_ENV = process.env.OVERPASS_URL;
 const MOCK = process.env.OVERPASS_MOCK;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// časový rozpočet: GitHub job má limit 5 h; dotazy na místa max. 170 min, zázemí a Wikipedie do 230 min, pak se vždy uloží, co máme
+// časový rozpočet (cíl: celé stažení do 2 h): místa do 70 min, zázemí do 90 min, Wikipedie do 110 min, pak se vždy uloží, co máme
 const T0 = Date.now(), MIN = 60000;
-let DEADLINE = T0 + (+process.env.OSM_BUDGET_MIN || 170) * MIN;
+const BUDGET = +process.env.OSM_BUDGET_MIN || 110;
+let DEADLINE = T0 + BUDGET * 0.64 * MIN;
+const GROUP = 6; // kolik druhů míst se ptá najednou
 const left = () => DEADLINE - Date.now();
 
 const OK = {
@@ -98,7 +100,50 @@ const SELECTORS = [
   'nwr["amenity"="cafe"]["name"~"[Cc]ukrár"]["website"]',
   'nwr["name"~"[Ss]amosběr|[Dd]ýňobran|[Dd]ýňov[ée] (pol|farm)"]',
   'nwr["craft"="cheese_maker"]["name"]',
-  'nwr["shop"~"^(cheese|dairy)$"]["name"]'
+  'nwr["shop"~"^(cheese|dairy)$"]["name"]',
+  // další druhy míst (12/2026, druhá várka)
+  'nwr["natural"="tree"]["name"]["denotation"~"natural_monument|landmark"]',
+  'nwr["natural"="water"]["water"~"^(lake|reservoir|pond)$"]["name"][!"wikidata"]',
+  'nwr["natural"~"^(wetland|bog|sand)$"]["name"]',
+  'nwr["natural"~"^(arch|rock_arch)$"]["name"]',
+  'nwr["natural"~"^(rock|stone)$"]["name"]["tourism"]',
+  'nwr["boundary"="protected_area"]["protection_title"~"[Pp]řírodní park|[Cc]hráněná krajinná oblast"]["name"]',
+  'nwr["historic"~"^(wayside_cross|wayside_shrine|chapel)$"]["name"]["wikidata"]',
+  'nwr["amenity"="place_of_worship"]["name"~"[Pp]outní"]',
+  'nwr["man_made"~"^(tower|mast)$"]["tower:type"="communication"]["name"]["tourism"]',
+  'nwr["landuse"="winter_sports"]["name"]',
+  'nwr["sport"="ski_jumping"]["name"]',
+  'nwr["historic"~"^(memorial|monument)$"]["name"]["wikidata"]',
+  'nwr["historic"="archaeological_site"]["name"]',
+  'nwr["religion"="jewish"]["name"]["historic"]',
+  'nwr["amenity"="place_of_worship"]["religion"="jewish"]["name"]',
+  'nwr["landuse"="cemetery"]["religion"="jewish"]["name"]',
+  'nwr["leisure"="park"]["name"]["wikidata"]',
+  'nwr["tourism"="gallery"]["name"]',
+  'nwr["amenity"="cinema"]["name"]',
+  'nwr["leisure"~"^(sports_centre|swimming_pool)$"]["sport"="swimming"]["name"]',
+  'nwr["leisure"="ice_rink"]["name"]',
+  'nwr["sport"~"climbing"]["name"]["leisure"~"^(sports_centre|climbing)$"]',
+  'nwr["leisure"="indoor_play"]["name"]',
+  'nwr["name"~"[Dd]ětsk[áýé] (herna|koutek|svět|ráj)|[Hh]erna pro děti|[Hh]rací (koutek|svět)"]',
+  'nwr["leisure"="bowling_alley"]["name"]',
+  'nwr["sport"~"^(10pin|9pin|bowling)$"]["name"]',
+  'nwr["leisure"~"^(escape_game|laser_tag)$"]["name"]',
+  'nwr["sport"~"paintball|laser_tag"]["name"]',
+  'nwr["sport"="karting"]["name"]',
+  'nwr["leisure"="golf_course"]["name"]',
+  'nwr["leisure"~"^(skatepark)$"]["name"]',
+  'nwr["sport"~"skateboard|bmx"]["name"]',
+  'nwr["amenity"="bicycle_rental"]["name"]["website"]',
+  'nwr["name"~"[Kk]oloběžk|[Pp]ůjčovna kol|[Pp]ůjčovna lodí|[Vv]odáck"]["shop"]',
+  'nwr["name"~"[Kk]oloběžk|[Pp]ůjčovna lodí|[Vv]odáck"]["tourism"]',
+  'nwr["leisure"="fishing"]["name"]',
+  'nwr["leisure"="dog_park"]["name"]',
+  'nwr["amenity"~"^(restaurant|pub|biergarten)$"]["name"~"[Hh]ájovn|[Mm]ysliv|[Bb]ouda|[Cc]hata|[Ss]alaš|[Vv]ýletní"]',
+  'nwr["shop"="bakery"]["name"]["website"]',
+  'nwr["amenity"="marketplace"]["name"]',
+  'nwr["amenity"="cafe"]["name"]["kids_area"="yes"]',
+  'nwr["amenity"="cafe"]["name"~"[Dd]ětsk|[Rr]odinn"]'
 ];
 
 const re = (s, r) => r.test(s || '');
@@ -155,6 +200,34 @@ function classify(t) {
   if (t.amenity === 'ice_cream' || t.amenity === 'cafe' && re(n, /cukrár/i)) out.add('sladke');
   if (re(n, /samosběr|dýňobran|dýňov[ée] (pol|farm)/i)) out.add('samosber');
   if (t.craft === 'cheese_maker' || t.shop === 'cheese' || t.shop === 'dairy') out.add('syrarny');
+  // druhá várka
+  if (t.natural === 'tree') out.add('stromy');
+  if (/^(wetland|bog|sand)$/.test(t.natural || '')) out.add('lesy');
+  if (/^(arch|rock_arch)$/.test(t.natural || '')) out.add('skaly');
+  if (/[Pp]řírodní park|[Cc]hráněná krajinná oblast/.test(t.protection_title || '')) out.add('lesy');
+  if (/^(wayside_cross|wayside_shrine|chapel)$/.test(t.historic || '') || t.amenity === 'place_of_worship' && re(n, /poutní/i)) out.add('kostely');
+  if (t['tower:type'] === 'communication' && t.tourism) out.add('rozhledny');
+  if (t.landuse === 'winter_sports') out.add('lyze');
+  if (t.sport === 'ski_jumping') out.add('vyhlidky');
+  if (/^(memorial|monument)$/.test(t.historic || '')) out.add('pamatniky');
+  if (t.historic === 'archaeological_site') out.add('hradiste');
+  if (t.religion === 'jewish' && (t.historic || t.amenity === 'place_of_worship' || t.landuse === 'cemetery')) out.add('kostely');
+  if (t.leisure === 'park' && t.wikidata && !out.size) out.add('zahrady');
+  if (t.tourism === 'gallery') out.add('muzea');
+  if (t.amenity === 'cinema') out.add('divadla');
+  if (t.sport === 'swimming' && /sports_centre|swimming_pool/.test(t.leisure || '')) out.add('koupaliste');
+  if (t.leisure === 'ice_rink' || /climbing/.test(t.sport || '') && /sports_centre|climbing/.test(t.leisure || '')) out.add('hriste');
+  if (t.leisure === 'skatepark' || /skateboard|bmx/.test(t.sport || '')) out.add('hriste');
+  if (t.leisure === 'indoor_play' || re(n, /dětsk[áýé] (herna|koutek|svět|ráj)|herna pro děti|hrací (koutek|svět)/i)) out.add('herny');
+  if (t.leisure === 'bowling_alley' || /^(10pin|9pin|bowling)$/.test(t.sport || '') || /^(escape_game|laser_tag)$/.test(t.leisure || '') || /paintball|laser_tag|karting/.test(t.sport || '') || t.leisure === 'golf_course') out.add('hry');
+  if (t.amenity === 'bicycle_rental' || re(n, /koloběžk|půjčovna kol/i) && (t.shop || t.tourism)) out.add('atrakce');
+  if (re(n, /půjčovna lodí|vodáck/i) && (t.shop || t.tourism)) out.add('plavby');
+  if (t.leisure === 'fishing') out.add('voda');
+  if (t.leisure === 'dog_park') out.add('mazlicci');
+  if (/^(restaurant|pub|biergarten)$/.test(t.amenity || '') && re(n, /hájovn|mysliv|bouda|chata|salaš|výletní/i)) out.add('restaurace');
+  if (t.shop === 'bakery') out.add('speciality');
+  if (t.amenity === 'marketplace') out.add('farmobchody');
+  if (t.amenity === 'cafe' && (t.kids_area === 'yes' || re(n, /dětsk|rodinn/i))) out.add('sladke');
   if (t.historic === 'mine') out.add('technika');
   if (/monastery|church/.test(t.historic || '') || t.building === 'cathedral') out.add('kostely');
   if (t.tourism === 'theme_park') out.add(re(n, /dino/i) ? 'dinoparky' : 'atrakce');
@@ -192,6 +265,7 @@ const DEF = {
   prameny: [0, 2, 0, 3, 90, 'pa'], zahrady: [0, 2, 1, 0, 120, 'pz'], bobovky: [0, 0.5, 1, 3, 90, 'pd'], hvezdarny: [1, 0.3, 1, 5, 90, 'z'],
   divadla: [1, 0.2, 1, 3, 90, 'pz'], hry: [0, 0.5, 1, 3, 90, 'pd'], zeleznice: [0, 0.5, 1, 0, 150, 'pz'], kone: [0, 1, 1, 3, 90, 'pa'],
   samosber: [0, 0.5, 1, 0, 90, 'pa'], syrarny: [1, 0.3, 1, 0, 45, 'p'],
+  stromy: [0, 1, 1, 0, 45, 'pa'], lyze: [0, 0.5, 1, 3, 180, 'pa'], pamatniky: [0, 0.5, 1, 6, 30, 'z'], hradiste: [0, 2, 0, 5, 90, 'za'], herny: [1, 0.1, 1, 0, 120, 'pd'],
   vino: [1, 0.5, 1, 0, 90, 'p'], speciality: [1, 0.5, 1, 0, 60, 'zp'], restaurace: [1, 0.5, 1, 0, 90, 'p'], farmobchody: [1, 0.3, 1, 0, 30, 'p']
 };
 
@@ -207,9 +281,9 @@ function post(url, body, ms = 12 * 60000) {
   });
 }
 const htmlMsg = t => (t.match(/<p>[\s\S]*?<\/p>/g) || []).map(x => x.replace(/<[^>]+>/g, ' ')).join(' ').replace(/\s+/g, ' ').trim() || t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-async function overpass(q) {
+async function overpass(q, off = 0) {
   for (let i = 0; i < 5; i++) {
-    const url = SERVERS[i % SERVERS.length];
+    const url = SERVERS[(i + off) % SERVERS.length];
     if (left() < 2 * MIN) throw new Error('časový rozpočet vyčerpán');
     try {
       const r = await post(url, 'data=' + encodeURIComponent(q), Math.min(12 * MIN, left()));
@@ -268,25 +342,10 @@ async function main() {
   const where = (lat, lon) => okresy.find(o => lat >= o.bb[0] && lat <= o.bb[2] && lon >= o.bb[1] && lon <= o.bb[3] && inside(lat, lon, o.edges));
 
   try { STAMPS = await loadStamps(); console.log('Známek ve feedu:', STAMPS.length); } catch (e) { console.warn('Feed známek nedostupný:', e.message); }
-  // 2) místa: jeden dotaz na každý typ za celé Česko
+  // 2) místa: dotazy spojené do skupin (méně dotazů), dvě skupiny souběžně na různých serverech
   const byKey = new Map();
   let empty = 0;
-  const failed = [];
-  const order = [...SELECTORS.keys()];
-  for (let oi = 0; oi < order.length; oi++) {
-    const i = order[oi], sel = SELECTORS[i], retry = oi >= SELECTORS.length;
-    let els;
-    if (MOCK) { els = (JSON.parse(fs.readFileSync(MOCK, 'utf8')).elements[i]) || []; if ((process.env.MOCK_FAIL || '').split(',').includes(String(i))) { els = []; empty++; } }
-    else {
-      try { els = await overpass(`[out:json][timeout:600];${CZ}${sel}(area.cz);out tags bb;`); }
-      catch (e) {
-        console.warn('Přeskakuji', sel, e.message); els = [];
-        if (!retry) failed.push(i); else empty++;
-      }
-      await sleep(3000);
-      // po prvním kole zkusíme neúspěšné dotazy znovu, po pauze (servery bývají přetížené jen chvíli)
-      if (oi === SELECTORS.length - 1 && failed.length) { if (left() > 20 * MIN) { console.log(`Druhý pokus o ${failed.length} dotazů za 3 minuty`); await sleep(180000); order.push(...failed); } else empty += failed.length; }
-    }
+  function take(els) {
     let added = 0;
     for (const e of els) {
       const t = e.tags || {}, b = e.bounds;
@@ -295,7 +354,8 @@ async function main() {
       if (!t.name || lat == null) continue;
       const tags = classify(t);
       if (!tags.length) continue;
-      if ((t.route === 'hiking' || t.route === 'foot') && size > 30) continue; // dálkové trasy (stovky km) nejsou výlet na den
+      if ((t.route === 'hiking' || t.route === 'foot') && size > 30) continue;
+      if (t.boundary === 'protected_area' && /[Pp]řírodní park|[Cc]hráněná/.test(t.protection_title || '') && size > 40) continue; // obří území, střed nic neříká // dálkové trasy (stovky km) nejsou výlet na den
       const key = norm(t.name) + '|' + Math.round(lat * 100) + '|' + Math.round(lon * 100);
       const old = byKey.get(key);
       if (old) { tags.forEach(x => old.t.includes(x) || old.t.push(x)); continue; }
@@ -303,19 +363,50 @@ async function main() {
       if (!ok) continue;
       const d = DEF[tags[0]];
       byKey.set(key, {
-        id: e.type[0] + e.id, n: niceName(t), lat: r4(lat), lon: r4(lon), t: tags, in: !!d[0], w: d[1], st: !!d[2], age: d[3], stay: d[4], m: d[5],
+        id: e.type[0] + e.id, n: niceName(t), lat: r4(lat), lon: r4(lon), t: tags, in: !re(t.name, /letní kino/i) && (!!d[0]) || t.indoor === 'yes' || t.covered === 'yes' || t.leisure === 'sports_centre' || t.leisure === 'indoor_play' || (t.amenity === 'cinema' && !re(t.name, /letní kino/i)) || t.leisure === 'bowling_alley' || /^(10pin|9pin|bowling)$/.test(t.sport || '') || /^(escape_game|laser_tag)$/.test(t.leisure || '') || t.tourism === 'gallery' || (t.leisure === 'ice_rink' && t.building != null), w: d[1], st: !!d[2], age: d[3], stay: d[4], m: d[5],
         pt: true, d: t.description || '', sez: null, dp: 0.3, ds: 1, ...osmExtra(t), size,
         climb: 0, mon: false, kraj: ok.kraj, okres: ok.name, zn: false, web: t.website || t['contact:website'] || t['contact:url'] || '', wiki: t.wikipedia || '', src: 'osm'
       });
       added++;
     }
-    console.log(`${retry ? 'znovu ' : ''}${i + 1}/${SELECTORS.length} ${sel}: +${added}, celkem ${byKey.size}`);
+    return added;
+  }
+  if (MOCK) {
+    const M = JSON.parse(fs.readFileSync(MOCK, 'utf8'));
+    SELECTORS.forEach((sel, i) => { let els = M.elements[i] || []; if ((process.env.MOCK_FAIL || '').split(',').includes(String(i))) { els = []; empty++; } const a = take(els); console.log(`${i + 1}/${SELECTORS.length} ${sel}: +${a}, celkem ${byKey.size}`); });
+  } else {
+    const groups = [];
+    for (let i = 0; i < SELECTORS.length; i += GROUP) groups.push(SELECTORS.slice(i, i + GROUP));
+    const queue = groups.map((g, i) => ({ g, i, n: 0 })), failed = [];
+    let gdone = 0;
+    async function worker(w) {
+      while (queue.length) {
+        const job = queue.shift();
+        const q = `[out:json][timeout:900];${CZ}(${job.g.map(s => s + '(area.cz);').join('')});out tags bb;`;
+        try {
+          const els = await overpass(q, w);
+          const a = take(els); gdone++;
+          console.log(`skupina ${job.i + 1}/${groups.length}${job.n ? ' (znovu)' : ''}: ${els.length} prvků, +${a}, celkem ${byKey.size} (${Math.round((Date.now() - T0) / MIN)} min)`);
+        } catch (e) {
+          console.warn(`skupina ${job.i + 1} přeskočena: ${e.message}`);
+          if (!job.n) failed.push({ ...job, n: 1 }); else empty += job.g.length;
+        }
+        await sleep(2000);
+      }
+    }
+    await Promise.all([worker(0), worker(1)]);
+    // neúspěšné skupiny zkusíme znovu po pauze (servery bývají přetížené jen chvíli)
+    if (failed.length) {
+      if (left() > 15 * MIN) { console.log(`Druhý pokus o ${failed.length} skupin za 2 minuty`); await sleep(120000); queue.push(...failed); await Promise.all([worker(0), worker(1)]); }
+      else failed.forEach(j => empty += j.g.length);
+    }
   }
   // 2b) zázemí v okolí: WC, hřiště, občerstvení (jen polohy, bez tagů)
-  DEADLINE = Math.max(DEADLINE, Date.now() + 25 * MIN);
+  DEADLINE = Math.max(Date.now() + 12 * MIN, T0 + BUDGET * 0.82 * MIN);
   console.log(`Místa hotová za ${Math.round((Date.now() - T0) / MIN)} min`);
   await nearbyFacilities([...byKey.values()]);
   // 2c) Wikidata a Wikipedie: fotka, česká Wikipedie, známost podle návštěvnosti článku
+  DEADLINE = Math.max(Date.now() + 10 * MIN, T0 + BUDGET * MIN);
   await wikiEnrich([...byKey.values()]);
   const prev = loadPrev();
   if (!MOCK && (byKey.size < 500 || (empty > SELECTORS.length / 3 && !prev.length))) throw new Error(`Málo dat z OSM (${byKey.size} míst, ${empty} nedostupných dotazů), data neukládám.`);
@@ -342,6 +433,7 @@ async function main() {
   const nOkresy = new Set(places.map(p => p.okres)).size;
   const out = { meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, v: 2, source: '© přispěvatelé OpenStreetMap (ODbL), Wikidata, turisticke-znamky.cz a ručně vybraná místa' }, places: places.map(compact) };
   fs.writeFileSync(path.join(ROOT, 'data/places.json'), JSON.stringify(out));
+  if (!MOCK || process.env.PVC_WRITE) fs.writeFileSync(PVF, JSON.stringify({ v: 1, pv: PVC }));
   console.log('Hotovo:', places.length, 'míst');
 }
 function stampTags(n) {
@@ -430,31 +522,41 @@ function osmExtra(t) {
   if (/^Q\d+$/.test(t.wikidata || '')) x.wd = t.wikidata;
   return x;
 }
-// WC, hřiště a občerstvení do 400 m od místa (doplní zázemí tam, kde ho místo samo nemá)
+// zázemí do 400 m od místa (doplní ho tam, kde ho místo samo nemá) a vzdálenost k parkovišti a zastávce
 async function nearbyFacilities(places) {
-  const KINDS = [['w', 'nwr["amenity"="toilets"]'], ['h', 'nwr["leisure"="playground"]'], ['o', 'nwr["amenity"~"^(restaurant|cafe|fast_food|ice_cream|biergarten)$"]'], ['f', 'nwr["tourism"="picnic_site"]']];
-  for (const [code, sel] of KINDS) {
+  const KINDS = [['w', 'nwr["amenity"="toilets"]'], ['h', 'nwr["leisure"="playground"]'], ['o', 'nwr["amenity"~"^(restaurant|cafe|fast_food|ice_cream|biergarten)$"]'],
+    ['f', 'nwr["tourism"="picnic_site"]'], ['b', 'nwr["changing_table"="yes"]'], ['v', 'nwr["amenity"="drinking_water"]'], ['s', 'nwr["amenity"="shelter"]'],
+    ['P', 'nwr["amenity"="parking"]["access"!~"private|customers"]'], ['T', 'nwr["public_transport"="platform"]']];
+  const osm = places.filter(p => p.src === 'osm');
+  const queue = [...KINDS];
+  async function one([code, sel], w) {
     let els;
     try {
       if (MOCK) els = (JSON.parse(fs.readFileSync(MOCK, 'utf8')).fac || {})[code] || [];
-      else { els = await overpass(`[out:json][timeout:600];${CZ}${sel}(area.cz);out skel center qt;`); await sleep(3000); }
-    } catch (e) { console.warn('Zázemí', code, 'přeskočeno:', e.message); continue; }
+      else { els = await overpass(`[out:json][timeout:600];${CZ}${sel}(area.cz);out skel center qt;`, w); await sleep(2000); }
+    } catch (e) { console.warn('Zázemí', code, 'přeskočeno:', e.message); return; }
     const grid = new Map(), k = (a, b) => Math.floor(a * 100) + ':' + Math.floor(b * 100);
     for (const e of els) {
       const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
       if (lat == null) continue;
       const key = k(lat, lon); (grid.get(key) || grid.set(key, []).get(key)).push([lat, lon]);
     }
+    // nejbližší bod v okruhu r km (mřížka 0,01°, tj. asi 1,1 × 0,7 km)
+    const near = (p, r) => { let best = Infinity; const R = Math.ceil(r / 0.7); for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) for (const [a, b] of grid.get(k(p.lat + i / 100, p.lon + j / 100)) || []) { const d = dist(p.lat, p.lon, a, b); if (d < best) best = d; } return best; };
     let n = 0;
-    for (const p of places) {
-      if (p.fac.includes(code)) continue;
-      let hit = false;
-      for (let i = -1; i <= 1 && !hit; i++) for (let j = -1; j <= 1 && !hit; j++)
-        for (const [a, b] of grid.get(k(p.lat + i / 100, p.lon + j / 100)) || []) if (dist(p.lat, p.lon, a, b) < 0.4) { hit = true; break; }
-      if (hit) { p.fac += code; n++; }
+    if (code === 'P') {
+      if (els.length < 1000 && !MOCK) return;
+      for (const p of osm) { if (p.dp == null) continue; const d = near(p, 1); if (d < 1) { p.dp = Math.max(0.1, Math.round(d * 1.3 * 10) / 10); n++; } }
+    } else if (code === 'T') {
+      if (els.length < 1000 && !MOCK) return;
+      for (const p of osm) { const d = near(p, 2.5); if (d < 2.5) { p.ds = Math.max(0.1, Math.round(d * 1.3 * 10) / 10); n++; } else p.pt = false; }
+    } else {
+      for (const p of places) { if (p.fac.includes(code)) continue; if (near(p, 0.4) < 0.4) { p.fac += code; n++; } }
     }
     console.log(`Zázemí ${code}: ${els.length} bodů v ČR, doplněno u ${n} míst`);
   }
+  async function worker(w) { while (queue.length && left() > 2 * MIN) await one(queue.shift(), w); }
+  await Promise.all([worker(0), worker(1)]);
 }
 // Wikidata (fotka P18, počet jazykových verzí, článek na cs.wikipedii) a návštěvnost článků
 async function wikiEnrich(places) {
@@ -487,7 +589,11 @@ async function wikiEnrich(places) {
   }
   console.log(`Wikidata: ${ids.length} položek, úspěšných dávek ${ok}, s fotkou ${places.filter(p => p.img).length}`);
   // návštěvnost článků na cs.wikipedii za posledních 12 měsíců (průměr za měsíc)
-  const cs = places.filter(p => /^cs:/.test(p.wiki || ''));
+  // paměť z minulých běhů: návštěvnost se mění pomalu, ptáme se jen na nové články a na ty starší než 3 měsíce
+  const csAll = places.filter(p => /^cs:/.test(p.wiki || ''));
+  const mon = new Date().toISOString().slice(0, 7), age = m => { const [y, x] = String(m).split('-').map(Number); const [Y, X] = mon.split('-').map(Number); return (Y - y) * 12 + (X - x); };
+  const cs = csAll.filter(p => { const c = PVC[p.wiki]; return !c || age(c[1]) >= 3; }).map(p => [p, PVC[p.wiki] ? age(PVC[p.wiki][1]) : 999]).sort((x, y) => y[1] - x[1]).map(x => x[0]);
+  console.log(`Wikipedie: ${csAll.length} článků, z paměti ${csAll.length - cs.length}, ke stažení ${cs.length}`);
   const now = new Date(), end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), start = new Date(Date.UTC(end.getUTCFullYear() - 1, end.getUTCMonth(), 1));
   const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '') + '00';
   let done = 0, fail = 0, idx = 0;
@@ -498,23 +604,27 @@ async function wikiEnrich(places) {
       for (let a = 0; a < 4; a++) {
         try {
           const r = await fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/cs.wikipedia.org/all-access/user/${title}/monthly/${ymd(start)}/${ymd(end)}`, { headers: { ...UA, 'Api-User-Agent': UA['User-Agent'] } });
-          if (r.status === 404) { p.pv = 0; done++; break; }
+          if (r.status === 404) { p.pv = 0; PVC[p.wiki] = [0, mon]; done++; break; }
           if (r.status === 429 || r.status >= 500) { errs[r.status] = (errs[r.status] || 0) + 1; await sleep(5000 * (a + 1)); continue; }
           if (!r.ok) { errs[r.status] = (errs[r.status] || 0) + 1; fail++; break; }
           const it = (await r.json()).items || [];
-          p.pv = it.length ? Math.round(it.reduce((x, y) => x + y.views, 0) / 12) : 0; done++; break;
+          p.pv = it.length ? Math.round(it.reduce((x, y) => x + y.views, 0) / 12) : 0; PVC[p.wiki] = [p.pv, mon]; done++; break;
         } catch (e) { errs[e.message] = (errs[e.message] || 0) + 1; await sleep(3000); if (a === 3) fail++; }
       }
-      await sleep(150);
+      await sleep(100);
     }
   }
-  await Promise.all(Array.from({ length: 2 }, worker));
-  fail = cs.filter(p => p.pv == null).length;
+  await Promise.all(Array.from({ length: 3 }, worker));
+  for (const p of csAll) if (p.pv == null && PVC[p.wiki]) p.pv = PVC[p.wiki][0];
+  fail = csAll.filter(p => p.pv == null).length;
   if (Object.keys(errs).length) console.log('Wikipedie, odpovědi s chybou:', JSON.stringify(errs));
   console.log(`Návštěvnost Wikipedie: ${done} článků, chyb ${fail}`);
-  PV_OK = done > cs.length * 0.7;
+  PV_OK = csAll.length - fail > csAll.length * 0.7;
 }
 let PV_OK = false;
+const PVF = path.join(ROOT, 'data/wiki-cache.json');
+let PVC = {};
+try { PVC = JSON.parse(fs.readFileSync(PVF, 'utf8')).pv || {}; } catch (e) { /* první běh */ }
 // známost (2 davy, 1 známé, 0 klid) a kvalita záznamu (0–3)
 function rate(p) {
   const pv = p.pv || 0, sl = p.sl || 0;
