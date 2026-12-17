@@ -72,7 +72,33 @@ const SELECTORS = [
   'nwr["shop"="farm"]["name"]',
   'nwr["shop"~"^(chocolate|confectionery)$"]["name"]["wikidata"]',
   'nwr["tourism"~"^(alpine_hut|wilderness_hut)$"]["amenity"="restaurant"]["name"]',
-  'nwr["historic"="mine"]["tourism"]["name"]'
+  'nwr["historic"="mine"]["tourism"]["name"]',
+  // nová rodinná témata (12/2026)
+  'nwr["natural"="spring"]["name"]["wikidata"]',
+  'nwr["leisure"="garden"]["garden:type"~"^(botanical|arboretum)$"]["name"]',
+  'nwr["leisure"]["name"~"^[Aa]rboretum|[Bb]otanick[áé] zahrad"]',
+  'nwr["leisure"="paddling_pool"]["name"]',
+  'nwr["attraction"="summer_toboggan"]["name"]',
+  'nwr["man_made"="observatory"]["name"]',
+  'nwr["amenity"="planetarium"]["name"]',
+  'nwr["amenity"="theatre"]["name"~"[Ll]outk|[Ss]pejbl|[Mm]inor|[Dd]ivadlo pro děti|[Dd]ětsk"]',
+  'nwr["man_made"~"^(watermill|windmill)$"]["name"]["tourism"]',
+  'nwr["boundary"="protected_area"]["protection_title"~"[Pp]amátkov[áé] zón"]["name"]',
+  'nwr["leisure"]["name"~"[Dd]opravní hřiště"]',
+  'nwr["leisure"="miniature_golf"]["name"]',
+  'nwr["leisure"="trampoline_park"]["name"]',
+  'nwr["attraction"="maze"]["name"]',
+  'nwr["tourism"]["name"~"[Bb]ludišt|[Bb]os(ou|á) noh|[Bb]osonoh"]',
+  'nwr["tourism"]["name"~"[Úú]zkokolej|[Pp]arní vlak|[Mm]uzejní (železnic|vlak)|[Zz]ahradní železnic|[Ll]esní železnic|[Nn]ostalgick"]',
+  'rel["route"="train"]["name"~"[Úú]zkokolej|[Mm]uzejn|[Nn]ostalgi|[Hh]istorick|[Pp]arní"]',
+  'nwr["leisure"="horse_riding"]["name"]',
+  'nwr["tourism"]["name"~"[Rr]anč|[Jj]ízdárn|[Pp]oník|[Kk]oňsk|[Ss]okoln|[Vv]čelnic|[Vv]čelí (svět|stezk)"]',
+  'nwr["shop"="confectionery"]["name"]["website"]',
+  'nwr["amenity"="ice_cream"]["name"]["website"]',
+  'nwr["amenity"="cafe"]["name"~"[Cc]ukrár"]["website"]',
+  'nwr["name"~"[Ss]amosběr|[Dd]ýňobran|[Dd]ýňov[ée] (pol|farm)"]',
+  'nwr["craft"="cheese_maker"]["name"]',
+  'nwr["shop"~"^(cheese|dairy)$"]["name"]'
 ];
 
 const re = (s, r) => r.test(s || '');
@@ -109,7 +135,26 @@ function classify(t) {
     else if (/technology|railway|transport|mining|military/.test(m)) out.add('technika');
     else out.add('muzea');
     if (re(n, /čokolád|perník|marcipán|cukr/i)) out.add('sladke');
+    if (re(n, /hrač|panen|lego|medvíd|kočárk|autíč/i)) out.add('pohadky');
   }
+  // nová rodinná témata
+  if (t.natural === 'spring') out.add('prameny');
+  if (t.leisure === 'garden' && /botanical|arboretum/.test(t['garden:type'] || '') || re(n, /^arboretum|botanick[áé] zahrad/i) && t.leisure) out.add('zahrady');
+  if (t.leisure === 'paddling_pool') out.add('koupaliste');
+  if (t.attraction === 'summer_toboggan' || re(n, /bobov[áa] dráh/i) && t.tourism) out.add('bobovky');
+  if (t.man_made === 'observatory' || t.amenity === 'planetarium') out.add('hvezdarny');
+  if (t.amenity === 'theatre') out.add('divadla');
+  if (/^(watermill|windmill)$/.test(t.man_made || '')) out.add('technika');
+  if (t.leisure && re(n, /dopravní hřiště/i)) out.add('hriste');
+  if (re(n, /bos(ou|á) noh|bosonoh/i)) out.add('hriste');
+  if (t.leisure === 'miniature_golf' || t.leisure === 'trampoline_park' || t.attraction === 'maze' || t.tourism && re(n, /bludišt/i)) out.add('hry');
+  if (t.route === 'train' || t.tourism && re(n, /úzkokolej|parní vlak|muzejní (železnic|vlak)|zahradní železnic|lesní železnic|nostalgick/i)) out.add('zeleznice');
+  if (t.leisure === 'horse_riding' || t.tourism && re(n, /ranč|jízdárn|poník|koňsk/i)) out.add('kone');
+  if (t.tourism && re(n, /sokoln/i)) out.add('obory');
+  if (t.tourism && re(n, /včelnic|včelí (svět|stezk)/i)) out.add('farmy');
+  if (t.amenity === 'ice_cream' || t.amenity === 'cafe' && re(n, /cukrár/i)) out.add('sladke');
+  if (re(n, /samosběr|dýňobran|dýňov[ée] (pol|farm)/i)) out.add('samosber');
+  if (t.craft === 'cheese_maker' || t.shop === 'cheese' || t.shop === 'dairy') out.add('syrarny');
   if (t.historic === 'mine') out.add('technika');
   if (/monastery|church/.test(t.historic || '') || t.building === 'cathedral') out.add('kostely');
   if (t.tourism === 'theme_park') out.add(re(n, /dino/i) ? 'dinoparky' : 'atrakce');
@@ -130,7 +175,7 @@ function classify(t) {
   if (t.shop === 'farm') out.add('farmobchody');
   if (t.shop === 'chocolate' || t.shop === 'confectionery') out.add('sladke');
   if (t.amenity === 'restaurant') out.add('restaurace');
-  if (/[Pp]amátkov[áé] rezervace/.test(t.protection_title || '')) out.add('mesta');
+  if (/[Pp]amátkov[áé] (rezervace|zón)/.test(t.protection_title || '')) out.add('mesta');
   return [...out];
 }
 
@@ -144,6 +189,9 @@ const DEF = {
   technika: [1, 1, 1, 5, 120, 'z'], atrakce: [0, 2, 1, 0, 210, 'pd'], hriste: [0, 1, 1, 3, 150, 'ad'], koupaliste: [0, 0.5, 1, 0, 180, 'pa'],
   zoo: [0, 3, 1, 0, 210, 'pz'], safari: [0, 3, 1, 0, 240, 'pz'], farmy: [0, 1.5, 1, 0, 120, 'p'], akvaria: [1, 0.5, 1, 0, 90, 'zp'],
   dinoparky: [0, 2, 1, 2, 150, 'pd'], obory: [0, 3, 1, 0, 120, 'p'], sladke: [1, 0.5, 1, 0, 60, 'pz'], pivovary: [1, 0.5, 1, 0, 90, 'p'],
+  prameny: [0, 2, 0, 3, 90, 'pa'], zahrady: [0, 2, 1, 0, 120, 'pz'], bobovky: [0, 0.5, 1, 3, 90, 'pd'], hvezdarny: [1, 0.3, 1, 5, 90, 'z'],
+  divadla: [1, 0.2, 1, 3, 90, 'pz'], hry: [0, 0.5, 1, 3, 90, 'pd'], zeleznice: [0, 0.5, 1, 0, 150, 'pz'], kone: [0, 1, 1, 3, 90, 'pa'],
+  samosber: [0, 0.5, 1, 0, 90, 'pa'], syrarny: [1, 0.3, 1, 0, 45, 'p'],
   vino: [1, 0.5, 1, 0, 90, 'p'], speciality: [1, 0.5, 1, 0, 60, 'zp'], restaurace: [1, 0.5, 1, 0, 90, 'p'], farmobchody: [1, 0.3, 1, 0, 30, 'p']
 };
 
@@ -247,7 +295,7 @@ async function main() {
       if (!t.name || lat == null) continue;
       const tags = classify(t);
       if (!tags.length) continue;
-      if (t.route && size > 30) continue; // dálkové trasy (stovky km) nejsou výlet na den
+      if ((t.route === 'hiking' || t.route === 'foot') && size > 30) continue; // dálkové trasy (stovky km) nejsou výlet na den
       const key = norm(t.name) + '|' + Math.round(lat * 100) + '|' + Math.round(lon * 100);
       const old = byKey.get(key);
       if (old) { tags.forEach(x => old.t.includes(x) || old.t.push(x)); continue; }
@@ -359,7 +407,7 @@ function loadPrev() {
   try { const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/places.json'), 'utf8')); return (j.places || []).filter(p => p.t && p.lat != null); } catch (e) { return []; }
 }
 function niceName(t) {
-  const n = String(t.name).trim(), m = n.match(/^(Městská|Vesnická) památková rezervace\s+(.+)$/i);
+  const n = String(t.name).trim(), m = n.match(/^(Městská|Vesnická) památková (?:rezervace|zóna)\s+(.+)$/i);
   if (m) return m[2] + (/^Vesn/i.test(m[1]) ? ' – lidová architektura' : ' – historické centrum');
   return n;
 }
@@ -384,7 +432,7 @@ function osmExtra(t) {
 }
 // WC, hřiště a občerstvení do 400 m od místa (doplní zázemí tam, kde ho místo samo nemá)
 async function nearbyFacilities(places) {
-  const KINDS = [['w', 'nwr["amenity"="toilets"]'], ['h', 'nwr["leisure"="playground"]'], ['o', 'nwr["amenity"~"^(restaurant|cafe|fast_food|ice_cream|biergarten)$"]']];
+  const KINDS = [['w', 'nwr["amenity"="toilets"]'], ['h', 'nwr["leisure"="playground"]'], ['o', 'nwr["amenity"~"^(restaurant|cafe|fast_food|ice_cream|biergarten)$"]'], ['f', 'nwr["tourism"="picnic_site"]']];
   for (const [code, sel] of KINDS) {
     let els;
     try {
