@@ -16,12 +16,12 @@
 
 <header><div class="hero"><div class="wrap herow"><div><h1>Kam dnes</h1><p>Výlety po Česku pro celou rodinu, podle času, nálady a počasí</p></div><div class="hbtn"><button type="button" class="pill" id="pill"></button><button type="button" class="pill" id="inst" hidden>Nainstalovat do telefonu</button></div></div>
 <svg class="hills" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<circle cx="1010" cy="42" r="24" fill="#f3c27c"/>
-<path d="M0 104 Q160 40 320 92 T640 78 T930 66 T1200 88 V150 H0Z" fill="#b4cdb8"/>
-<g fill="#93b39c"><rect x="303" y="66" width="34" height="30"/><rect x="298" y="56" width="10" height="16"/><rect x="332" y="56" width="10" height="16"/><path d="M313 66 l7-13 7 13z"/></g>
-<g stroke="#93b39c" stroke-width="3" fill="none" stroke-linecap="round"><path d="M922 68 L930 36 L938 68 M925 56 H935 M927 46 H933"/></g><rect x="923" y="29" width="14" height="8" rx="2" fill="#93b39c"/>
-<path d="M0 128 Q220 86 450 118 T860 112 T1200 104 V150 H0Z" fill="#7fa58b"/>
-<g fill="#5f8a70"><path d="M110 118 l11 -26 11 26z"/><path d="M132 120 l9 -20 9 20z"/><path d="M690 116 l11 -26 11 26z"/><path d="M712 118 l9 -20 9 20z"/><path d="M1080 110 l11 -26 11 26z"/></g>
+<circle cx="1010" cy="42" r="24" fill="var(--hsun)"/>
+<path d="M0 104 Q160 40 320 92 T640 78 T930 66 T1200 88 V150 H0Z" fill="var(--h1)"/>
+<g fill="var(--h2)"><rect x="303" y="66" width="34" height="30"/><rect x="298" y="56" width="10" height="16"/><rect x="332" y="56" width="10" height="16"/><path d="M313 66 l7-13 7 13z"/></g>
+<g stroke="var(--h2)" stroke-width="3" fill="none" stroke-linecap="round"><path d="M922 68 L930 36 L938 68 M925 56 H935 M927 46 H933"/></g><rect x="923" y="29" width="14" height="8" rx="2" fill="var(--h2)"/>
+<path d="M0 128 Q220 86 450 118 T860 112 T1200 104 V150 H0Z" fill="var(--h3)"/>
+<g fill="var(--h4)"><path d="M110 118 l11 -26 11 26z"/><path d="M132 120 l9 -20 9 20z"/><path d="M690 116 l11 -26 11 26z"/><path d="M712 118 l9 -20 9 20z"/><path d="M1080 110 l11 -26 11 26z"/></g>
 <path d="M0 150 Q300 124 600 142 T1200 136 V150 Z" fill="var(--bg)"/>
 </svg></div>
 <nav role="tablist">
@@ -87,16 +87,22 @@
 
 <section id="v-nast" hidden>
 <div class="head2"><h2>Nastavení</h2><span class="sub">Vše se ukládá jen v tomto zařízení</span></div>
+<div id="slist" class="slist"></div>
 <div class="sgrps">
-<details class="sgrp" id="g-rodina"><summary><b>Rodina</b><span>děti, tempo chůze, kolik ujdeme</span></summary><div class="sbody"><h3 style="margin-top:0">Děti</h3><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button>
+<div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div></div></div>
+<div class="spage" id="g-rodina" data-t="Rodina a potřeby" data-s="děti, tempo chůze, WC, kočárek, rozpočet" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Rodina a potřeby</h2></div><div class="sbody"><h3 style="margin-top:0">Děti</h3><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button>
 <label class="f" for="walk">Nejvíc pěšky celkem (docházka tam a zpět i okruh)</label><div class="val" id="walkv"></div>
 <input type="range" id="walk" min="1" max="15" step="1">
 <label class="f" for="pace">Naše tempo chůze (i s pauzami)</label><div class="val" id="pacev"></div>
 <input type="range" id="pace" min="10" max="45" step="1">
 <div class="sub" style="font-size:13px">Změřte si ho: ušli jsme <input type="text" id="pckm" inputmode="decimal" style="width:60px;display:inline-block" placeholder="km"> km za <input type="number" id="pcmin" style="width:70px;display:inline-block" placeholder="min"> minut <button class="small" type="button" id="pacecal">Nastavit</button> <button class="small" type="button" id="paceauto">Podle věku</button></div>
 <div class="sub" id="tfv" style="font-size:13px;margin-top:10px"></div>
-</div></details>
-<details class="sgrp" id="g-domov"><summary><b>Domov a uložená místa</b><span>odkud vyrážíme</span></summary><div class="sbody">
+<h3>Co potřebujeme na místě</h3><label class="check"><input type="checkbox" id="stroller"> Bereme kočárek</label>
+<label class="f">Musí tam být</label><div class="chips" id="needs"></div>
+<label class="f" for="budget">Vstupné pro celou rodinu</label>
+<select id="budget"><option value="0">Neřešíme</option><option value="1000">Do 1 000 Kč</option><option value="500">Do 500 Kč</option><option value="-1">Jen zdarma</option></select>
+</div></div>
+<div class="spage" id="g-domov" data-t="Domov a uložená místa" data-s="odkud vyrážíme" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Domov a uložená místa</h2></div><div class="sbody">
 <label class="f" for="addr">Adresa domova</label>
 <input type="text" id="addr" list="addrs" autocomplete="off">
 <datalist id="addrs"></datalist>
@@ -104,31 +110,40 @@
 <button class="small" id="homegps" type="button" style="margin-top:8px">Nastavit podle polohy (jsem doma)</button>
 <label class="f">Uložená místa</label>
 <div id="saved"></div><button class="small" id="addsaved" type="button">+ Přidat místo (chata, babička…)</button>
-</div></details>
-<details class="sgrp" id="g-zajmy"><summary><b>Co nás baví</b><span>oblíbené druhy míst</span></summary><div class="sbody"><div class="chips" id="edw" role="group" aria-label="Zájmy pro"></div><p class="sub" id="edwn" style="font-size:13px;margin:6px 0 0" hidden>Zájmy pro výlety bez dětí, třeba lezení, golf nebo vinné sklepy. Použijí se, když ve formuláři zvolíte „Bez dětí“. Věk dětí, kočárek ani dětské tempo se pak nepočítají.</p><div id="ints" style="margin-top:10px"></div><div class="sub" style="font-size:13px">Rozbalte skupinu a vyberte, co vás baví. V „Kam dnes“ pak stačí zvolit jen hlavní skupinu.</div></div></details>
-<details class="sgrp" id="g-potreby"><summary><b>Co potřebujeme</b><span>WC, kočárek, rozpočet</span></summary><div class="sbody"><label class="check"><input type="checkbox" id="stroller"> Bereme kočárek</label>
-<label class="f">Potřebujeme na místě</label><div class="chips" id="needs"></div>
-<label class="f" for="budget">Vstupné pro celou rodinu</label>
-<select id="budget"><option value="0">Neřešíme</option><option value="1000">Do 1 000 Kč</option><option value="500">Do 500 Kč</option><option value="-1">Jen zdarma</option></select>
-</div></details>
-<details class="sgrp" id="g-import"><summary><b>Import</b><span>Google, Mapy.com, turistické známky</span></summary><div class="sbody">
+</div></div>
+<div class="spage" id="g-zajmy" data-t="Co nás baví" data-s="oblíbené druhy míst" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Co nás baví</h2></div><div class="sbody"><div class="chips" id="edw" role="group" aria-label="Zájmy pro"></div><p class="sub" id="edwn" style="font-size:13px;margin:6px 0 0" hidden>Zájmy pro výlety bez dětí, třeba lezení, golf nebo vinné sklepy. Použijí se, když ve formuláři zvolíte „Bez dětí“. Věk dětí, kočárek ani dětské tempo se pak nepočítají.</p><div id="ints" style="margin-top:10px"></div><div class="sub" style="font-size:13px">Rozbalte skupinu a vyberte, co vás baví. V „Kam dnes“ pak stačí zvolit jen hlavní skupinu.</div></div></div>
+<div class="spage" id="g-import" data-t="Import" data-s="Google, Mapy.com, turistické známky" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Import</h2></div><div class="sbody">
 <p class="sub" style="margin-top:0">Nahrajte export z <a href="https://takeout.google.com/" target="_blank" rel="noopener">Google Takeout</a> (Uložené seznamy jako CSV, Recenze jako JSON) nebo body z Mapy.com jako GPX či KML. Appka místa spáruje se svou databází.</p>
 <input type="file" id="imp" multiple accept=".csv,.json,.gpx,.kml">
 <div id="impres" style="margin-top:12px"></div><h3>Turistické známky</h3><label class="f" for="zntxt">Čísla známek, které máte</label><div class="row"><div><input type="text" id="zntxt" placeholder="např. 1, 15, 230-235" inputmode="numeric"></div><div><button class="small" type="button" id="znadd">Přidat</button></div></div><label class="small" style="display:inline-flex;align-items:center;margin-top:8px">Nahrát export z turisticke-znamky.cz (CSV)<input type="file" id="znfile" accept=".csv,text/csv" hidden></label><p class="sub" style="font-size:13px">Na turisticke-znamky.cz se přihlaste, vyfiltrujte „Mám ve sbírce“ a dejte Exportovat do souboru → CSV.</p><div id="znres"></div>
 <label class="f" for="zncount">Nebo jen počet známek mimo appku</label>
-<input type="number" id="zncount" min="0" max="7000" inputmode="numeric"></div></details>
-<details class="sgrp" id="g-zaloha"><summary><b>Záloha a druhý telefon</b><span>heslo, sdílení, obnova</span></summary><div class="sbody"><h3>Heslo k souborům</h3><p class="sub" style="font-size:14px">Záloha i soubor pro druhý telefon obsahují jména dětí a vaše výlety. S heslem budou zašifrované a bez něj je nikdo nepřečte. Heslo se nikam neukládá, takže si ho zapamatujte. Bez něj zálohu neobnovíte.</p><input type="password" id="pw" autocomplete="new-password" placeholder="Heslo (aspoň 6 znaků)" style="max-width:320px">
+<input type="number" id="zncount" min="0" max="7000" inputmode="numeric"></div></div>
+<div class="spage" id="g-zaloha" data-t="Záloha a druhý telefon" data-s="heslo, sdílení, obnova" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Záloha a druhý telefon</h2></div><div class="sbody"><h3>Heslo k souborům</h3><p class="sub" style="font-size:14px">Záloha i soubor pro druhý telefon obsahují jména dětí a vaše výlety. S heslem budou zašifrované a bez něj je nikdo nepřečte. Heslo se nikam neukládá, takže si ho zapamatujte. Bez něj zálohu neobnovíte.</p><input type="password" id="pw" autocomplete="new-password" placeholder="Heslo (aspoň 6 znaků)" style="max-width:320px">
 <h3>Druhý telefon</h3><p class="sub" style="font-size:14px">Pošlete si výlety, seznamy a sbírku mezi telefony (třeba přes WhatsApp nebo e-mail). Na druhém telefonu je „Sloučit“ přidá k tamním, nic nesmaže.</p><div class="row"><div><button class="small" type="button" id="shr">Poslat do druhého telefonu</button></div><div><label class="small" style="display:inline-flex;align-items:center">Sloučit ze souboru<input type="file" id="mrg" accept=".json,application/json" hidden></label></div></div><div id="mrgres"></div>
 <h3>Záloha</h3><p class="sub" style="font-size:14px">Profil, historie a sbírka jsou jen v tomto zařízení. Zálohu si uložte třeba do cloudu.</p><div class="row"><div><button class="small" type="button" id="bkp">Stáhnout zálohu</button></div><div><label class="small" style="display:inline-flex;align-items:center">Obnovit ze zálohy<input type="file" id="rst" accept=".json" hidden></label></div></div>
-</div></details>
-<details class="sgrp" id="g-data"><summary><b>Data a aktualizace</b><span>stáří dat, co je v zařízení</span></summary><div class="sbody"><div id="dstat"></div>
+</div></div>
+<div class="spage" id="g-data" data-t="Data a aktualizace" data-s="stáří dat, co je v zařízení" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Data a aktualizace</h2></div><div class="sbody"><div id="dstat"></div>
 <button class="go" type="button" id="upd">Aktualizovat data</button>
 <div id="prog" style="margin-top:14px"></div><table><thead><tr><th>Kategorie</th><th>Míst</th></tr></thead><tbody id="pkg"></tbody></table>
-<p class="sub" style="font-size:14px">Počasí se nestahuje dopředu. Když jste zrovna online, appka si vezme předpověď z Open-Meteo, jinak ho volíte ručně. Podkladová mapa se načítá z internetu a dlaždice, které jste už viděli, zůstanou v mezipaměti. Navigaci předá do appky Mapy.com, která má vlastní offline mapy.</p></div></details>
-<details class="sgrp" id="g-soukromi"><summary><b>Soukromí a smazání dat</b><span>co kde je, začít znovu</span></summary><div class="sbody"><p class="sub" style="font-size:14px">Rodina, domov, výlety i sbírka jsou uložené jen v tomto telefonu, nikam se neposílají. Počasí dostává jen přibližnou polohu (asi 10 km).</p><h3>Začít znovu</h3><p class="sub" style="font-size:14px">Smaže zapsané výlety, seznamy a sbírku v tomto telefonu. Data o místech zůstanou.</p><div class="row"><div><button class="small" type="button" id="wipe">Smazat výlety a sbírku</button></div><div><button class="small danger" type="button" id="wipeall">Smazat úplně vše</button></div></div>
-</div></details>
-<details class="sgrp" id="g-napoveda"><summary><b>Nápověda a průvodce</b><span>jak appku používat</span></summary><div class="sbody"><p class="sub" style="font-size:14px">Krátký průvodce, jak appku používat.</p><button class="small" type="button" id="introagain">Zobrazit průvodce</button>
-</div></details>
+<p class="sub" style="font-size:14px">Počasí se nestahuje dopředu. Když jste zrovna online, appka si vezme předpověď z Open-Meteo, jinak ho volíte ručně. Podkladová mapa se načítá z internetu a dlaždice, které jste už viděli, zůstanou v mezipaměti. Navigaci předá do appky Mapy.com, která má vlastní offline mapy.</p></div></div>
+<div class="spage" id="g-soukromi" data-t="Soukromí a smazání dat" data-s="co kde je, začít znovu" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Soukromí a smazání dat</h2></div><div class="sbody"><p class="sub" style="font-size:14px">Rodina, domov, výlety i sbírka jsou uložené jen v tomto telefonu, nikam se neposílají. Počasí dostává jen přibližnou polohu (asi 10 km).</p><h3>Začít znovu</h3><p class="sub" style="font-size:14px">Smaže zapsané výlety, seznamy a sbírku v tomto telefonu. Data o místech zůstanou.</p><div class="row"><div><button class="small" type="button" id="wipe">Smazat výlety a sbírku</button></div><div><button class="small danger" type="button" id="wipeall">Smazat úplně vše</button></div></div>
+</div></div>
+<div class="spage" id="g-napoveda" data-t="Nápověda a průvodce" data-s="jak appku používat" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Nápověda a průvodce</h2></div><div class="sbody"><p class="sub" style="font-size:14px">Děti, domov a tři zájmy během půl minuty.</p><button class="small" type="button" id="introagain">Projít úvodní nastavení</button>
+</div></div>
+<div class="spage" id="g-dotaznik" data-t="Dotazník pro testery" data-s="pár otázek, odešlete jen vy" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Dotazník pro testery</h2></div><div class="sbody" id="dotf">
+<p class="sub" style="font-size:14px;margin-top:0">Appka nic nesleduje, takže jen z vašich odpovědí poznáme, co funguje. Nic neodchází samo: na konci uvidíte celý text a pošlete ho, komu chcete (zprávou nebo e-mailem).</p>
+<label class="f">Jak často byste appku použili?</label><div class="chips" data-q="cast" data-opts="Skoro každý víkend|Občas|Spíš ne"></div>
+<label class="f">Vyrazili jste díky ní opravdu na výlet?</label><div class="chips" data-q="vylet" data-opts="Ano|Zatím ne|Ne"></div>
+<label class="f">Jak dobré byly první tipy?</label><div class="chips" data-q="tipy" data-opts="1 – mimo|2 – slabé|3 – ujdou|4 – dobré|5 – trefa"></div>
+<label class="f">Co jste používali a líbilo se vám?</label><div class="chips" data-q="fce" data-multi data-opts="Pestrá trojka|Tohle, nebo tohle?|Ať vybere dítě|Co je v okolí|Hledání a mapa|Plán dne a kombinace|Úrovně a odznaky|Pasy a turistické známky|Motivy vzhledu"></div>
+<label class="f">Co bylo zbytečné nebo matoucí?</label><div class="chips" data-q="zbytecne" data-multi data-opts="Pestrá trojka|Tohle, nebo tohle?|Ať vybere dítě|Co je v okolí|Hledání a mapa|Plán dne a kombinace|Úrovně a odznaky|Pasy a turistické známky|Motivy vzhledu"></div>
+<label class="f" for="dq_txt">Co vám chybělo nebo vadilo?</label><textarea id="dq_txt" rows="3" style="width:100%" placeholder="Klidně jednou větou"></textarea>
+<label class="f">Zaplatili byste za appku?</label><div class="chips" data-q="cena" data-opts="Ne, jen zdarma|Do 100 Kč za rok|Do 300 Kč za rok|Víc"></div>
+<label class="check" style="margin-top:12px"><input type="checkbox" id="dq_stat" checked> Přiložit souhrn bez osobních údajů (počet výletů, úroveň, s dětmi nebo bez)</label>
+<div class="row2" style="margin-top:14px"><button type="button" class="go" id="dq_send">Zobrazit a odeslat</button></div>
+<pre id="dq_out" hidden style="white-space:pre-wrap;font:14px/1.45 inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px"></pre>
+<div class="row2" id="dq_acts" hidden><button type="button" class="small" id="dq_copy">Zkopírovat</button><button type="button" class="go" id="dq_share">Sdílet…</button></div>
+</div></div>
 </div>
 </section>
 
@@ -171,5 +186,6 @@
 <script src="config.js"></script>
 <script src="stack.js"></script>
 <script src="app.js"></script>
+<div class="modal sheet" id="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sht"><div class="shead"><b id="sht"></b><button type="button" class="x" data-shclose aria-label="Zavřít">×</button></div><div id="shb"></div></div></div>
 </body>
 </html>

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 3 1 * *'   # 1. den v měsíci ve 3:00 UTC: nová místa z OpenStreetMap
+    - cron: '0 3 1,8,15 * *'   # 1., 8. a 15. den v měsíci ve 3:00 UTC: nová místa (opakování se přeskočí, když data už tento měsíc jsou)
   workflow_dispatch:
     inputs:
       data:

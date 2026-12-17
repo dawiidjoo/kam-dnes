@@ -28,11 +28,14 @@ const ADDR={'Praha 4 – Chodov':[50.031,14.491],'Praha 6 – Dejvice':[50.100,1
 let DATA;
 try{DATA=await (await fetch('data/places.json')).json()}catch(e){throw new Error('data')}
 const META=DATA.meta||{};
+const GENERIC=/^(velký |malý |horní |dolní |nový |starý )?(rybník|rybníček|nádrž|tůň|vyhlídka|rozhledna|lom|pramen|studánka|studna|lípa|dub|buk|strom|kaple|kaplička|kříž|pomník|socha|boží muka|hřiště|dětské hřiště|park|lesopark|koupaliště|cukrárna|restaurace|hospoda|pivnice|kavárna|vinárna|zmrzlina|potok)( \d+| [ivx]+)?$/i;
 const DFLT={pt:true,d:'',sez:null,dp:.3,ds:1,price:null,fac:'',climb:0,mon:false,zn:false,web:'',wiki:'',src:'osm'};
 DATA.places.forEach(p=>{for(const k in DFLT)if(!(k in p))p[k]=DFLT[k]});
 const P=DATA.places.filter(p=>p.t&&p.t.length&&p.t.every(k=>k in SUB)||(p.t=p.t.filter(k=>k in SUB)).length)
  // drobné pomníčky vynecháme: z památníků jen známé (Wikipedie, známka)
- .filter(p=>!p.t.every(k=>k==='pamatniky')||p.wiki||p.f>=1||p.zn);
+ .filter(p=>!p.t.every(k=>k==='pamatniky')||p.wiki||p.f>=1||p.zn)
+ // místa jen s obecným názvem („Rybník“, „Vyhlídka“, „Dětské hřiště“) bez dalších údajů nejsou tip na výlet
+ .filter(p=>p.src==='curated'||p.wiki||p.zn||!GENERIC.test(p.n.trim()));
 P.forEach(p=>{p.cur=p.src==='curated';if(!p.d)p.d='';if(p.q==null)p.q=p.cur?3:1});
 const byId=Object.fromEntries(P.map(p=>[p.id,p]));
 const $=s=>document.querySelector(s);
@@ -59,8 +62,13 @@ const KIDONLY=new Set(['pohadky','pohstezky','mazlicci','herny','hriste','dinopa
 let lvlCheck=null;
 const save=()=>{try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
 
-const openGrp=g=>{const d=document.getElementById('g-'+g);if(!d)return;d.open=true;setTimeout(()=>d.scrollIntoView({block:'start',behavior:'smooth'}),60)};
-const show=(v,grp)=>{if(v==='profil'){v='nast';grp=grp||'rodina'}if(v==='data'){v='nast';grp=grp||'data'}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','nast','hist','sbirka'].forEach(x=>$('#v-'+x).hidden=x!==v);if(v==='hist')renderHist();if(v==='nast'){tfUI();renderData();if(grp)openGrp(grp)}if(v==='sbirka')renderSb();if(v==='dnes'){drawFrom();run()}};
+// nastavení jako samostatné obrazovky: seznam → podstránka (zpět tlačítkem i systémovým zpět)
+const SGRP=[['Naše rodina',[['rodina','👨‍👩‍👧'],['domov','🏠'],['zajmy','❤️']]],['Aplikace',[['vzhled','🎨'],['data','🔄'],['napoveda','❓'],['dotaznik','📝']]],['Data a soukromí',[['import','📥'],['zaloha','💾'],['soukromi','🔒']]]];
+const slist=()=>{$('#slist').innerHTML=SGRP.map(([t,rows])=>`<h3 class="slh">${t}</h3><div class="sl">${rows.map(([g,i])=>{const d=document.getElementById('g-'+g);return d?`<button type="button" class="srow" data-sg="${g}"><span class="si">${i}</span><span class="stx"><b>${esc(d.dataset.t)}</b><span>${esc(d.dataset.s)}</span></span><span class="sch">›</span></button>`:''}).join('')}</div>`).join('')};
+const sclose=()=>{document.querySelectorAll('.spage').forEach(x=>x.hidden=true);$('#slist').hidden=false;$('#v-nast .head2').hidden=false};
+const openGrp=(g,push=true)=>{const d=document.getElementById('g-'+g);if(!d)return;$('#slist').hidden=true;$('#v-nast .head2').hidden=true;document.querySelectorAll('.spage').forEach(x=>x.hidden=x!==d);d.classList.remove('enter');void d.offsetWidth;d.classList.add('enter');scrollTo({top:0});if(push)history.pushState({sg:g},'','#nast/'+g)};
+addEventListener('popstate',e=>{if(!$('#v-nast').hidden){if(e.state&&e.state.sg)openGrp(e.state.sg,false);else sclose()}});
+const show=(v,grp)=>{if(v==='profil'){v='nast';grp=grp||'rodina'}if(grp==='potreby')grp='rodina';if(v==='data'){v='nast';grp=grp||'data'}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','nast','hist','sbirka'].forEach(x=>{const el=$('#v-'+x),on=x===v;if(on&&el.hidden){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}el.hidden=!on});document.body.dataset.view=v;if(v==='nast'&&!grp)sclose();scrollTo({top:0});if(v==='hist')renderHist();if(v==='nast'){tfUI();renderData();if(grp)openGrp(grp)}if(v==='sbirka')renderSb();if(v==='dnes'){drawFrom();run()}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
 
 const DRAWS=new Map();
@@ -180,7 +188,23 @@ const pill=()=>{const on=navigator.onLine,n=age(),full=`${on?'Online':'Offline'}
 window.addEventListener('online',pill);window.addEventListener('offline',pill);
 $('#pill').onclick=()=>{show('nast','data');history.replaceState(null,'','#nast')};
 // nastavení: otevřená vždy jen jedna kategorie
-document.querySelectorAll('.sgrp').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)document.querySelectorAll('.sgrp').forEach(x=>{if(x!==d)x.open=false})}));
+slist();$('#slist').onclick=e=>{const b=e.target.closest('[data-sg]');if(b)openGrp(b.dataset.sg)};
+document.querySelectorAll('[data-sback]').forEach(b=>b.onclick=()=>{if(history.state&&history.state.sg)history.back();else sclose()});
+// vyskakovací panel (zespodu na mobilu, uprostřed na počítači)
+let SHN=null;const sheet=(title,node)=>{const m=$('#sheet');$('#sht').textContent=title;const b=$('#shb');b.innerHTML='';if(typeof node==='string')b.innerHTML=node;else b.appendChild(node);m.hidden=false;m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');document.body.classList.add('noscroll')};
+const shclose=()=>{const m=$('#sheet');if(m.hidden)return;m.hidden=true;document.body.classList.remove('noscroll');if(SHN){SHN.home.appendChild(SHN.el);SHN.cb&&SHN.cb();SHN=null}};
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-shclose]')){shclose();return}if(e.target.closest('#shb button, #shb a, #shb [data-photo]'))resClick(e)});
+addEventListener('keydown',e=>{if(e.key==='Escape')shclose()});
+// „Upřesnit“ ve formuláři otevře panel (prvky se přesunou, takže všechna nastavení dál fungují)
+{const d=document.querySelector('#ask details.more');if(d){const box=document.createElement('div');box.className='upbox';[...d.children].filter(x=>x.tagName!=='SUMMARY').forEach(x=>box.appendChild(x));d.appendChild(box);
+ d.querySelector('summary').addEventListener('click',e=>{e.preventDefault();SHN={el:box,home:d,cb:()=>{try{fromNote()}catch(x){}}};const w=document.createElement('div');w.appendChild(box);w.insertAdjacentHTML('beforeend','<button type="button" class="go" data-shclose style="margin-top:18px">Hotovo</button>');SHN.el=box;sheet('Upřesnit hledání',w)})}}
+// vzhled: motivy a světlý/tmavý režim
+const THEMES={les:['Les','zelená a meruňková','#2f5d50','#f0a24f','#f5f3ee'],jezero:['Jezero','modrá a slunečná žlutá','#2d5d7b','#e9b44c','#f2f5f7'],vres:['Vřes','švestková a korálová','#6b4e71','#e58f6f','#f6f3f4'],pisek:['Písek','terakota a okr','#8a4b2f','#d9a441','#f7f2ea']};
+const applyTheme=()=>{const u=S.ui||{};document.documentElement.dataset.theme=u.theme||'les';document.documentElement.style.colorScheme=u.mode==='light'?'light':u.mode==='dark'?'dark':'light dark';const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=getComputedStyle(document.documentElement).getPropertyValue('--pineb').trim()||mc.content};
+const drawThemes=()=>{const cur=(S.ui&&S.ui.theme)||'les';$('#themes').innerHTML=Object.entries(THEMES).map(([k,[n,d,a,b,c]])=>`<button type="button" class="thm" data-th="${k}" aria-pressed="${k===cur}"><span class="tsw" style="background:linear-gradient(135deg,${c} 0 40%,${a} 40% 75%,${b} 75%)"></span><b>${n}</b><span>${d}</span></button>`).join('')};
+$('#themes').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;S.ui=S.ui||{};S.ui.theme=b.dataset.th;save();applyTheme();drawThemes();try{drawMap(false)}catch(x){}};
+chips($('#tmode'),{auto:'Podle telefonu',light:'Světlý',dark:'Tmavý'},()=>(S.ui&&S.ui.mode)||'auto',k=>{S.ui=S.ui||{};S.ui.mode=k;save();applyTheme()});
+applyTheme();drawThemes();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b){show('nast',b.dataset.goto);history.replaceState(null,'','#nast')}});
 // mapa jde skrýt (hlavně na telefonu)
 const mapUI=()=>{const off=!!(S.ui&&S.ui.mapOff);document.querySelector('.mapbox').hidden=off;$('#maptog').textContent=off?'Ukázat mapu':'Skrýt mapu'};
@@ -273,10 +297,13 @@ function score(p,ll,closedOut){
  if(a.maxt!=null&&t>a.maxt)add(-15,'cesta o '+fmt(t-a.maxt)+' delší než limit');
  if(2*t+p.stay+xw>avail)add(-8,'návštěva bude zkrácená');
  if(S.wish.includes(p.id))add(20,'máte na seznamu Chceme někdy');
- if(p.q!=null)add(p.q*3-4,p.q>=3&&!p.cur?'dobře popsané místo':null);
+ // spolehlivost: o místech s málo údaji víme málo, ať nepřebíjejí ověřená
+ if(p.q!=null&&!p.cur)add([-12,-5,2,6][Math.min(3,p.q)],p.q>=3?'dobře popsané místo':p.q===0?'o místě víme málo':null);
+ else if(p.cur)add(5,null);
  {const ls=p.t.filter(k=>LIKE[k]&&LIKE[k].n>=2).map(k=>LIKE[k].s/LIKE[k].n);if(ls.length){const v=Math.max(-15,Math.min(12,Math.round(ls.reduce((x,y)=>x+y,0)/ls.length*6)));const kk=p.t.filter(k=>LIKE[k]&&LIKE[k].n>=2).map(k=>SUB[k].toLowerCase()).join(', ');if(v>=3)add(v,'podobná místa hodnotíte dobře ('+kk+')');else if(v<=-3)add(v,'podobná místa vás moc nebavila ('+kk+')')}}
  const ik=p.t.filter(k=>(IGC[k]||0)>=2&&!IK().includes(k));
  if(ik.length){const n=Math.max(...ik.map(k=>IGC[k]));add(-Math.min(24,n*4),'podobná místa často skrýváte ('+ik.map(k=>SUB[k].toLowerCase()).join(', ')+')')}
+ {const pf=S.pref||{},ks=p.t.filter(k=>Math.abs(pf[k]||0)>=2);if(ks.length){const v=Math.max(-8,Math.min(8,Math.round(ks.reduce((x,k)=>x+pf[k],0)/ks.length*1.5)));if(v>=3)add(v,'v soubojích vybíráte: '+ks.filter(k=>pf[k]>0).map(k=>SUB[k].toLowerCase()).join(', '));else if(v<=-3)add(v,null)}}
  if(p.zn&&!hasZn(p))add(a.znf==='new'?10:4,'turistická známka, kterou ještě nemáte');
  const hit=p.t.filter(k=>IK().includes(k));
  if(hit.length)add(Math.min(2,hit.length)*14,'baví vás: '+hit.map(k=>SUB[k].toLowerCase()).join(', '));
@@ -373,10 +400,11 @@ const CFG=window.KAMDNES_CONFIG||{};
 L.polygon(CZ.map(([a,b])=>[b,a]),{color:'#7fa58b',weight:2,fill:false,interactive:false}).addTo(MAP);
 const LAY=L.layerGroup().addTo(MAP);
 const pinIcon=(txt,on,cls)=>L.divIcon({className:'',html:`<div class="mpin ${cls||''} ${on?'on':''}">${txt}</div>`,iconSize:[34,34],iconAnchor:[17,17]});
+const CVAR=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function drawMap(fit){
  const st=NEAR?NEAR.st:start();LAY.clearLayers();const pts=[st.ll];
  if(NEAR){L.circle(st.ll,{radius:NEAR.r*1000,color:'#2f5d50',weight:2,fillOpacity:.05,interactive:false}).addTo(LAY);const d=NEAR.r/111;pts.push([st.ll[0]-d,st.ll[1]-d*1.5],[st.ll[0]+d,st.ll[1]+d*1.5])}
- const many=RES.length>8;RES.forEach((r,i)=>{if((NEAR||many&&i>=6)&&SEL!==r.p.id){if(!many||i<12)pts.push([r.p.lat,r.p.lon]);return}const on=SEL===r.p.id;L.polyline([st.ll,[r.p.lat,r.p.lon]],{color:'#f0a24f',weight:on?4:2,opacity:SEL&&!on?.25:.8,dashArray:on?null:'6 6'}).addTo(LAY);
+ const many=RES.length>8;RES.forEach((r,i)=>{if((NEAR||many&&i>=6)&&SEL!==r.p.id){if(!many||i<12)pts.push([r.p.lat,r.p.lon]);return}const on=SEL===r.p.id;L.polyline([st.ll,[r.p.lat,r.p.lon]],{color:CVAR('--sun'),weight:on?4:2,opacity:SEL&&!on?.25:.8,dashArray:on?null:'6 6'}).addTo(LAY);
   if(r.l){const pts2=[[r.p.lat,r.p.lon],...r.l.ord.map(q=>[q.p.lat,q.p.lon]),[r.p.lat,r.p.lon]];L.polyline(pts2,{color:'#2f5d50',weight:on?4:2,opacity:SEL&&!on?.25:.85,dashArray:on?null:'4 6'}).addTo(LAY);if(on)r.l.ord.forEach(q=>{L.marker([q.p.lat,q.p.lon],{icon:pinIcon('+',false,'sm')}).bindTooltip(esc(q.p.n)).addTo(LAY);pts.push([q.p.lat,q.p.lon])})}
   if(on&&r.c){const q=r.c.q.p;L.polyline([[r.p.lat,r.p.lon],[q.lat,q.lon],st.ll],{color:'#2f5d50',weight:4}).addTo(LAY);L.marker([q.lat,q.lon],{icon:pinIcon('+',false,'sm')}).bindTooltip(esc(q.n)).addTo(LAY);pts.push([q.lat,q.lon])}
   pts.push([r.p.lat,r.p.lon])});
@@ -407,7 +435,12 @@ function lightbox(p){let m=document.getElementById('lbox');if(!m){m=document.cre
  const b=p.img.split('/').pop();m.innerHTML=`<figure class="lb"><img src="${imgUrl(p,960)}" alt="${esc(p.n)}" crossorigin="anonymous"><figcaption><b>${esc(p.n)}</b> · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(b)}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></figcaption></figure>`;m.hidden=false;m.onclick=e=>{if(!e.target.closest('a'))m.hidden=true}}
 function photo(p){if(!p.img)return '';const b=p.img.split('/').pop(),e=encodeURIComponent;const u=/^[0-9a-f]\/[0-9a-f]{2}\//.test(p.img)?`https://upload.wikimedia.org/wikipedia/commons/thumb/${p.img.split('/').slice(0,2).join('/')}/${e(b)}/500px-${e(b)}${/\.(tiff?|svg)$/i.test(b)?'.jpg':''}`:'';if(!u)return '';
  return `<figure class="ph"><img src="${u}" alt="" loading="lazy" crossorigin="anonymous" onerror="this.parentNode.remove()"><figcaption><a href="https://commons.wikimedia.org/wiki/File:${e(b)}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></figcaption></figure>`}
-const ohTxt=p=>{if(!p.oh)return '';const o=ohDay(p.oh,day());return o&&o.open&&o.txt?(o.txt==='nonstop'?'otevřeno nonstop':'otevřeno '+o.txt):''};
+// otevírací doba: u míst, kde se otvírá a zavírá, a OSM ji nezná, poctivě napíšeme „ověřte“
+const OHT=new Set('hrady zamky muzea zoo akvaria science safari dinoparky hvezdarny herny divadla skanzeny jeskyne technika pivovary restaurace sladke syrarny farmobchody koupaliste atrakce bobovky lanovky plavby zeleznice kone farmy mazlicci pohadky speciality vino koruny lyze'.split(' '));
+const ohNeed=p=>p.in||p.pf||p.price>0||p.t.some(k=>OHT.has(k));
+// délka pobytu je odhad podle druhu místa: ukážeme rozpětí, ne minuty
+const stayTxt=m=>{const h=x=>{const v=Math.max(.5,Math.round(x/30)/2);return String(v).replace('.5','½').replace(/^0½$/,'½')};const lo=h(m*.8),hi=h(m*1.2);return lo===hi?'asi '+lo+' h':lo+'–'+hi+' h'};
+const ohTxt=p=>{if(!p.oh)return ohNeed(p)?'otevírací dobu ověřte':'';const o=ohDay(p.oh,day());return o&&o.open&&o.txt?(o.txt==='nonstop'?'otevřeno nonstop':'otevřeno '+o.txt):''};
 // plán B do deště: nejbližší rozumné místo pod střechou do 15 km
 function planB(p){if(p.in)return null;const pr=S.profile,ages=pr.kids.map(k=>+k.a).filter(x=>!isNaN(x)),young=ages.length?Math.min(...ages):99;let best=null;
  for(const q of P){if(!q.in||q.id===p.id||S.ign.includes(q.id)||q.age>young)continue;if(Math.abs(q.lat-p.lat)>0.14||Math.abs(q.lon-p.lon)>0.22)continue;const d=dist(p.lat,p.lon,q.lat,q.lon);if(d>15)continue;
@@ -427,15 +460,15 @@ function cardHTML(r,i,st){
   const idos=`https://idos.cz/vlakyautobusymhdvse/spojeni/?f=${encodeURIComponent(st.n)}&t=${encodeURIComponent(p.n.split(/[,(]| a /)[0])}`;
   const fac=p.fac.split('').filter(f=>NEED[f]).map(f=>NEED[f].toLowerCase()).join(', ');
   const c=r.c,note=x=>`<div class="note" style="margin:10px 0 0">${x}</div>`;
-  const price=p.price==null?(p.pf?'vstupné placené':''):(p.price?'vstupné asi '+p.price+' Kč':'zdarma');
+  const price=p.price==null?(p.pf?'vstupné placené, cenu ověřte':''):(p.price?'vstupné asi '+p.price+' Kč':'zdarma');
   // hlavní řádek: jen to podstatné
-  const main=[r.near?`${r.km<1?Math.round(r.km*10)*100+' m':km1(r.km)+' km'} od vás`:`cesta ${exact()?'':'asi '}${fmt(r.t)}`,r.near?'':`pobyt ${fmt(Math.round(p.stay+walkTot(p)*(PACE()-15)))}`,price,ohTxt(p),p.in?'pod střechou':''].filter(Boolean).join(' · ');
+  const main=[r.near?`${r.km<1?Math.round(r.km*10)*100+' m':km1(r.km)+' km'} od vás`:`cesta ${exact()?'':'asi '}${fmt(r.t)}`,r.near?'':`pobyt ${stayTxt(p.stay+walkTot(p)*(PACE()-15))}`,price,ohTxt(p),p.in?'pod střechou':''].filter(Boolean).join(' · ');
   // dva nejsilnější důvody (a nejhorší výhrada), zbytek v „Více“
   const pos=r.why.filter(([v])=>v>0).sort((x,y)=>y[0]-x[0]).slice(0,2),neg=r.why.filter(([v])=>v<0).sort((x,y)=>x[0]-y[0]).slice(0,1);
   const chip=([v,t])=>`<span class="${v<0?'neg':v==0?'neu':''}">${v<0?'− ':v>0?'+ ':''}${esc(t)}</span>`;
   const b=planB(p);
   const links=[p.web&&/^https?:\/\//.test(p.web)?`<a href="${esc(p.web)}" target="_blank" rel="noopener">Web místa</a>`:'',p.wiki?`<a href="https://cs.wikipedia.org/wiki/${encodeURIComponent((p.wiki.split(':')[1]||p.wiki).replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedie</a>`:'',p.kraj&&KZN[p.kraj]?`<a href="https://www.kudyznudy.cz/kalendar-akci/${KZN[p.kraj]}${[0,6].includes(day().getDay())?'?datum=vikend':''}" target="_blank" rel="noopener">Akce v kraji</a>`:'',S.ask.tr==='pt'?`<a href="${idos}" target="_blank" rel="noopener">Spojení v IDOS</a>`:'',`<button type="button" data-ics="${p.id}" data-t="${Math.round(r.t||0)}">Do kalendáře</button>`,p.zn&&!hasZn(p)?`<button type="button" data-zn="${p.id}">Mám známku</button>`:''].filter(Boolean).join('');
-  return `<article class="item" data-id="${p.id}">${thumb(p,i)}<div><h3><button type="button" class="nm" data-loc="${p.id}" title="Ukázat na mapě">${esc(p.n)}</button>${p.zn?`<span class="znb">${hasZn(p)?'známka ✓':'známka'}${p.znum!=null?' č. '+p.znum:''}</span>`:''}</h3>
+  return `<article class="item${r.lab?' top':''}" data-id="${p.id}">${thumb(p,i)}<div>${r.lab?`<div class="lab">★ ${esc(r.lab)}</div>`:''}<h3><button type="button" class="nm" data-loc="${p.id}" title="Ukázat na mapě">${esc(p.n)}</button>${p.zn?`<span class="znb">${hasZn(p)?'známka ✓':'známka'}${p.znum!=null?' č. '+p.znum:''}</span>`:''}</h3>
   <div class="meta">${esc(p.t.map(k=>SUB[k]).join(', '))}${r.visited?' · byli jste '+r.visited+'×':''}</div>
   <div class="meta main">${main}</div>
   <div class="why">${[...pos,...neg].map(chip).join('')}</div>
@@ -458,14 +491,14 @@ async function run(){
  if(S.ask.multi==='loop'){const out=[],used=new Set();for(const r of all.slice(0,80)){if(used.has(r.p.id))continue;const l=loop(r,all);if(!l)continue;r.l=l;r.k=l.sc;out.push(r)}out.sort((x,y)=>y.k-x.k);RES=[];for(const r of out){if(RES.length>=6)break;if(used.has(r.p.id))continue;RES.push(r);used.add(r.p.id);r.l.ord.forEach(q=>used.add(q.p.id))}}
  else if(S.ask.multi==='two'){const cand=all.slice(0,40);cand.forEach(r=>{r.c=combo(r,all,st.ll);r.k=r.s+(r.c?(r.c.foot?10:0):-20)});cand.sort((x,y)=>y.k-x.k);
   // až 4 tipy s druhým místem v docházce, zbytek nejlepší s přejezdem kvůli pestrosti
-  const ft=cand.filter(r=>r.c&&r.c.foot).slice(0,4),nf=cand.filter(r=>!(r.c&&r.c.foot)),rest=[...nf,...cand.filter(r=>!ft.includes(r)&&!nf.includes(r))].slice(0,6-ft.length);RES=[...ft,...rest].sort((x,y)=>y.k-x.k)}else{RES=[];for(const r of all){if(!RES.some(x=>twin(x.p,r.p)))RES.push(r)}}MORE={all:RES,shown:Math.min(RES.length,30)};RES=MORE.all.slice(0,MORE.shown);SEL=null;drawMap(true);
+  const ft=cand.filter(r=>r.c&&r.c.foot).slice(0,4),nf=cand.filter(r=>!(r.c&&r.c.foot)),rest=[...nf,...cand.filter(r=>!ft.includes(r)&&!nf.includes(r))].slice(0,6-ft.length);RES=[...ft,...rest].sort((x,y)=>y.k-x.k)}else{RES=[];for(const r of all){if(!RES.some(x=>twin(x.p,r.p)))RES.push(r)}RES=top3(RES)}MORE={all:RES,shown:Math.min(RES.length,30)};RES=MORE.all.slice(0,MORE.shown);SEL=null;drawMap(true);
  const noCar=S.ask.tr==='car'?P.filter(p=>p.dp==null).length:0;
- $('#res').innerHTML=(RES.length?`<div class="head2"><h2>${MORE?mist(MORE.all.length).replace(/míst[oa]?$/,m=>({místo:'tip',místa:'tipy',míst:'tipů'})[m]):RES.length+' tipů'} na ${esc(dayTxt())}</h2>${RES.length>=2?'<button type="button" class="small kidb" id="kidpick">Ať vybere dítě</button>':''}<span class="sub">${esc(st.n)} · ${esc(TR[S.ask.tr])} · ${S.ask.hrs} h${S.ask.maxt!=null?' · cesta max '+fmt(S.ask.maxt):''} · ${esc(MOOD[S.ask.mood].toLowerCase())} nálada${ADULT()?' · bez dětí':''}</span></div>`:'')+
+ $('#res').innerHTML=(RES.length?`<div class="head2"><h2>${MORE?mist(MORE.all.length).replace(/míst[oa]?$/,m=>({místo:'tip',místa:'tipy',míst:'tipů'})[m]):RES.length+' tipů'} na ${esc(dayTxt())}</h2>${RES.length>=2?'<span class="hbtns"><button type="button" class="small kidb" id="duelb">Tohle, nebo tohle?</button><button type="button" class="small kidb" id="kidpick">Ať vybere dítě</button></span>':''}<span class="sub">${esc(st.n)} · ${esc(TR[S.ask.tr])} · ${S.ask.hrs} h${S.ask.maxt!=null?' · cesta max '+fmt(S.ask.maxt):''} · ${esc(MOOD[S.ask.mood].toLowerCase())} nálada${ADULT()?' · bez dětí':''}</span></div>`:'')+
  (()=>{const CW={'v pondělí zavřeno':'má v pondělí zavřeno','mimo sezónu':'je mimo sezónu','ten den zavřeno':'má podle otevírací doby zavřeno','dnes už zavírá':'dnes už zavírá'},cn={};closed.forEach(c=>cn[c[1]]=(cn[c[1]]||0)+1);
   const sm=[WXE&&S.ask.wx==='fc'&&WXT&&!/není k dispozici/.test(WXT)?WXT.replace(/^Předpověď na [^:]+: /,'').replace(/\.$/,''):(S.ask.wx==='fc'?'bez předpovědi':'počasí: '+WX[S.ask.wx].toLowerCase()),closed.length?'vynechávám '+mist(closed.length):''].filter(Boolean).join(' · ');
   const body=[WXT?`<p>${esc(WXT)}</p>`:'',closed.length?`<p><b>Vynechávám ${mist(closed.length)}</b> (${Object.entries(cn).map(([w,n])=>n+' '+(CW[w]||w)).join(', ')}): ${closed.slice(0,60).map(([p,w])=>esc(p.n)+' ('+w+')').join(', ')}${closed.length>60?' a další':''}</p>`:'',noCar?`<p>Autem se nedá dojet k ${mist(noCar)} (třeba v pěší zóně), proto je nenabízím.</p>`:''].join('');
   return `<details class="note status"><summary>ⓘ ${esc(sm)}</summary>${body}</details>`})()+
- (RES.length?`<div id="runlist">${RES.map((r,i)=>cardHTML(r,i,st)).join('')}</div>`+(MORE&&MORE.all.length>MORE.shown?`<button type="button" class="small nearmore" data-rmore>Zobrazit další (${MORE.all.length-MORE.shown})</button>`:'')
+ (RES.length?`<div id="runlist">${RES.map((r,i)=>(i===3&&RES[0].lab?'<h3 class="sep">Další tipy</h3>':'')+cardHTML(r,i,st)).join('')}</div>`+(MORE&&MORE.all.length>MORE.shown?`<button type="button" class="small nearmore" data-rmore>Zobrazit další (${MORE.all.length-MORE.shown})</button>`:'')
  :`<div class="card empty">Pro zadaný čas, dopravu a den nic nevychází. Zkuste přidat čas, změnit dopravu nebo jiný den.</div>`);
 }
 // v okolí: všechna místa v okruhu seřazená podle toho, jak sedí vašim zájmům (pěšky, dnes)
@@ -498,10 +531,37 @@ async function nearby(rad,useLast){
  }finally{S.ask=keep}
 }
 $('#nearb').onclick=async()=>{await nearby();$('#map').scrollIntoView({block:'start',behavior:'smooth'})};
+// pestrá trojka: tři nejlepší tipy z odlišných světů, každý s větou, čím se liší
+function top3(list){
+ const c=list.slice(0,40);if(c.length<3)return list;
+ const weak=p=>!p.cur&&!p.wiki&&!p.zn&&(p.q||0)<=1;
+ const grp=r=>SUBCAT[r.p.t[0]],pick=[c.find(r=>!weak(r.p)&&r.s>=c[0].s-10)||c[0]];
+ while(pick.length<3){let best=null,bk=-1e9;for(const r of c){if(pick.includes(r)||r.s<c[0].s-25)continue;let k=r.s;for(const q of pick){if(grp(q)===grp(r))k-=15;if(q.p.t[0]===r.p.t[0])k-=25;if(q.p.in===r.p.in)k-=4;if(q.p.fame===r.p.fame)k-=2}if(weak(r.p))k-=12;if(k>bk){bk=k;best=r}}if(!best)break;pick.push(best)}
+ // čím se liší: vybereme pro každý jiný „nej“
+ const L=[['nejlépe sedí vašim zájmům',(r,a)=>r.s===Math.max(...a.map(x=>x.s))],['blízko',(r,a)=>r.t===Math.min(...a.map(x=>x.t))&&r.t<=50,r=>'blízko, cesta jen '+fmt(r.t)],['pod střechou, nevadí počasí',r=>r.p.in],['méně známé místo, spíš klid',r=>r.p.fame===0],['zdarma',r=>r.p.price===0],['pro malé děti',r=>!r.p.age],['nejvíc pohybu venku',(r,a)=>!r.p.in&&r.p.w===Math.max(...a.map(x=>x.p.w))],['něco jiného než obvykle',r=>!IK().some(k=>r.p.t.includes(k))]];
+ const used=new Set();pick.forEach(r=>{const l=L.find(([t,f])=>!used.has(t)&&f(r,pick));r.lab=l?(l[2]?l[2](r):l[0]):'jiná možnost: '+CAT[grp(r)][0].toLowerCase();if(l)used.add(l[0])});
+ list.forEach(r=>{if(!pick.includes(r))r.lab=null});
+ return [...pick,...list.filter(r=>!pick.includes(r))]}
+// souboj „Tohle, nebo tohle?“: vždy dvě karty, vítěz zůstává; z voleb se appka učí
+function duel(){const cand=(MORE?MORE.all:RES).slice(0,5);if(cand.length<2)return;let m=document.getElementById('duelm');if(!m){m=document.createElement('div');m.id='duelm';m.className='modal';document.body.appendChild(m)}
+ let champ=cand[0],i=1;const st=start();
+ const pic=p=>{const u=p.img?imgUrl(p,500):'';return u?`<img src="${u}" alt="" loading="lazy" onerror="this.remove()">`:`<span class="kico" style="color:${GCOL[SUBCAT[p.t[0]]]}">${ico(SUBCAT[p.t[0]],56)}</span>`};
+ const card=r=>{const p=r.p,pr=p.price==null?(p.pf?'placené':''):(p.price?'asi '+p.price+' Kč':'zdarma');const pos=r.why.filter(([v])=>v>0).sort((a,b)=>b[0]-a[0]).slice(0,2).map(([,t])=>t);
+  return `<button type="button" class="dc" data-d="${p.id}">${pic(p)}<b>${esc(p.n)}</b><span class="sub">${esc(p.t.map(k=>SUB[k]).slice(0,2).join(', '))}</span><span>cesta ${fmt(r.t)} · pobyt ${stayTxt(p.stay)}${pr?' · '+pr:''}${p.in?' · pod střechou':''}</span>${pos.length?`<span class="dw">${pos.map(esc).join(' · ')}</span>`:''}</button>`};
+ const draw=()=>{const ch=cand[i];m.innerHTML=`<div class="mbox duel"><h2>Tohle, nebo tohle?</h2><p class="sub" style="text-align:center">Klepněte na to, kam byste jeli radši. Kolo ${i} z ${cand.length-1}.</p><div class="d2">${card(champ)}<span class="vs">nebo</span>${card(ch)}</div><button type="button" class="small" data-dclose>Zavřít</button></div>`};
+ const win=()=>{const p=champ.p;m.innerHTML=`<div class="mbox"><div class="kwin">🏆</div><h2>Vítěz: ${esc(p.n)}</h2><p class="sub" style="text-align:center">${esc(p.t.map(k=>SUB[k]).join(', '))} · cesta ${fmt(champ.t)}</p><div class="row2"><button type="button" class="go" data-dshow="${p.id}">Ukázat kartu</button><a class="small" href="https://mapy.com/fnc/v1/route?start=${st.ll[1]},${st.ll[0]}&end=${p.lon},${p.lat}&routeType=${S.ask.tr==='walk'?'foot_fast':S.ask.tr==='bike'?'bike_road':'car_fast'}" target="_blank" rel="noopener">Trasa</a><button type="button" class="small" data-dagain>Znovu</button></div></div>`};
+ draw();m.hidden=false;
+ m.onclick=e=>{if(e.target===m||e.target.closest('[data-dclose]')){m.hidden=true;return}
+  if(e.target.closest('[data-dagain]')){champ=cand[0];i=1;draw();return}
+  const sh=e.target.closest('[data-dshow]');if(sh){m.hidden=true;const id=sh.dataset.dshow;if(document.querySelector('.item[data-id="'+id+'"]')){SEL=null;pick(id,true)}else showOne(id);return}
+  const b=e.target.closest('[data-d]');if(!b)return;const w=b.dataset.d===champ.p.id?champ:cand[i],l=w===champ?cand[i]:champ;
+  S.pref=S.pref||{};w.p.t.forEach(k=>S.pref[k]=Math.min(10,(S.pref[k]||0)+1));l.p.t.forEach(k=>{if(!w.p.t.includes(k))S.pref[k]=Math.max(-10,(S.pref[k]||0)-0.5)});save();
+  champ=w;i++;if(i<cand.length)draw();else win()}}
 const resClick=e=>{
  const ph=e.target.closest('[data-photo]');if(ph){e.stopPropagation();lightbox(byId[ph.dataset.photo]);return}
  const lc=e.target.closest('[data-loc]');if(lc){e.stopPropagation();onMap(lc.dataset.loc);return}
  const mb=e.target.closest('[data-menu]');if(mb){e.stopPropagation();const l=mb.nextElementSibling;l.hidden=!l.hidden;mb.setAttribute('aria-expanded',String(!l.hidden));return}
+ {const sm=e.target.closest('details.more2>summary');if(sm){e.preventDefault();e.stopPropagation();const d=sm.parentElement,it=d.closest('.item'),p=byId[it.dataset.id];const w=document.createElement('div');w.className='item shitem';w.dataset.id=p.id;w.innerHTML=(p.img?`<img class="shimg" src="${imgUrl(p,960)}" alt="" onerror="this.remove()">`:'')+`<div class="meta">${esc(p.t.map(k=>SUB[k]).join(', '))}</div><div class="meta main">${it.querySelector('.meta.main').innerHTML}</div>`+[...d.children].filter(x=>x.tagName!=='SUMMARY').map(x=>x.outerHTML).join('')+`<div class="acts">${it.querySelector('.acts').innerHTML}</div><div class="stars" data-for="${p.id}" data-t="${it.querySelector('.stars').dataset.t}" hidden>${it.querySelector('.stars').innerHTML}</div>`;sheet(p.n,w);return}}
  if(e.target.closest('summary')||e.target.closest('details.more2')&&!e.target.closest('button,a'))return;
  const z=e.target.closest('[data-zn]');if(z){e.stopPropagation();if(!S.zn.includes(z.dataset.zn))S.zn.push(z.dataset.zn);{const q=byId[z.dataset.zn];if(q&&q.znum!=null&&!S.znn.includes(q.znum))S.znn.push(q.znum)}save();z.textContent='Známka ve sbírce ✓';z.disabled=true;return}
  const g=e.target.closest('[data-ign]');if(g){e.stopPropagation();const id=g.dataset.ign;if(!S.ign.includes(id))S.ign.push(id);S.wish=S.wish.filter(x=>x!==id);save();RES=RES.filter(x=>x.p.id!==id);if(SEL===id)SEL=null;drawMap(false);const it=g.closest('.item');it.outerHTML=`<div class="card empty ignd">${esc(byId[id].n)} už nebudu nabízet. <button type="button" class="small" data-unign="${id}">Vrátit</button></div>`;return}
@@ -509,7 +569,7 @@ const resClick=e=>{
  const us=e.target.closest('[data-unsnz]');if(us){e.stopPropagation();delete S.snooze[us.dataset.unsnz];save();run();return}
  const u=e.target.closest('[data-unign]');if(u){e.stopPropagation();S.ign=S.ign.filter(x=>x!==u.dataset.unign);save();run();return}
  const w=e.target.closest('[data-wish]');if(w){e.stopPropagation();tog(S.wish,w.dataset.wish);w.textContent=S.wish.includes(w.dataset.wish)?'Na seznamu ✓':'Chceme někdy';return}
- const b=e.target.closest('[data-been]');if(b){e.stopPropagation();const st=document.querySelector('.stars[data-for="'+b.dataset.been+'"]');st.hidden=!st.hidden;return}
+ const b=e.target.closest('[data-been]');if(b){e.stopPropagation();const st=(b.closest('.item')||document).querySelector('.stars[data-for="'+b.dataset.been+'"]');st.hidden=!st.hidden;return}
  const r=e.target.closest('[data-r]');if(r){e.stopPropagation();const box=r.parentElement,id=box.dataset.for,te=+box.dataset.t||0;S.hist.push({p:id,d:iso(new Date()),r:+r.dataset.r,again:+r.dataset.r>=4,te,tr:S.ask.tr});S.wish=S.wish.filter(x=>x!==id);save();
   box.innerHTML='Zapsáno do historie ('+r.dataset.r+' z 5).'+(te&&S.ask.tr!=='walk'?` Jak dlouho vám trvala cesta tam? <input type="number" min="1" max="600" class="ttin" style="width:80px;display:inline-block" placeholder="${te}"> min <button type="button" class="small" data-tt="${S.hist.length-1}">Uložit</button> <span class="sub" style="font-size:13px">Appka se podle toho naučí odhadovat čas cesty.</span>`:'');return}
  const tt=e.target.closest('[data-tt]');if(tt){e.stopPropagation();const v=+tt.parentElement.querySelector('.ttin').value,h=S.hist[+tt.dataset.tt];if(!(v>0)||!h){alert('Zadejte počet minut.');return}h.tt=v;save();tfCalc();tt.parentElement.textContent='Díky, čas cesty ('+v+' min) je uložený.';return}
@@ -517,7 +577,7 @@ const resClick=e=>{
  const sh=e.target.closest('[data-show]');if(sh){e.stopPropagation();showOne(sh.dataset.show);return}
  const ic=e.target.closest('[data-ics]');if(ic){e.stopPropagation();const f=ics(byId[ic.dataset.ics],+ic.dataset.t||0);(async()=>{if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()})();return}
  const it=e.target.closest('.item');if(it)pick(it.dataset.id,false)};
-$('#res').addEventListener('click',e=>{if(e.target.id==='kidpick'){kidPick();return}
+$('#res').addEventListener('click',e=>{if(e.target.id==='kidpick'){kidPick();return}if(e.target.id==='duelb'){duel();return}
  const nr=e.target.closest('[data-nr]');if(nr){nearby(+nr.dataset.nr,true);return}
  if(e.target.closest('[data-rmore]')&&MORE){const a=MORE.shown;MORE.shown=Math.min(MORE.all.length,a+30);RES=MORE.all.slice(0,MORE.shown);const st=start();$('#runlist').insertAdjacentHTML('beforeend',MORE.all.slice(a,MORE.shown).map((r,i)=>cardHTML(r,a+i,st)).join(''));const m=e.target.closest('[data-rmore]');if(MORE.shown>=MORE.all.length)m.remove();else m.textContent='Zobrazit další ('+(MORE.all.length-MORE.shown)+')';drawMap(false);return}
  if(e.target.closest('[data-nmore]')&&NEAR){const a=NEAR.shown;NEAR.shown=Math.min(NEAR.all.length,a+30);RES=NEAR.all.slice(0,NEAR.shown);$('#nearlist').insertAdjacentHTML('beforeend',NEAR.all.slice(a,NEAR.shown).map((r,i)=>cardHTML(r,a+i,NEAR.st)).join(''));const m=e.target.closest('[data-nmore]');if(NEAR.shown>=NEAR.all.length)m.remove();else m.textContent='Zobrazit další ('+(NEAR.all.length-NEAR.shown)+')';drawMap(false);return}
@@ -690,18 +750,52 @@ drawFrom();pill();
 let DEFER=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;$('#inst').hidden=false});
 $('#inst').onclick=async()=>{if(!DEFER)return;DEFER.prompt();await DEFER.userChoice;DEFER=null;$('#inst').hidden=true};
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}})}
-// průvodce při prvním spuštění
-const INTRO=[['Vítejte v Kam dnes','Appka vám poradí, kam vyrazit s dětmi na výlet. Vše běží v telefonu, i bez signálu, a vaše údaje nikam neodcházejí.'],
- ['1. Řekněte nám o rodině','V Nastavení vyplňte věk dětí, domov (nejlépe „Nastavit podle polohy“), co vás baví a co nutně potřebujete, třeba WC nebo přebalovák.'],
- ['2. Zadejte, kam se vám chce','Na hlavní stránce zvolte den, kolik máte času a jak pojedete. Appka seřadí všechny vhodné tipy od nejlepšího a ukáže je na mapě.'],
- ['3. Appka se učí s vámi','Po výletu klepněte „Byli jsme tu“ a dejte hvězdičky. Co vás nebaví, skryjte přes „Nezajímá nás“. Čím víc výletů zapíšete, tím lepší tipy a vyšší úroveň.'],
- ['4. Mějte ji po ruce','V prohlížeči zvolte „Přidat na plochu“ a appka se otevře jako běžná aplikace, i offline.']];
+// dotazník pro testery: odpovědi zůstávají v telefonu, dokud je uživatel sám nepošle
+{const DQ=S.dq||(S.dq={});const f=$('#dotf');
+ f.querySelectorAll('[data-q]').forEach(el=>{const q=el.dataset.q,multi=el.hasAttribute('data-multi'),o={};el.dataset.opts.split('|').forEach(v=>o[v]=v);
+  chips(el,o,()=>DQ[q]||(multi?[]:''),k=>{if(multi){const L=DQ[q]||(DQ[q]=[]);L.includes(k)?L.splice(L.indexOf(k),1):L.push(k)}else DQ[q]=DQ[q]===k?'':k;save()},multi)});
+ $('#dq_txt').value=DQ.txt||'';$('#dq_txt').oninput=e=>{DQ.txt=e.target.value;save()};
+ const text=()=>{const L=[['Jak často',DQ.cast],['Výlet díky appce',DQ.vylet],['První tipy',DQ.tipy],['Líbilo se',(DQ.fce||[]).join(', ')],['Zbytečné/matoucí',(DQ.zbytecne||[]).join(', ')],['Chybělo/vadilo',(DQ.txt||'').trim()],['Zaplatil/a bych',DQ.cena]].filter(([,v])=>v);
+  if($("#dq_stat").checked){L.push(['Souhrn',`${S.hist.length} zapsaných výletů, úroveň ${curLvl()}, ${S.profile.kids.length?'s dětmi':'bez dětí'}`])}
+  return 'Kam dnes – dotazník\n'+L.map(([k,v])=>k+': '+v).join('\n')};
+ $('#dq_send').onclick=()=>{const t=text();$('#dq_out').textContent=t;$('#dq_out').hidden=false;$('#dq_acts').hidden=false;$('#dq_share').hidden=!navigator.share;$('#dq_out').scrollIntoView({block:'nearest'})};
+ $('#dq_copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());$('#dq_copy').textContent='Zkopírováno ✓'}catch(e){$('#dq_copy').textContent='Označte text a zkopírujte ručně'}};
+ $('#dq_share').onclick=()=>{navigator.share&&navigator.share({title:'Kam dnes – dotazník',text:text()}).catch(()=>{})}}
+// úvodní nastavení na 30 vteřin: děti, domov, 3 zájmy; zbytek se appka naučí z výletů
+const AGEB={0:'do 2 let',3:'3–5 let',6:'6–9 let',10:'10–14 let',15:'15+'};
+const PICKS=['hrady','zamky','rozhledny','zoo','hriste','vodopady','jeskyne','science','koupaliste','pohadky','farmy','naucne','skaly','muzea','sladke','dinoparky','pivovary','zeleznice'];
 function intro(i){let m=document.getElementById('intro');if(!m){m=document.createElement('div');m.id='intro';m.className='modal';document.body.appendChild(m)}
- const [h,t]=INTRO[i];m.innerHTML=`<div class="mbox"><div class="dots2">${INTRO.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><h2>${h}</h2><p>${t}</p><div class="row2">${i<INTRO.length-1?`<button type="button" class="small" data-iskip>Přeskočit</button><button type="button" class="go" data-inext>Další</button>`:`<button type="button" class="small" data-iskip>Hotovo</button><button type="button" class="go" data-iprof>Nastavit profil</button>`}</div></div>`;
- m.hidden=false;m.onclick=e=>{if(e.target.closest('[data-inext]'))intro(i+1);else if(e.target.closest('[data-iskip]')){m.hidden=true;S.intro=1;save()}else if(e.target.closest('[data-iprof]')){m.hidden=true;S.intro=1;save();show('nast','rodina');history.replaceState(null,'','#profil')}}}
+ const pr=S.profile,N=4,adult=S.ask.who==='adults';
+ const ages=new Set(pr.kids.map(k=>{const a=+k.a;return a<3?0:a<6?3:a<10?6:a<15?10:15}));
+ const ints=adult?pr.intsA:pr.ints;
+ const steps=[
+  ['Kdo s vámi jezdí?','Podle věku dětí hlídáme náročnost a délku chůze. Jména a přesný věk můžete doplnit později.',
+   `<div class="chips" style="justify-content:center">${Object.entries(AGEB).map(([k,v])=>`<button type="button" data-age="${k}" aria-pressed="${!adult&&ages.has(+k)}">${v}</button>`).join('')}</div><div class="chips" style="justify-content:center;margin-top:10px"><button type="button" data-solo aria-pressed="${adult}">Jezdíme bez dětí</button></div>`],
+  ['Odkud vyrážíte?','Čas cesty počítáme od domova. Poloha zůstává jen v tomto telefonu.',
+   `<button type="button" class="go" data-igps style="width:100%">📍 Podle mé polohy</button><p class="sub" style="text-align:center;margin:10px 0 6px">nebo vyberte nejbližší místo</p><select id="iaddr" style="width:100%">${Object.keys(ADDR).map(a=>`<option${!pr.ll&&pr.addr===a?' selected':''}>${esc(a)}</option>`).join('')}</select><p class="sub" id="igpsv" style="text-align:center;font-size:13px">${pr.ll?'Domov nastaven podle polohy.':''}</p>`],
+  ['Co vás baví?','Vyberte aspoň tři věci. Další zájmy se appka naučí z vašich výletů a hodnocení.',
+   `<div class="chips" style="justify-content:center">${PICKS.filter(k=>k in SUB).map(k=>`<button type="button" data-int="${k}" aria-pressed="${ints.includes(k)}">${esc(SUB[k])}</button>`).join('')}</div><p class="sub" id="icnt" style="text-align:center;font-size:13px"></p>`],
+  ['Hotovo, můžete vyrazit','Po výletu klepněte „Byli jsme tu“ a dejte hvězdičky, tipy se tím zpřesní. Podrobnosti jako WC, kočárek nebo rozpočet najdete v Nastavení. Tip: v prohlížeči zvolte „Přidat na plochu“ a appka pojede i offline.','']];
+ const [h,t,body]=steps[i];
+ m.innerHTML=`<div class="mbox"><div class="dots2">${steps.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><h2>${h}</h2><p>${t}</p>${body}<div class="row2" style="margin-top:16px">${i<N-1?`<button type="button" class="small" data-iskip>${i?'Zpět':'Přeskočit'}</button><button type="button" class="go" data-inext>Další</button>`:`<button type="button" class="small" data-iback>Zpět</button><button type="button" class="go" data-idone>Najít výlet</button>`}</div></div>`;
+ const cnt=()=>{const c=m.querySelector('#icnt');if(c){const n=(S.ask.who==='adults'?pr.intsA:pr.ints).filter(k=>PICKS.includes(k)).length;c.textContent=n<3?`Vybráno ${n} z aspoň 3`:`Vybráno ${n}`}};cnt();
+ const sel=m.querySelector('#iaddr');if(sel)sel.onchange=()=>{pr.addr=sel.value;pr.ll=null;save();m.querySelector('#igpsv').textContent='';typeof homeNote==='function'&&homeNote()};
+ m.hidden=false;
+ const end=()=>{m.hidden=true;S.intro=1;if(!pr.ints.length)pr.ints=[...DEF.profile.ints];save();renderKids();typeof drawInts==='function'&&drawInts();typeof paceUI==='function'&&paceUI();$('#addr').value=pr.ll?'':pr.addr;homeNote()};
+ m.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.age!=null){const a=+b.dataset.age,on=b.getAttribute('aria-pressed')==='true';S.ask.who='kids';m.querySelector('[data-solo]').setAttribute('aria-pressed','false');
+   if(on){pr.kids=pr.kids.filter(k=>{const x=+k.a;return (x<3?0:x<6?3:x<10?6:x<15?10:15)!==a})}else pr.kids.push({n:'',a:{0:1,3:4,6:7,10:12,15:16}[a]});
+   b.setAttribute('aria-pressed',String(!on));save();return}
+  if(b.dataset.solo!=null){const on=b.getAttribute('aria-pressed')!=='true';S.ask.who=on?'adults':'kids';b.setAttribute('aria-pressed',String(on));if(on)m.querySelectorAll('[data-age]').forEach(x=>x.setAttribute('aria-pressed','false'));save();return}
+  if(b.dataset.int){const k=b.dataset.int,L=S.ask.who==='adults'?pr.intsA:pr.ints,on=L.includes(k);if(on)L.splice(L.indexOf(k),1);else L.push(k);b.setAttribute('aria-pressed',String(!on));save();cnt();return}
+  if(b.dataset.igps!=null){const v=m.querySelector('#igpsv');v.textContent='Zjišťuji polohu…';try{const g=await getGPS();pr.ll=[g[0],g[1]];save();v.textContent='Domov nastaven podle polohy.'}catch(err){v.textContent=err.message}return}
+  if(b.dataset.inext!=null)return intro(i+1);
+  if(b.dataset.iback!=null||(b.dataset.iskip!=null&&i>0))return intro(i-1);
+  if(b.dataset.iskip!=null){end();return}
+  if(b.dataset.idone!=null){end();show('dnes');history.replaceState(null,'','#');$('#ask')?.requestSubmit?.()}}}
 $('#introagain').onclick=()=>intro(0);
-if(!S.intro){if(S.hist.length||S.profile.kids.length){S.intro=1;save()}else setTimeout(()=>intro(0),400)}
-const go=()=>{const h=location.hash.slice(1);show(['profil','hist','sbirka','data','nast'].includes(h)?h:'dnes')};
+if(!S.intro){if(S.hist.length||S.profile.kids.length){S.intro=1;save()}else{S.profile.ints=[];setTimeout(()=>intro(0),400)}}
+const go=()=>{const [h,g]=location.hash.slice(1).split('/');if(h==='nast'&&g&&document.getElementById('g-'+g)){history.replaceState(null,'','#nast');show('nast');openGrp(g);return}show(['profil','hist','sbirka','data','nast'].includes(h)?h:'dnes')};
 mapUI();
 window.addEventListener('hashchange',go);go();
 }

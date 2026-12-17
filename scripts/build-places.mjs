@@ -334,7 +334,17 @@ function slim(o) {
 }
 const unslim = f => { const out = []; for (let i = 0; i < f.length; i += 4) out.push([f[i], f[i + 1], f[i + 2], f[i + 3]]); return out; };
 
+// shrnutí pro stránku běhu v GitHub Actions (česky, bez čtení logu)
+function summary(lines) {
+  console.log(lines.join('\n'));
+  if (process.env.GITHUB_STEP_SUMMARY) try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n'); } catch (e) { }
+}
 async function main() {
+  // automatický běh je 1., 8. a 15. den v měsíci: když už data tento měsíc vyšla, další pokusy nic nedělají
+  if (process.env.GITHUB_EVENT_NAME === 'schedule') {
+    try { const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/places.json'), 'utf8')).meta?.generated || '';
+      if (g.slice(0, 7) === new Date().toISOString().slice(0, 7)) { summary([`### Data jsou aktuální`, `Místa už tento měsíc stažena (${g}), nic nedělám.`]); return; } } catch (e) { }
+  }
   const curated = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/curated.json'), 'utf8'));
   // 1) hranice okresů (jeden dotaz), kraj podle tabulky OKRESY
   // hranice se skoro nemění: po úspěšném stažení je uložíme (zjednodušené) a při výpadku serverů použijeme uložené
@@ -454,9 +464,15 @@ async function main() {
   places.forEach(p => p.t.forEach(k => counts[k] = (counts[k] || 0) + 1));
   const nOkresy = new Set(places.map(p => p.okres)).size;
   const out = { meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, v: 2, source: '© přispěvatelé OpenStreetMap (ODbL), Wikidata, turisticke-znamky.cz a ručně vybraná místa' }, places: places.map(compact) };
+  // pojistka: když nová data vyjdou výrazně menší než minulá, něco se pokazilo a necháme minulá
+  const prevN = prev.length;
+  if (!MOCK && prevN && places.length < prevN * 0.85) {
+    summary([`### ⚠️ Data neuložena`, `Nově jen ${places.length} míst, minule ${prevN}. Necháváme minulá data, další pokus proběhne automaticky za týden.`]);
+    process.exitCode = 1; return;
+  }
   fs.writeFileSync(path.join(ROOT, 'data/places.json'), JSON.stringify(out));
   if (!MOCK || process.env.PVC_WRITE) fs.writeFileSync(PVF, JSON.stringify({ v: 1, pv: PVC }));
-  console.log('Hotovo:', places.length, 'míst');
+  summary([`### ✅ Hotovo: ${places.length} míst`, `Minule ${prevN || '?'} · za ${Math.round((Date.now() - T0) / MIN)} min` + (empty ? ` · ${empty} dotazů nevyšlo, chybějící druhy doplněny z minulých dat` : '')]);
 }
 function stampTags(n) {
   const x = n.toLowerCase();
@@ -654,18 +670,21 @@ function rate(p) {
   p.q = (p.img ? 1 : 0) + (pv >= 100 || (p.wiki && !PV_OK) ? 1 : 0) + (p.d || p.web || p.oh ? 1 : 0);
 }
 // méně kvalitní přírodní místa (bezejmenné rybníčky, drobné rezervace, kopečky) vypustíme
+// jen obecný název („Rybník“, „Vyhlídka“, „Dětské hřiště“) bez Wikipedie či známky: není to tip na výlet
+const GENERIC = /^(velký |malý |horní |dolní |nový |starý )?(rybník|rybníček|nádrž|tůň|vyhlídka|rozhledna|lom|pramen|studánka|studna|lípa|dub|buk|strom|kaple|kaplička|kříž|pomník|socha|boží muka|hřiště|dětské hřiště|park|lesopark|koupaliště|cukrárna|restaurace|hospoda|pivnice|kavárna|vinárna|zmrzlina|potok)( \d+| [ivx]+)?$/i;
 const NATURE = new Set(['voda', 'lesy', 'vrcholy', 'skaly']);
 function qualityFilter(places) {
   places.forEach(rate);
   if (!PV_OK && !MOCK) { console.warn('Bez návštěvnosti Wikipedie, filtr kvality přeskočen'); return places; }
   const MIN = { voda: 0.8, lesy: 1.5, vrcholy: Infinity, skaly: 0.6 };
   const out = places.filter(p => {
+    if (!p.zn && !p.wiki && GENERIC.test(String(p.n).trim())) return false;
     if (p.t.every(k => k === 'pamatniky')) return !!(p.zn || p.wiki || (p.sl || 0) >= 8 || (p.pv || 0) >= 300);
     if (!p.t.every(k => NATURE.has(k)) || p.zn) return true;
     if (p.img || (p.pv || 0) >= 40 || (p.sl || 0) >= 3) return true;
     return p.t.some(k => (p.size || 0) >= MIN[k]);
   });
-  console.log(`Filtr kvality: vypuštěno ${places.length - out.length} málo zajímavých přírodních míst`);
+  console.log(`Filtr kvality: vypuštěno ${places.length - out.length} málo zajímavých míst`);
   return out;
 }
 // menší soubor: vynechá hodnoty, které appka doplní sama
