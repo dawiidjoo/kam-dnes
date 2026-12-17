@@ -206,3 +206,5 @@ details.note.status p{margin:8px 0 0}
 
 .go2{width:100%;margin-top:10px;font:800 16px Nunito,sans-serif;background:transparent;color:var(--pine,#2f5d50);border:2px solid currentColor;border-radius:14px;padding:10px;min-height:48px;cursor:pointer}
 .nearr{margin:8px 0 4px}.nearmore{display:block;width:100%;margin:12px 0}
+
+.item h3 .nm{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:underline dotted 1.5px;text-underline-offset:3px;text-decoration-color:var(--mut)}.item h3 .nm:hover,.item h3 .nm:focus-visible{color:var(--pine);text-decoration-color:currentColor}.item h3 .nm:focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:4px}
