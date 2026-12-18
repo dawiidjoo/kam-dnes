@@ -333,3 +333,22 @@ body.v2[data-view=dnes] .hero{padding-bottom:0}
 .hcard{display:flex;flex-direction:column;justify-content:flex-start;text-align:start}
 .hcard .hpic{flex:none;width:100%}
 .hhero{align-items:flex-start}
+/* přepínač Tipy / Mapa a mapa přes celou obrazovku */
+.hbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 2px 12px}
+.hbar .hsum{margin:0}
+.hseg{flex:none}.hseg button{min-height:34px;padding:5px 14px;font-size:14px}
+body.v2map #home .hhero,body.v2map #home .hdots,body.v2map #home .hrow,body.v2map #home .hall,body.v2map #home .empty{display:none}
+body.v2map:not(.v2all) #v-dnes .grid{display:block}
+body.v2map #v-dnes #ask,body.v2map #v-dnes #res,body.v2map #v-dnes #qres{display:none}
+body.v2map #map{height:calc(100vh - 230px);min-height:360px}
+/* drobné animace */
+@keyframes hin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#home .hcard{animation:hin .35s ease-out both}
+#home .hscroll .hcard:nth-child(2){animation-delay:.05s}#home .hscroll .hcard:nth-child(3){animation-delay:.1s}#home .hscroll .hcard:nth-child(4){animation-delay:.15s}
+#home .hcard:active{transform:scale(.98);transition:transform .1s}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+.pop{animation:pop .35s ease-out}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-14deg);opacity:0}60%{transform:scale(.92) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
+.stampok{display:inline-block;font:900 14px Nunito,sans-serif;color:var(--neg);border:2.5px solid currentColor;border-radius:8px;padding:2px 9px;margin-right:6px;transform:rotate(-8deg);animation:stamp .45s cubic-bezier(.2,.8,.3,1.2) both;text-transform:uppercase;letter-spacing:.5px}
+@media (prefers-reduced-motion:reduce){#home .hcard,.pop,.stampok{animation:none}}
+.stars button.small{font:700 14px "Nunito Sans",sans-serif;color:var(--pine);border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;min-height:38px;min-width:0}

@@ -206,8 +206,8 @@ const applyTheme=()=>{const u=S.ui||{};document.documentElement.dataset.theme=u.
 const drawThemes=()=>{const cur=(S.ui&&S.ui.theme)||'les';$('#themes').innerHTML=Object.entries(THEMES).map(([k,[n,d,a,b,c]])=>`<button type="button" class="thm" data-th="${k}" aria-pressed="${k===cur}"><span class="tsw" style="background:linear-gradient(135deg,${c} 0 40%,${a} 40% 75%,${b} 75%)"></span><b>${n}</b><span>${d}</span></button>`).join('')};
 // nová hlavní obrazovka: výsledek hned, velké fotky, řádky kolekcí; formulář pod „Upravit“
 const V2=()=>!(S.ui&&S.ui.home==='old');
-let HOMEALL=false;
-const homeMode=()=>{const on=V2();document.body.classList.toggle('v2',on);document.body.classList.toggle('v2all',on&&HOMEALL);$('#home').hidden=!on};
+let HOMEALL=false,HOMEMAP=false;
+const homeMode=()=>{const on=V2();document.body.classList.toggle('v2',on);document.body.classList.toggle('v2all',on&&HOMEALL);document.body.classList.toggle('v2map',on&&HOMEMAP);$('#home').hidden=!on};
 chips($('#hmode'),{new:'Nová',old:'Původní'},()=>V2()?'new':'old',k=>{S.ui=S.ui||{};S.ui.home=k;save();homeMode();homeRender()});
 const SI=(d,z=15)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const SIC={car:'<path d="M3 15.5v-3.5l2.6-5h8.6l4.3 5H21v3.5"/><path d="M5 15.5h-2M9 15.5h6M21 15.5h-2"/><path d="M4.5 12h15.5M11 7v5"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>',
@@ -227,19 +227,24 @@ const hcard=(r,big)=>`<button type="button" class="hcard${big?' big':''}" data-h
 function homeRender(){homeMode();if(!V2())return;const all=(MORE&&MORE.all)||[],ok=all.filter(r=>!r.warn),h=new Date().getHours();
  const hi=h<5?'Dobrou noc':h<10?'Dobré ráno':h<12?'Dobrý den':h<18?'Dobré odpoledne':'Dobrý večer';
  const wx=WXT&&!/není k dispozici/.test(WXT)?WXT.replace(/^Předpověď na [^:]+: /,'').replace(/\.$/,''):'';
+ const W=WXE||S.ask.wx,tm=WXTM,mo=day().getMonth()+1;
+ const tip=W==='rain'?'dnes spíš něco pod střechou':tm!=null&&tm>=27?'horko, hodí se voda nebo chladná jeskyně':W==='sun'&&tm!=null&&tm<=5?'mrazivé slunce, ideální na výhledy':W==='sun'?'ideální den na rozhlednu':tm!=null&&tm<=3?'zima, vezměte čepice a pak něco teplého':'pohodový den na procházku';
  const sum=[ADULT()?'bez dětí':'s dětmi',TR[S.ask.tr].toLowerCase(),S.ask.maxt!=null?'cesta do '+fmt(S.ask.maxt):S.ask.hrs+' h času',dayTxt()].join(' · ');
  const used=new Set(ok.slice(0,3).map(r=>r.p.id));
  const row=(t,f,n=10)=>{const L=ok.filter(f).filter(r=>!used.has(r.p.id)).slice(0,n);if(L.length<3)return '';L.slice(0,4).forEach(r=>used.add(r.p.id));return `<section class="hrow"><h3>${t}</h3><div class="hscroll">${L.map(r=>hcard(r)).join('')}</div></section>`};
  const young=Math.min(99,...S.profile.kids.map(k=>+k.a).filter(x=>!isNaN(x)));
- const rows=[row('Kousek od domova',r=>r.t<=25),S.wish.length?row('Chceme někdy',r=>S.wish.includes(r.p.id)):'',row('Pod střechou',r=>r.p.in),row('Skryté klenoty, spíš klid',r=>r.p.fame===0&&(r.p.q||0)>=2),!ADULT()&&young<6?row('Pro nejmenší',r=>!r.p.age&&r.p.t.some(k=>KIDONLY.has(k)||['zoo','farmy'].includes(k))):'',row('Zdarma',r=>r.p.price===0),row('Na celý den',r=>r.p.stay>=180),row('Něco jiného než obvykle',r=>!IK().some(k=>r.p.t.includes(k)))].join('');
- $('#home').innerHTML=`<div class="hhead"><div><h2>${hi}</h2><p>${esc(wx?wx[0].toUpperCase()+wx.slice(1):'Tipy na výlet')}</p></div><button type="button" class="hedit" data-hedit>Upravit</button></div>
- <p class="hsum">${esc(sum)}</p>
+ const been=new Set(S.hist.map(h=>h.p)),has=(r,ks)=>r.p.t.some(k=>ks.includes(k));
+ const SEAS=mo===12?['Letos v adventu',r=>has(r,['zamky','hrady','mesta','skanzeny','sladke'])]:mo<=2?['Zimní radovánky',r=>has(r,['lyze','bobovky','herny','akvaria','science'])]:mo<=5?['Jaro: čas mláďat',r=>has(r,['farmy','mazlicci','obory','zoo'])]:mo<=8?['Léto u vody',r=>has(r,['koupaliste','voda','plavby'])]:['Podzim v barvách',r=>has(r,['lesy','vyhlidky','rozhledny','obory'])];
+ const rows=[W==='rain'?row('Na deštivý den',r=>r.p.in):'',row(...SEAS),row('Kousek od domova',r=>r.t<=25),S.hist.length>=3?row('Kde jste ještě nebyli',r=>!been.has(r.p.id)&&(r.p.fame||0)>=1):'',S.wish.length?row('Chceme někdy',r=>S.wish.includes(r.p.id)):'',W==='rain'?'':row('Pod střechou',r=>r.p.in),row('Skryté klenoty, spíš klid',r=>r.p.fame===0&&(r.p.q||0)>=2),!ADULT()&&young<6?row('Pro nejmenší',r=>!r.p.age&&r.p.t.some(k=>KIDONLY.has(k)||['zoo','farmy'].includes(k))):'',row('Zdarma',r=>r.p.price===0),row('Na celý den',r=>r.p.stay>=180),row('Něco jiného než obvykle',r=>!IK().some(k=>r.p.t.includes(k)))].join('');
+ $('#home').innerHTML=`<div class="hhead"><div><h2>${hi}</h2><p>${esc((wx?wx[0].toUpperCase()+wx.slice(1)+' · ':'')+tip)}</p></div><button type="button" class="hedit" data-hedit>Upravit</button></div>
+ <div class="hbar"><p class="hsum">${esc(sum)}</p><div class="chips seg hseg"><button type="button" data-hv="tips" aria-pressed="${!HOMEMAP}">Tipy</button><button type="button" data-hv="map" aria-pressed="${HOMEMAP}">Mapa</button></div></div>
  ${ok.length?`<div class="hhero">${ok.slice(0,3).map(r=>hcard(r,true)).join('')}</div><div class="hdots">${ok.slice(0,3).map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:`<div class="card empty">Pro zadaný čas a den nic nevychází. <button type="button" class="linkb" data-hedit>Upravit hledání</button></div>`}
  ${rows}
  <button type="button" class="hall" data-hall>${HOMEALL?'Skrýt seznam a mapu':`Všechny tipy (${all.length}) a mapa`}</button>`;
  const hero=$('#home .hhero');if(hero)hero.onscroll=()=>{const i=Math.round(hero.scrollLeft/(hero.firstElementChild.offsetWidth+12));$('#home .hdots').querySelectorAll('i').forEach((d,j)=>d.classList.toggle('on',i===j))}}
 $('#home').addEventListener('click',e=>{
  if(e.target.closest('[data-hedit]')){const f=$('#ask'),par=f.parentNode,nx=f.nextSibling;SHN={el:f,home:par,cb:()=>par.insertBefore(f,nx)};sheet('Upravit hledání',f);return}
+ const hv=e.target.closest('[data-hv]');if(hv){HOMEMAP=hv.dataset.hv==='map';HOMEALL=false;homeRender();setTimeout(()=>{try{MAP.invalidateSize();drawMap(true)}catch(x){}},60);return}
  if(e.target.closest('[data-hall]')){HOMEALL=!HOMEALL;homeRender();if(HOMEALL){setTimeout(()=>{try{MAP.invalidateSize()}catch(x){}},50);$('.mapbox').scrollIntoView({behavior:'smooth'})}return}
  const c=e.target.closest('[data-hopen]');if(c){const r=((MORE&&MORE.all)||[]).find(x=>x.p.id===c.dataset.hopen);if(!r)return;const d=document.createElement('div');d.innerHTML=cardHTML(r,0,start());const it=d.querySelector('.item');if(!it)return;it.classList.add('shitem');const dt=it.querySelector('details');if(dt)dt.open=true;sheet(r.p.n,it)}});
 homeMode();
@@ -615,10 +620,10 @@ const resClick=e=>{
  const z2=e.target.closest('[data-snz]');if(z2){e.stopPropagation();const id=z2.dataset.snz;S.snooze[id]=iso(day());save();RES=RES.filter(x=>x.p.id!==id);if(SEL===id)SEL=null;drawMap(false);z2.closest('.item').outerHTML=`<div class="card empty ignd">${esc(byId[id].n)} ${esc(dayTxt())} vynechám, příště ho zase nabídnu. <button type="button" class="small" data-unsnz="${id}">Vrátit</button></div>`;return}
  const us=e.target.closest('[data-unsnz]');if(us){e.stopPropagation();delete S.snooze[us.dataset.unsnz];save();run();return}
  const u=e.target.closest('[data-unign]');if(u){e.stopPropagation();S.ign=S.ign.filter(x=>x!==u.dataset.unign);save();run();return}
- const w=e.target.closest('[data-wish]');if(w){e.stopPropagation();tog(S.wish,w.dataset.wish);w.textContent=S.wish.includes(w.dataset.wish)?'Na seznamu ✓':'Chceme někdy';return}
+ const w=e.target.closest('[data-wish]');if(w){e.stopPropagation();tog(S.wish,w.dataset.wish);w.textContent=S.wish.includes(w.dataset.wish)?'Na seznamu ✓':'Chceme někdy';if(S.wish.includes(w.dataset.wish)){w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop');toast('<b>Uloženo do Chceme někdy.</b> Až bude vhodný den, připomeneme vám ho mezi tipy.')}return}
  const b=e.target.closest('[data-been]');if(b){e.stopPropagation();const st=(b.closest('.item')||document).querySelector('.stars[data-for="'+b.dataset.been+'"]');st.hidden=!st.hidden;return}
  const r=e.target.closest('[data-r]');if(r){e.stopPropagation();const box=r.parentElement,id=box.dataset.for,te=+box.dataset.t||0;{const h={p:id,d:iso(new Date()),r:+r.dataset.r,again:+r.dataset.r>=4,te,tr:S.ask.tr};S.hist.push(h);verify(h)}S.wish=S.wish.filter(x=>x!==id);save();
-  box.innerHTML='Zapsáno do historie ('+r.dataset.r+' z 5).'+(te&&S.ask.tr!=='walk'?` Jak dlouho vám trvala cesta tam? <input type="number" min="1" max="600" class="ttin" style="width:80px;display:inline-block" placeholder="${te}"> min <button type="button" class="small" data-tt="${S.hist.length-1}">Uložit</button> <span class="sub" style="font-size:13px">Appka se podle toho naučí odhadovat čas cesty.</span>`:'');return}
+  box.innerHTML=`<span class="stampok">✓ Byli jsme tu</span> ${['','Škoda, příště líp.','Nic moc, příště líp.','Zapsáno.','Super výlet!','Skvělý výlet, to se povedlo!'][+r.dataset.r]} `+(te&&S.ask.tr!=='walk'?` Jak dlouho vám trvala cesta tam? <input type="number" min="1" max="600" class="ttin" style="width:80px;display:inline-block" placeholder="${te}"> min <button type="button" class="small" data-tt="${S.hist.length-1}">Uložit</button> <span class="sub" style="font-size:13px">Appka se podle toho naučí odhadovat čas cesty.</span>`:'');return}
  const tt=e.target.closest('[data-tt]');if(tt){e.stopPropagation();const v=+tt.parentElement.querySelector('.ttin').value,h=S.hist[+tt.dataset.tt];if(!(v>0)||!h){alert('Zadejte počet minut.');return}h.tt=v;save();tfCalc();tt.parentElement.textContent='Díky, čas cesty ('+v+' min) je uložený.';return}
  if(e.target.closest('a'))return;
  const sh=e.target.closest('[data-show]');if(sh){e.stopPropagation();showOne(sh.dataset.show);return}
