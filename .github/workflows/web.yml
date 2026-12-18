@@ -39,7 +39,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/places.json data/wiki-cache.json data/okresy.json
           git diff --cached --quiet || git commit -m "Data: místa z OpenStreetMap $(date +%Y-%m-%d)"
-          git push
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 10; done; exit 1
 
   deploy:
     needs: data
