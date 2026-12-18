@@ -374,3 +374,7 @@ body.v2map #map{height:calc(100vh - 230px);min-height:360px}
 .opick button:last-child{border-bottom:0}.opick button:hover{background:var(--soft)}
 .opick button span{color:var(--mut);font-weight:500;font-size:13px;white-space:nowrap}
 .opick .sub{margin:0;padding:10px 12px;font-size:13px}
+.lic{display:inline-block;vertical-align:-3px;flex:none}
+.si{color:var(--pine)}.si .lic{vertical-align:0}
+.welcome li b{color:var(--pine)}.welcome li b .lic{vertical-align:-2px}
+.kwin{color:var(--pine);line-height:1}
