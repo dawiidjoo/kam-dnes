@@ -348,12 +348,13 @@ body.v2map #map{height:calc(100vh - 230px);min-height:360px}
 #home .hcard:active{transform:scale(.98);transition:transform .1s}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
 .pop{animation:pop .35s ease-out}
-@keyframes stamp{0%{transform:scale(2.2) rotate(-14deg);opacity:0}60%{transform:scale(.92) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
-.stampok{display:inline-block;font:900 14px Nunito,sans-serif;color:var(--neg);border:2.5px solid currentColor;border-radius:8px;padding:2px 9px;margin-right:6px;transform:rotate(-8deg);animation:stamp .45s cubic-bezier(.2,.8,.3,1.2) both;text-transform:uppercase;letter-spacing:.5px}
-@media (prefers-reduced-motion:reduce){#home .hcard,.pop,.stampok{animation:none}}
+@media (prefers-reduced-motion:reduce){#home .hcard,.pop,.beenok.fresh{animation:none}}
 .stars button.small{font:700 14px "Nunito Sans",sans-serif;color:var(--pine);border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;min-height:38px;min-width:0}
 .ttq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mut)}
 .ttq .ttb{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
 .stars .ttq .ttb button{font:700 14px "Nunito Sans",sans-serif;color:var(--pine);background:var(--card);border:0;border-left:1.5px solid var(--line);padding:6px 14px;min-height:36px;min-width:0;cursor:pointer}
 .stars .ttq .ttb button:first-child{border-left:0}
 .stars .ttq .ttb button:hover{background:var(--soft)}
+.beenok{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;font-weight:700;font-size:13.5px;color:var(--pine);background:color-mix(in srgb,var(--pine) 12%,transparent);white-space:nowrap}
+.beenok.fresh{animation:beenin .35s ease-out both}
+@keyframes beenin{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
