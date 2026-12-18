@@ -34,6 +34,7 @@
 <main class="wrap">
 <section id="v-dnes">
 <div class="note onb" id="onbhint" hidden><span>Řekněte nám, kolik je dětem a co vás baví, a tipy budou sedět líp. Zabere to půl minuty.</span><span class="row2"><button type="button" class="small" id="onbno">Teď ne</button><button type="button" class="go" id="onbgo">Nastavit</button></span></div>
+<div id="home" hidden></div>
 <div class="grid">
 <form class="card" id="ask">
 <div class="h2row"><h2>Kam vyrazíme?</h2><div class="chips seg" id="who" role="group" aria-label="Kdo jede"></div></div>
@@ -90,7 +91,7 @@
 <div class="head2"><h2>Nastavení</h2><span class="sub">Vše se ukládá jen v tomto zařízení</span></div>
 <div id="slist" class="slist"></div>
 <div class="sgrps">
-<div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div></div></div>
+<div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div><label class="f">Hlavní obrazovka</label><div class="chips" id="hmode"></div><p class="sub" style="font-size:13px">Nová: velké fotky a řádky tipů, formulář pod „Upravit“. Původní: formulář a seznam.</p></div></div>
 <div class="spage" id="g-rodina" data-t="Rodina a potřeby" data-s="děti, tempo chůze, WC, kočárek, rozpočet" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Rodina a potřeby</h2></div><div class="sbody"><h3 style="margin-top:0">Děti</h3><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button>
 <label class="f" for="walk">Nejvíc pěšky celkem (docházka tam a zpět i okruh)</label><div class="val" id="walkv"></div>
 <input type="range" id="walk" min="1" max="15" step="1">
