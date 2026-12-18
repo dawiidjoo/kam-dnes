@@ -325,3 +325,11 @@ body.v2[data-view=dnes] .hero{padding-bottom:0}
 .hch svg{flex:none;opacity:.85}
 .znb{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
 .zbadge{flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+/* fotky na výšku (rozhledny, věže, vodopády): celé, s rozmazaným pozadím z téže fotky */
+.hpic img.bg{display:none}
+.hpic.tall img.bg{display:block;filter:blur(18px) saturate(1.1);transform:scale(1.15);opacity:.9}
+.hpic.tall img.fg{object-fit:contain}
+.hpic.noimg img{display:none}
+.hcard{display:flex;flex-direction:column;justify-content:flex-start;text-align:start}
+.hcard .hpic{flex:none;width:100%}
+.hhero{align-items:flex-start}
