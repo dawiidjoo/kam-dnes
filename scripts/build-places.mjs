@@ -373,6 +373,15 @@ async function main() {
   if (!MOCK && okresy.length < 60) throw new Error('Nepodařilo se načíst hranice okresů.');
   const where = (lat, lon) => okresy.find(o => lat >= o.bb[0] && lat <= o.bb[2] && lon >= o.bb[1] && lon <= o.bb[3] && inside(lat, lon, o.edges));
 
+  // 1b) obce a čtvrti velkých měst pro výběr domova (název, poloha, okres); při výpadku zůstanou minulé
+  let obce = null;
+  if (!MOCK) try {
+    const els = await overpass(`[out:json][timeout:300];${CZ}node["place"~"^(city|town|village|suburb|quarter)$"]["name"](area.cz);out qt;`, 0, 4);
+    obce = buildObce(els, where, okresy.map(o => o.name));
+    console.log('Obcí a čtvrtí:', obce.n.length);
+    if (obce.n.length < 3000) obce = null;
+  } catch (e) { console.warn('Obce nestaženy:', e.message); }
+  if (!obce) try { obce = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/places.json'), 'utf8')).obce || null; } catch (e) { }
   try { STAMPS = await loadStamps(); console.log('Známek ve feedu:', STAMPS.length); } catch (e) { console.warn('Feed známek nedostupný:', e.message); }
   // 2) místa: dotazy spojené do skupin (méně dotazů), dvě skupiny souběžně na různých serverech
   const byKey = new Map();
@@ -463,7 +472,7 @@ async function main() {
   const counts = {};
   places.forEach(p => p.t.forEach(k => counts[k] = (counts[k] || 0) + 1));
   const nOkresy = new Set(places.map(p => p.okres)).size;
-  const out = { meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, v: 2, source: '© přispěvatelé OpenStreetMap (ODbL), Wikidata, turisticke-znamky.cz a ručně vybraná místa' }, places: places.map(compact) };
+  const out = { ...(obce ? { obce } : {}), meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, v: 2, source: '© přispěvatelé OpenStreetMap (ODbL), Wikidata, turisticke-znamky.cz a ručně vybraná místa' }, places: places.map(compact) };
   // pojistka: když nová data vyjdou výrazně menší než minulá, něco se pokazilo a necháme minulá
   const prevN = prev.length;
   if (!MOCK && prevN && places.length < prevN * 0.85) {
@@ -473,6 +482,22 @@ async function main() {
   fs.writeFileSync(path.join(ROOT, 'data/places.json'), JSON.stringify(out));
   if (!MOCK || process.env.PVC_WRITE) fs.writeFileSync(PVF, JSON.stringify({ v: 1, pv: PVC }));
   summary([`### ✅ Hotovo: ${places.length} míst`, `Minule ${prevN || '?'} · za ${Math.round((Date.now() - T0) / MIN)} min` + (empty ? ` · ${empty} dotazů nevyšlo, chybějící druhy doplněny z minulých dat` : '')]);
+}
+// obce: [název, šířka, délka, index okresu]; čtvrti jen ve velkých městech jako „Praha – Chodov“
+function buildObce(els, where, names) {
+  const CITY = { 'Praha': 'Praha', 'Brno-město': 'Brno', 'Ostrava-město': 'Ostrava', 'Plzeň-město': 'Plzeň' };
+  const ix = new Map(names.map((n, i) => [n, i])), rows = [], seen = new Map();
+  for (const e of els) {
+    if (e.type !== 'node' || !e.tags || !e.tags.name) continue;
+    const o = where(e.lat, e.lon); if (!o) continue;
+    let n = String(e.tags.name).trim(); const pl = e.tags.place;
+    if (pl === 'suburb' || pl === 'quarter') { const c = CITY[o.name]; if (!c) continue; if (!n.startsWith(c)) n = c + ' – ' + n; }
+    const key = n + '|' + o.name, lat = +e.lat.toFixed(4), lon = +e.lon.toFixed(4);
+    const was = seen.get(key); if (was && dist(was[1], was[2], lat, lon) < 3) continue;
+    const r = [n, lat, lon, ix.get(o.name)]; seen.set(key, r); rows.push(r);
+  }
+  rows.sort((a, b) => a[0].localeCompare(b[0], 'cs'));
+  return { ok: names, n: rows };
 }
 function stampTags(n) {
   const x = n.toLowerCase();

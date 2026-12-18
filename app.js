@@ -28,6 +28,18 @@ const ADDR={'Praha 4 – Chodov':[50.031,14.491],'Praha 6 – Dejvice':[50.100,1
 let DATA;
 try{DATA=await (await fetch('data/places.json')).json()}catch(e){throw new Error('data')}
 const META=DATA.meta||{};
+// obce pro výběr domova: z dat (všechny obce a čtvrti velkých měst), jinak krátký vestavěný seznam
+const OBCE=(()=>{const o=DATA.obce,cnt={},L=[];if(o&&o.n&&o.n.length){o.n.forEach(r=>cnt[r[0]]=(cnt[r[0]]||0)+1);o.n.forEach(r=>{const ok=o.ok[r[3]]||'';L.push({l:cnt[r[0]]>1&&ok&&ok!=='Praha'?r[0]+' (okres '+ok+')':r[0],ll:[r[1],r[2]],ok})})}
+ Object.entries(ADDR).forEach(([k,v])=>{if(!L.some(x=>x.l===k))L.push({l:k,ll:v,ok:''})});L.forEach(x=>x.k=' '+String(x.l).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' '));return L})();
+// našeptávač obce: pod pole vypíše až 8 shod, výběr zavolá onPick({l,ll})
+function obecPick(inp,onPick){const box=document.createElement('div');box.className='opick';box.hidden=true;inp.after(box);inp.setAttribute('autocomplete','off');
+ const draw=()=>{const q=' '+String(inp.value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();if(q.length<3){box.hidden=true;return}
+  const A=[],B=[];for(const x of OBCE){const i=x.k.indexOf(q);if(i===0)A.push(x);else if(i>0)B.push(x);if(A.length>=8)break}const R=[...A.sort((a,b)=>a.l.length-b.l.length),...B].slice(0,8);
+  box.innerHTML=R.length?R.map((x,i)=>`<button type="button" data-oi="${OBCE.indexOf(x)}">${esc(x.l)}${x.ok&&!x.l.includes('okres')&&x.ok!=='Praha'?`<span>okres ${esc(x.ok)}</span>`:''}</button>`).join(''):'<p class="sub">Nic takového neznám. Zkuste jiný tvar názvu, nebo nastavte polohu přes GPS či mapu.</p>';box.hidden=false};
+ inp.addEventListener('input',draw);inp.addEventListener('focus',()=>{if(inp.value.length>2)draw()});
+ box.addEventListener('mousedown',e=>e.preventDefault());
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-oi]');if(!b)return;e.stopPropagation();const x=OBCE[+b.dataset.oi];inp.value=x.l;box.hidden=true;onPick(x)});
+ inp.addEventListener('blur',()=>setTimeout(()=>box.hidden=true,150))}
 const GENERIC=/^(velký |malý |horní |dolní |nový |starý )?(rybník|rybníček|nádrž|tůň|vyhlídka|rozhledna|lom|pramen|studánka|studna|lípa|dub|buk|strom|kaple|kaplička|kříž|pomník|socha|boží muka|hřiště|dětské hřiště|park|lesopark|koupaliště|cukrárna|restaurace|hospoda|pivnice|kavárna|vinárna|zmrzlina|potok)( \d+| [ivx]+)?$/i;
 const DFLT={pt:true,d:'',sez:null,dp:.3,ds:1,price:null,fac:'',climb:0,mon:false,zn:false,web:'',wiki:'',src:'osm'};
 DATA.places.forEach(p=>{for(const k in DFLT)if(!(k in p))p[k]=DFLT[k]});
@@ -80,17 +92,30 @@ const fmt=m=>{m=Math.round(m/5)*5;return m<60?m+' min':Math.floor(m/60)+' h'+(m%
 const km1=x=>String(Math.round(x*10)/10).replace('.',',');
 
 // odkud
-const llOf=o=>o&&(o.ll||ADDR[o.a])||ADDR['Praha 1 – Staré Město'];
+const llOf=o=>o&&(o.ll||ADDR[o.a]||(OBCE.find(x=>x.l===o.a)||{}).ll)||ADDR['Praha 1 – Staré Město'];
 const fromOpts=()=>{const o={home:'Domov',gps:'Kde jsem teď'};S.profile.saved.forEach((s,i)=>{if(s.n)o['s'+i]=s.n});return o};
 const start=()=>{const f=S.ask.from;if(f==='gps'&&S.gps)return{n:'Vaše poloha',ll:S.gps.ll,key:'gps'};
  if(f[0]==='s'){const s=S.profile.saved[+f.slice(1)];if(s)return{n:s.n,ll:llOf(s),key:s.n}}
  return{n:'Domov',ll:llOf({a:S.profile.addr,ll:S.profile.ll}),key:'home'}};
 const exact=()=>false;
 const getGPS=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('Zařízení neumí zjistit polohu.'));navigator.geolocation.getCurrentPosition(p=>ok([+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4),Math.round(p.coords.accuracy)]),e=>no(new Error(e.code===1?'Přístup k poloze je zakázaný. Povolte ho v nastavení prohlížeče.':'Polohu se nepodařilo zjistit.')),{enableHighAccuracy:true,timeout:15000,maximumAge:300000})});
+// karta polohy: kde to je (okres, poblíž), souřadnice, přesnost, malá mapa s posuvným špendlíkem; nic se neodesílá
+function whereTxt(ll){let b=null,bd=1e9;for(const q of P){const d=(q.lat-ll[0])**2+((q.lon-ll[1])*.64)**2;if(d<bd){bd=d;b=q}}let a=null,ad=3;for(const x of OBCE){const d=dist(ll[0],ll[1],x.ll[0],x.ll[1]);if(d<ad){ad=d;a=x.l.replace(/ \(okres .*\)$/,'')}}
+ const ok=b?(b.okres==='Praha'?'Praha':'okres '+b.okres+(b.kraj?', '+b.kraj+' kraj':'')):'';return a&&ok&&!ok.startsWith('Praha')?'poblíž '+a+' · '+ok:a?'poblíž '+a:ok}
+function locBox(el,ll,o){o=o||{};if(el._m){el._m.remove();el._m=null}if(!ll){el.innerHTML=o.empty||'';return}
+ const c=ll[0].toFixed(5)+', '+ll[1].toFixed(5),acc=o.acc;
+ el.innerHTML=`<div class="locc"><div class="locm"></div><div class="loct"><b>${esc(o.title||'Poloha')}</b><span>${esc(whereTxt(ll))}</span><span class="locg">${c}${acc?' · přesnost ±'+acc+' m':''}</span>${acc>150?'<span class="locw">GPS je teď nepřesná. Posuňte špendlík na mapě na správné místo.</span>':''}${o.note?`<span class="sub">${o.note}</span>`:''}<span class="loca"><a href="https://mapy.com/fnc/v1/showmap?mapset=outdoor&center=${ll[1]},${ll[0]}&zoom=16&marker=true" target="_blank" rel="noopener">Ukázat v Mapy.com</a><button type="button" class="linkb" data-cpll="${c}">Kopírovat souřadnice</button></span></div></div>`;
+ el.querySelector('[data-cpll]').onclick=e=>{const t=e.target;(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>{t.textContent='Zkopírováno ✓'},()=>{t.textContent=c})};
+ if(typeof L==='undefined')return;const md=el.querySelector('.locm');try{const CF=window.KAMDNES_CONFIG||{};const m=L.map(md,{zoomControl:false,attributionControl:false,dragging:true,scrollWheelZoom:false,doubleClickZoom:true}).setView(ll,o.z||(acc&&acc>300?14:15));
+ (CF.mapyKey?L.tileLayer(`https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=${CF.mapyKey}`,{maxZoom:18,crossOrigin:true}):L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,crossOrigin:true})).addTo(m);
+ if(acc)L.circle(ll,{radius:acc,color:'#2f5d50',weight:1,fillOpacity:.08,interactive:false}).addTo(m);
+ const mk=L.marker(ll,{draggable:!!o.onMove,icon:L.divIcon({className:'',html:'<div class="lpin"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(m);
+ if(o.onMove)mk.on('dragend',()=>{const q=mk.getLatLng();o.onMove([+q.lat.toFixed(5),+q.lng.toFixed(5)])});
+ el._m=m;if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(md.clientWidth){m.invalidateSize();m.setView(mk.getLatLng(),m.getZoom())}});ro.observe(md)}}catch(e){md.remove()}}
 let drawFrom=()=>{};
 {const el=$('#from');drawFrom=()=>{if(!fromOpts()[S.ask.from])S.ask.from='home';chips(el,fromOpts(),()=>S.ask.from,k=>{S.ask.from=k;save();if(k==='gps')locate();else fromNote()});fromNote()}}
 const locate=async()=>{$('#fromv').textContent='Zjišťuji polohu…';try{const g=await getGPS();S.gps={ll:[g[0],g[1]],acc:g[2],t:Date.now()};save();fromNote()}catch(e){$('#fromv').textContent=e.message}};
-const fromNote=()=>{const s=start();$('#fromv').textContent=S.ask.from==='gps'?(S.gps?'Poloha z GPS (přesnost asi '+S.gps.acc+' m). Časy cesty jsou odhad ze vzdálenosti.':'Poloha zatím není zjištěná.'):S.ask.from==='home'?'Domov: '+(S.profile.ll?'vlastní poloha':S.profile.addr)+' · časy cesty odhadem':s.n+': '+((S.profile.saved[+S.ask.from.slice(1)]||{}).ll?'vlastní poloha':(S.profile.saved[+S.ask.from.slice(1)]||{}).a)+' · časy odhadem'};
+const fromNote=()=>{const s=start(),fv=$('#fromv');if(S.ask.from==='gps'&&S.gps){locBox(fv,S.gps.ll,{title:'Vyrážíme odsud',acc:S.gps.acc,note:'Špendlík můžete posunout. Časy cesty jsou odhad ze vzdálenosti.',onMove:ll=>{S.gps.ll=ll;S.gps.acc=0;save();fromNote()}});return}if(fv._m){fv._m.remove();fv._m=null}fv.textContent=S.ask.from==='gps'?(S.gps?'Poloha z GPS (přesnost asi '+S.gps.acc+' m). Časy cesty jsou odhad ze vzdálenosti.':'Poloha zatím není zjištěná.'):S.ask.from==='home'?'Domov: '+(S.profile.ll&&S.profile.lls!=='obec'?'uložená poloha, '+whereTxt(S.profile.ll):S.profile.addr)+' · časy cesty odhadem':s.n+': '+((S.profile.saved[+S.ask.from.slice(1)]||{}).ll?'vlastní poloha':(S.profile.saved[+S.ask.from.slice(1)]||{}).a)+' · časy odhadem'};
 
 // kdy
 const MON=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
@@ -666,16 +691,15 @@ $('#qlist').addEventListener('click',e=>{const b=e.target.closest('[data-show]')
 $('#ask').addEventListener('submit',async e=>{e.preventDefault();const v2=V2();if(v2)shclose();await run();if(v2)scrollTo({top:0,behavior:'smooth'});else $('#map').scrollIntoView({block:'start',behavior:'smooth'})});
 
 // profil
-$('#addrs').innerHTML=Object.keys(ADDR).map(a=>`<option value="${a}">`).join('');
-const homeNote=()=>{$('#addrv').textContent=S.profile.ll?'Nastaveno podle polohy telefonu ('+S.profile.ll.join(', ')+').':'Orientačně: '+S.profile.addr+'. Přesnější je „Nastavit podle polohy“, až budete doma.'};
-$('#addr').value=S.profile.ll?'':S.profile.addr;homeNote();
-$('#addr').onchange=e=>{if(ADDR[e.target.value]){S.profile.addr=e.target.value;S.profile.ll=null;save();homeNote()}else e.target.value=S.profile.ll?'':S.profile.addr};
-$('#homegps').onclick=async()=>{$('#addrv').textContent='Zjišťuji polohu…';try{const g=await getGPS();S.profile.ll=[g[0],g[1]];save();$('#addr').value='';homeNote()}catch(e){$('#addrv').textContent=e.message}};
-const addrSel=(v,ll)=>(ll?'<option selected value="">Vlastní poloha</option>':'')+Object.keys(ADDR).map(a=>`<option${!ll&&a===v?' selected':''}>${a}</option>`).join('');
-function renderSaved(){$('#saved').innerHTML=S.profile.saved.map((s,i)=>`<div class="kid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto 46px"><input type="text" aria-label="Název" data-s="${i}" value="${esc(s.n)}" placeholder="Název"><select aria-label="Kde" data-sa="${i}">${addrSel(s.a,s.ll)}</select><button class="x" type="button" data-sgps="${i}" style="font-size:13px;padding:0 10px">Tady jsem</button><button class="x" type="button" data-sdel="${i}" aria-label="Odebrat">×</button></div>`).join('')}
-$('#saved').addEventListener('change',e=>{const t=e.target;if(t.dataset.s!=null){S.profile.saved[t.dataset.s].n=t.value.trim()}if(t.dataset.sa!=null&&t.value){const o=S.profile.saved[t.dataset.sa];o.a=t.value;o.ll=null}save()});
+
+const homeNote=()=>{const pr=S.profile,ob=pr.lls==='obec',ll=pr.ll||ADDR[pr.addr];locBox($('#addrv'),ll,{title:ob||!pr.ll?'Domov: '+pr.addr:'Domov je uložený tady',acc:pr.ll&&!ob?pr.acc:0,z:pr.ll&&!ob?16:14,note:ob||!pr.ll?'Zatím střed obce. Pro přesné časy cesty posuňte špendlík na svůj dům, nebo klepněte na „Nastavit podle polohy“, až budete doma.':'Uloženo jen v tomto telefonu. Špendlík můžete posunout přesně na dům.',onMove:q=>{pr.ll=q;pr.acc=0;pr.lls='pin';save();$('#addr').value='';homeNote();fromNote()}})};
+$('#addr').value=S.profile.ll&&S.profile.lls!=='obec'?'':S.profile.addr;$('#addr').placeholder='Začněte psát obec nebo čtvrť…';homeNote();
+obecPick($('#addr'),x=>{const pr=S.profile;pr.addr=x.l;pr.ll=x.ll;pr.acc=0;pr.lls='obec';save();homeNote();fromNote()});
+$('#homegps').onclick=async()=>{const hv=$('#addrv');if(hv._m){hv._m.remove();hv._m=null}hv.textContent='Zjišťuji polohu…';try{const g=await getGPS();S.profile.ll=[g[0],g[1]];S.profile.acc=g[2];S.profile.lls='gps';save();$('#addr').value='';homeNote()}catch(e){$('#addrv').textContent=e.message}};
+function renderSaved(){const SV=$('#saved');SV.innerHTML=S.profile.saved.map((s,i)=>`<div class="kid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto 46px"><input type="text" aria-label="Název" data-s="${i}" value="${esc(s.n)}" placeholder="Název"><input type="text" aria-label="Kde" data-sa="${i}" value="${esc(s.ll&&!s.ob?'Vlastní poloha':s.a||'')}" placeholder="Obec"><button class="x" type="button" data-sgps="${i}" style="font-size:13px;padding:0 10px">Tady jsem</button><button class="x" type="button" data-sdel="${i}" aria-label="Odebrat">×</button></div>`).join('');SV.querySelectorAll('[data-sa]').forEach(inp=>{const sp=document.createElement('span');sp.className='opw';inp.replaceWith(sp);sp.append(inp);obecPick(inp,x=>{const o=S.profile.saved[+inp.dataset.sa];o.a=x.l;o.ll=x.ll;o.ob=1;save();fromNote()})})}
+$('#saved').addEventListener('change',e=>{const t=e.target;if(t.dataset.s!=null){S.profile.saved[t.dataset.s].n=t.value.trim()}save()});
 $('#saved').addEventListener('click',async e=>{const b=e.target.closest('[data-sdel]');if(b){S.profile.saved.splice(+b.dataset.sdel,1);S.ask.from='home';save();renderSaved();return}
- const g=e.target.closest('[data-sgps]');if(g){g.textContent='…';try{const p=await getGPS();S.profile.saved[+g.dataset.sgps].ll=[p[0],p[1]];save();renderSaved()}catch(err){g.textContent='Chyba';alert(err.message)}}});
+ const g=e.target.closest('[data-sgps]');if(g){g.textContent='…';try{const p=await getGPS();const o=S.profile.saved[+g.dataset.sgps];o.ll=[p[0],p[1]];o.ob=0;save();renderSaved()}catch(err){g.textContent='Chyba';alert(err.message)}}});
 $('#addsaved').onclick=()=>{S.profile.saved.push({n:'',a:'Praha 1 – Staré Město',ll:null});save();renderSaved()};
 renderSaved();
 function renderKids(){$('#kids').innerHTML=S.profile.kids.map((k,i)=>`<div class="kid"><input type="text" aria-label="Jméno" data-i="${i}" data-f="n" value="${esc(k.n)}" placeholder="Jméno"><input type="number" aria-label="Věk" min="0" max="18" data-i="${i}" data-f="a" value="${esc(k.a)}"><button class="x" type="button" data-del="${i}" aria-label="Odebrat">×</button></div>`).join('')||'<p class="sub">Zatím bez dětí, doporučení pak nehlídá věk.</p>'}
@@ -835,7 +859,7 @@ function intro(i){let m=document.getElementById('intro');if(!m){m=document.creat
   ['Kdo s vámi jezdí?','Podle věku dětí hlídáme náročnost a délku chůze. Jména a přesný věk můžete doplnit později.',
    `<div class="chips" style="justify-content:center">${Object.entries(AGEB).map(([k,v])=>`<button type="button" data-age="${k}" aria-pressed="${!adult&&ages.has(+k)}">${v}</button>`).join('')}</div><div class="chips" style="justify-content:center;margin-top:10px"><button type="button" data-solo aria-pressed="${adult}">Jezdíme bez dětí</button></div>`],
   ['Odkud vyrážíte?','Čas cesty počítáme od domova. Poloha zůstává jen v tomto telefonu.',
-   `<button type="button" class="go" data-igps style="width:100%">📍 Podle mé polohy</button><p class="sub" style="text-align:center;margin:10px 0 6px">nebo vyberte nejbližší místo</p><select id="iaddr" style="width:100%">${Object.keys(ADDR).map(a=>`<option${!pr.ll&&pr.addr===a?' selected':''}>${esc(a)}</option>`).join('')}</select><p class="sub" id="igpsv" style="text-align:center;font-size:13px">${pr.ll?'Domov nastaven podle polohy.':''}</p>`],
+   `<button type="button" class="go" data-igps style="width:100%">📍 Podle mé polohy</button><p class="sub" style="text-align:center;margin:10px 0 6px">nebo napište obec či čtvrť</p><input type="text" id="iaddr" style="width:100%" placeholder="Třeba Beroun nebo Praha – Chodov" value="${esc(pr.lls==='obec'||!pr.ll?pr.addr:'')}"><p class="sub" id="igpsv" style="text-align:center;font-size:13px">${pr.ll?'Domov nastaven podle polohy.':''}</p>`],
   ['Co vás baví?','Vyberte aspoň tři věci. Další zájmy se appka naučí z vašich výletů a hodnocení.',
    `<div class="chips" style="justify-content:center">${PICKS.filter(k=>k in SUB).map(k=>`<button type="button" data-int="${k}" aria-pressed="${ints.includes(k)}">${esc(SUB[k])}</button>`).join('')}</div><p class="sub" id="icnt" style="text-align:center;font-size:13px"></p>`],
   ['Hotovo, můžete vyrazit','Po výletu klepněte „Byli jsme tu“ a dejte hvězdičky, tipy se tím zpřesní. Podrobnosti jako WC, kočárek nebo rozpočet najdete v Nastavení. Tip: v prohlížeči zvolte „Přidat na plochu“ a appka pojede i offline.','']];
@@ -844,16 +868,16 @@ function intro(i){let m=document.getElementById('intro');if(!m){m=document.creat
  const [h,t,body]=steps[i];
  m.innerHTML=`<div class="mbox"><div class="dots2">${steps.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><h2>${h}</h2><p>${t}</p>${body}<div class="row2" style="margin-top:16px">${i<N-1?`<button type="button" class="small" data-iskip>${i?'Zpět':'Přeskočit'}</button><button type="button" class="go" data-inext>Další</button>`:`<button type="button" class="small" data-iback>Zpět</button><button type="button" class="go" data-idone>Najít výlet</button>`}</div></div>`;
  const cnt=()=>{const c=m.querySelector('#icnt');if(c){const n=(S.ask.who==='adults'?pr.intsA:pr.ints).filter(k=>PICKS.includes(k)).length;c.textContent=n<3?`Vybráno ${n} z aspoň 3`:`Vybráno ${n}`}};cnt();
- const sel=m.querySelector('#iaddr');if(sel)sel.onchange=()=>{pr.addr=sel.value;pr.ll=null;save();m.querySelector('#igpsv').textContent='';typeof homeNote==='function'&&homeNote()};
+ const sel=m.querySelector('#iaddr');if(sel)obecPick(sel,x=>{pr.addr=x.l;pr.ll=x.ll;pr.acc=0;pr.lls='obec';save();const v=m.querySelector('#igpsv');locBox(v,pr.ll,{title:'Domov: '+x.l,z:14,note:'Střed obce. Špendlík můžete posunout na svůj dům.',onMove:q=>{pr.ll=q;pr.lls='pin';save()}});typeof homeNote==='function'&&homeNote()});
  m.hidden=false;
- const end=()=>{m.hidden=true;S.intro=1;onbHint();if(!pr.ints.length)pr.ints=[...DEF.profile.ints];save();renderKids();typeof drawInts==='function'&&drawInts();typeof paceUI==='function'&&paceUI();$('#addr').value=pr.ll?'':pr.addr;homeNote()};
+ const end=()=>{m.hidden=true;S.intro=1;onbHint();if(!pr.ints.length)pr.ints=[...DEF.profile.ints];save();renderKids();typeof drawInts==='function'&&drawInts();typeof paceUI==='function'&&paceUI();$('#addr').value=pr.ll&&pr.lls!=='obec'?'':pr.addr;homeNote()};
  m.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.age!=null){const a=+b.dataset.age,on=b.getAttribute('aria-pressed')==='true';S.ask.who='kids';m.querySelector('[data-solo]').setAttribute('aria-pressed','false');
    if(on){pr.kids=pr.kids.filter(k=>{const x=+k.a;return (x<3?0:x<6?3:x<10?6:x<15?10:15)!==a})}else pr.kids.push({n:'',a:{0:1,3:4,6:7,10:12,15:16}[a]});
    b.setAttribute('aria-pressed',String(!on));save();return}
   if(b.dataset.solo!=null){const on=b.getAttribute('aria-pressed')!=='true';S.ask.who=on?'adults':'kids';b.setAttribute('aria-pressed',String(on));if(on)m.querySelectorAll('[data-age]').forEach(x=>x.setAttribute('aria-pressed','false'));save();return}
   if(b.dataset.int){const k=b.dataset.int,L=S.ask.who==='adults'?pr.intsA:pr.ints,on=L.includes(k);if(on)L.splice(L.indexOf(k),1);else L.push(k);b.setAttribute('aria-pressed',String(!on));save();cnt();return}
-  if(b.dataset.igps!=null){const v=m.querySelector('#igpsv');v.textContent='Zjišťuji polohu…';try{const g=await getGPS();pr.ll=[g[0],g[1]];save();v.textContent='Domov nastaven podle polohy.'}catch(err){v.textContent=err.message}return}
+  if(b.dataset.igps!=null){const v=m.querySelector('#igpsv');if(v._m){v._m.remove();v._m=null}v.textContent='Zjišťuji polohu…';try{const g=await getGPS();pr.ll=[g[0],g[1]];pr.acc=g[2];pr.lls='gps';save();locBox(v,pr.ll,{title:'Domov nastaven sem',acc:g[2],z:16,note:'Kdyby špendlík neseděl, posuňte ho. Uloženo jen v tomto telefonu.',onMove:q=>{pr.ll=q;pr.acc=0;save()}})}catch(err){v.textContent=err.message}return}
   if(b.dataset.inext!=null)return intro(i+1);
   if(b.dataset.iback!=null||(b.dataset.iskip!=null&&i>0))return intro(i-1);
   if(b.dataset.iskip!=null){end();return}
