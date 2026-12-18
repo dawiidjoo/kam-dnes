@@ -381,6 +381,18 @@ async function main() {
     console.log('Obcí a čtvrtí:', obce.n.length);
     if (obce.n.length < 3000) obce = null;
   } catch (e) { console.warn('Obce nestaženy:', e.message); }
+  // 1c) přístřešky pro případ deště (bez zastávek MHD a přístřešků pro zvířata); ploché pole celých čísel šířka·1e4, délka·1e4
+  let pristresky = null;
+  if (!MOCK) try {
+    const els = await overpass(`[out:json][timeout:300];${CZ}nwr["amenity"="shelter"](area.cz);out tags center qt;`, 0, 4);
+    const BAD = /^(public_transport|field_shelter|changing_rooms|smoking_shelter|bicycle_parking|sun_shelter)$/;
+    const seen = new Set(), flat = [];
+    for (const e of els) { const la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon; if (la == null || BAD.test(e.tags?.shelter_type || '')) continue;
+      const a = Math.round(la * 1e4), b = Math.round(lo * 1e4), k = Math.round(a / 5) + ',' + Math.round(b / 5); if (seen.has(k)) continue; seen.add(k); flat.push(a, b); }
+    console.log('Přístřešků:', flat.length / 2);
+    if (flat.length / 2 >= 2000) pristresky = flat;
+  } catch (e) { console.warn('Přístřešky nestaženy:', e.message); }
+  if (!pristresky) try { pristresky = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/places.json'), 'utf8')).pristresky || null; } catch (e) { }
   if (!obce) try { obce = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/places.json'), 'utf8')).obce || null; } catch (e) { }
   try { STAMPS = await loadStamps(); console.log('Známek ve feedu:', STAMPS.length); } catch (e) { console.warn('Feed známek nedostupný:', e.message); }
   // 2) místa: dotazy spojené do skupin (méně dotazů), dvě skupiny souběžně na různých serverech
@@ -472,7 +484,7 @@ async function main() {
   const counts = {};
   places.forEach(p => p.t.forEach(k => counts[k] = (counts[k] || 0) + 1));
   const nOkresy = new Set(places.map(p => p.okres)).size;
-  const out = { ...(obce ? { obce } : {}), meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, v: 2, source: '© přispěvatelé OpenStreetMap (ODbL), Wikidata, turisticke-znamky.cz a ručně vybraná místa' }, places: places.map(compact) };
+  const out = { ...(obce ? { obce } : {}), ...(pristresky ? { pristresky } : {}), meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, v: 2, source: '© přispěvatelé OpenStreetMap (ODbL), Wikidata, turisticke-znamky.cz a ručně vybraná místa' }, places: places.map(compact) };
   // pojistka: když nová data vyjdou výrazně menší než minulá, něco se pokazilo a necháme minulá
   const prevN = prev.length;
   if (!MOCK && prevN && places.length < prevN * 0.85) {

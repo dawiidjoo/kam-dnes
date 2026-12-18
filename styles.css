@@ -378,3 +378,19 @@ body.v2map #map{height:calc(100vh - 230px);min-height:360px}
 .si{color:var(--pine)}.si .lic{vertical-align:0}
 .welcome li b{color:var(--pine)}.welcome li b .lic{vertical-align:-2px}
 .kwin{color:var(--pine);line-height:1}
+.hway{margin:18px 0 6px}.hway h3{margin:0 0 8px}
+.hwayb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hwayb button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:12px;cursor:pointer;box-shadow:var(--shadow)}
+.hwayb .lic{grid-row:span 2;color:var(--pine)}.hwayb b{font:800 15px Nunito,sans-serif}.hwayb span{font-size:12.5px;color:var(--mut)}
+.sos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 10px}
+.sosb{font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+.sosb:first-child{grid-column:1/-1;background:var(--neg);border-color:var(--neg);color:#fff}
+.sosb b{font:900 20px Nunito,sans-serif;min-width:44px}.sosb span{display:flex;flex-direction:column;font-weight:700;font-size:14px;line-height:1.2}.sosb small{font-weight:500;font-size:12px;opacity:.8}
+.sosloc{margin:6px 0 12px}
+.sosd{border-top:1px solid var(--line);padding:4px 0}.sosd summary{cursor:pointer;font:700 15px Nunito,sans-serif;min-height:44px;display:flex;align-items:center;color:var(--ink)}.sosd p{margin:0 0 10px;font-size:14px;line-height:1.5}
+.rh{display:flex;align-items:center;gap:8px;margin:14px 0 8px}.rh .lic{color:var(--pine)}
+.rl{display:flex;flex-direction:column;gap:8px}
+.ri{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer;font:inherit}
+.ri b{font:800 15px Nunito,sans-serif}.ri span{font-size:13px;color:var(--mut)}
+.sosc{border:2px solid var(--neg);border-radius:14px;padding:10px 12px;margin:0 0 12px;background:var(--card)}.sosc p{margin:0 0 8px;font-size:15px}
+.sosca{display:flex;gap:10px;align-items:center}.sosgo{display:inline-flex;align-items:center;gap:8px;background:var(--neg);color:#fff;border-radius:12px;padding:10px 16px;font:800 16px Nunito,sans-serif;text-decoration:none}
