@@ -356,6 +356,9 @@ function score(p,ll,closedOut){
  const avail=a.hrs*60;
  const xw=walkTot(p)*(PACE()-15);
  if(2*t+p.stay*0.7+xw>avail)return null;
+ // bez zvolené kategorie platí zájmy z nastavení: druhy míst, které nebaví, se nenabízí (kromě seznamu Chceme někdy);
+ // restaurace jako vedlejší druh nestačí (pivovar s restaurací je pořád pivovar)
+ if(!a.cats.length&&IK().length>=3&&!p.t.some((k,i)=>(i===0||k!=='restaurace')&&IK().includes(k))&&!S.wish.includes(p.id))return null;
  if(a.cats.length&&!a.cats.some(c=>{const sel=a.subs.filter(k=>SUBCAT[k]===c);return sel.length?p.t.some(k=>sel.includes(k)):p.t.some(k=>SUBCAT[k]===c)}))return null;
  if(a.subs.length&&p.t.some(k=>a.subs.includes(k)))why0='to, co hledáte: '+p.t.filter(k=>a.subs.includes(k)).map(k=>SUB[k].toLowerCase()).join(', ');
  const wt=walkTot(p),WALK=ADULT()?Math.max(pr.walk,15):pr.walk;if(wt>WALK*1.3)return null;
