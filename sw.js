@@ -1,7 +1,7 @@
 // Kam dnes – service worker: appka i data běží offline.
 const V = 'kamdnes-v1';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'stack.js', 'config.js', 'manifest.webmanifest',
-  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'icons/icon-192.png', 'icons/icon-512.png',
+  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo-den.svg',
   'vendor/fonts/nunito-latin-700-normal.woff2', 'vendor/fonts/nunito-latin-ext-700-normal.woff2',
   'vendor/fonts/nunito-latin-800-normal.woff2', 'vendor/fonts/nunito-latin-ext-800-normal.woff2',
   'vendor/fonts/nunito-latin-900-normal.woff2', 'vendor/fonts/nunito-latin-ext-900-normal.woff2',

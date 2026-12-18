@@ -60,7 +60,7 @@ const ADULT=()=>S.ask.who==='adults';
 const IK=()=>ADULT()?S.profile.intsA:S.profile.ints;
 const KIDONLY=new Set(['pohadky','pohstezky','mazlicci','herny','hriste','dinoparky']);
 let lvlCheck=null;
-const save=()=>{try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
+let VER=0;const save=()=>{VER++;try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
 
 // nastavení jako samostatné obrazovky: seznam → podstránka (zpět tlačítkem i systémovým zpět)
 const SGRP=[['Naše rodina',[['rodina','👨‍👩‍👧'],['domov','🏠'],['zajmy','❤️']]],['Aplikace',[['vzhled','🎨'],['data','🔄'],['napoveda','❓'],['dotaznik','📝']]],['Data a soukromí',[['import','📥'],['zaloha','💾'],['soukromi','🔒']]]];
@@ -68,7 +68,9 @@ const slist=()=>{$('#slist').innerHTML=SGRP.map(([t,rows])=>`<h3 class="slh">${t
 const sclose=()=>{document.querySelectorAll('.spage').forEach(x=>x.hidden=true);$('#slist').hidden=false;$('#v-nast .head2').hidden=false};
 const openGrp=(g,push=true)=>{const d=document.getElementById('g-'+g);if(!d)return;$('#slist').hidden=true;$('#v-nast .head2').hidden=true;document.querySelectorAll('.spage').forEach(x=>x.hidden=x!==d);d.classList.remove('enter');void d.offsetWidth;d.classList.add('enter');scrollTo({top:0});if(push)history.pushState({sg:g},'','#nast/'+g)};
 addEventListener('popstate',e=>{if(!$('#v-nast').hidden){if(e.state&&e.state.sg)openGrp(e.state.sg,false);else sclose()}});
-const show=(v,grp)=>{if(v==='profil'){v='nast';grp=grp||'rodina'}if(grp==='potreby')grp='rodina';if(v==='data'){v='nast';grp=grp||'data'}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','nast','hist','sbirka'].forEach(x=>{const el=$('#v-'+x),on=x===v;if(on&&el.hidden){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}el.hidden=!on});document.body.dataset.view=v;if(v==='nast'&&!grp)sclose();scrollTo({top:0});if(v==='hist')renderHist();if(v==='nast'){tfUI();renderData();if(grp)openGrp(grp)}if(v==='sbirka')renderSb();if(v==='dnes'){drawFrom();run()}};
+const show=(v,grp)=>{if(v==='profil'){v='nast';grp=grp||'rodina'}if(grp==='potreby')grp='rodina';if(v==='data'){v='nast';grp=grp||'data'}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','nast','hist','sbirka'].forEach(x=>{const el=$('#v-'+x),on=x===v;if(on&&el.hidden){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}el.hidden=!on});document.body.dataset.view=v;if(v==='nast'&&!grp)sclose();scrollTo({top:0});if(v==='hist')renderHist();if(v==='nast'){tfUI();renderData();if(grp)openGrp(grp)}if(v==='sbirka'&&SBV!==VER){renderSb();SBV=VER}if(v==='dnes'){drawFrom();const k=VER+'|'+iso(new Date());if(RUNV!==k){run();RUNV=VER+'|'+iso(new Date())}else setTimeout(()=>{try{MAP.invalidateSize()}catch(e){}},0)}};
+// při přepínání záložek nepřepočítáváme nic, co se od minula nezměnilo (na mobilu to sekalo)
+let SBV=-1,RUNV='';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
 
 const DRAWS=new Map();
@@ -474,7 +476,7 @@ function cardHTML(r,i,st){
   <div class="why">${[...pos,...neg].map(chip).join('')}</div>
   ${r.l?note(`<b>Pěší okruh asi ${km1(r.l.L)} km</b> (chůze ${fmt(r.l.tw)}): ${esc(p.n)} → ${r.l.ord.map(q=>esc(q.p.n)).join(' → ')} → zpět na start. Celý den i s cestou asi ${fmt(r.l.tot)}. <a href="https://mapy.com/fnc/v1/route?mapset=outdoor&start=${p.lon},${p.lat}&end=${p.lon},${p.lat}&waypoints=${r.l.ord.map(q=>q.p.lon+','+q.p.lat).join(';')}&routeType=foot_hiking" target="_blank" rel="noopener">Okruh v Mapy.com</a>`):''}
   ${S.ask.multi==='two'?(c?note(`<b>Kombinace:</b> potom ${esc(c.q.p.n)}${c.food?' (jídlo cestou)':''}, ${c.foot?'pěšky asi '+(c.wk<1?Math.round(c.wk*10)*100+' m':km1(c.wk)+' km')+' ('+fmt(c.tab)+'), bez přejíždění':'přejezd '+fmt(c.tab)}. Celý den i s cestou asi ${fmt(c.tot)}.`):note(`Do ${S.ask.hrs} h se k tomu druhé místo nevejde.`)):''}
-  <div class="acts"><a href="${route}" target="_blank" rel="noopener">Trasa v Mapy.com</a><button type="button" data-wish="${p.id}">${S.wish.includes(p.id)?'Na seznamu ✓':'Chceme někdy'}</button><button type="button" data-been="${p.id}">Byli jsme tu</button><span class="menu"><button type="button" class="dots3" data-menu aria-label="Další možnosti" aria-expanded="false">⋯</button><span class="mlist" hidden><button type="button" data-snz="${p.id}">Dnes ne</button><button type="button" class="ign" data-ign="${p.id}">Nezajímá nás</button></span></span></div>
+  <div class="acts"><a href="${route}" target="_blank" rel="noopener" data-rt="${p.id}">Trasa v Mapy.com</a><button type="button" data-wish="${p.id}">${S.wish.includes(p.id)?'Na seznamu ✓':'Chceme někdy'}</button><button type="button" data-been="${p.id}">Byli jsme tu</button><span class="menu"><button type="button" class="dots3" data-menu aria-label="Další možnosti" aria-expanded="false">⋯</button><span class="mlist" hidden><button type="button" data-snz="${p.id}">Dnes ne</button><button type="button" class="ign" data-ign="${p.id}">Nezajímá nás</button></span></span></div>
   <div class="stars" data-for="${p.id}" data-t="${Math.round(r.t||0)}" hidden>Jak se líbilo? ${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}" aria-label="${n} z 5">☆</button>`).join('')}</div>
   <details class="more2"><summary>Více</summary>
   ${p.d?`<p>${esc(p.d)}</p>`:'<p class="sub" style="font-size:14px">Z OpenStreetMap. Podrobnosti ověřte před cestou.</p>'}
@@ -570,7 +572,7 @@ const resClick=e=>{
  const u=e.target.closest('[data-unign]');if(u){e.stopPropagation();S.ign=S.ign.filter(x=>x!==u.dataset.unign);save();run();return}
  const w=e.target.closest('[data-wish]');if(w){e.stopPropagation();tog(S.wish,w.dataset.wish);w.textContent=S.wish.includes(w.dataset.wish)?'Na seznamu ✓':'Chceme někdy';return}
  const b=e.target.closest('[data-been]');if(b){e.stopPropagation();const st=(b.closest('.item')||document).querySelector('.stars[data-for="'+b.dataset.been+'"]');st.hidden=!st.hidden;return}
- const r=e.target.closest('[data-r]');if(r){e.stopPropagation();const box=r.parentElement,id=box.dataset.for,te=+box.dataset.t||0;S.hist.push({p:id,d:iso(new Date()),r:+r.dataset.r,again:+r.dataset.r>=4,te,tr:S.ask.tr});S.wish=S.wish.filter(x=>x!==id);save();
+ const r=e.target.closest('[data-r]');if(r){e.stopPropagation();const box=r.parentElement,id=box.dataset.for,te=+box.dataset.t||0;{const h={p:id,d:iso(new Date()),r:+r.dataset.r,again:+r.dataset.r>=4,te,tr:S.ask.tr};S.hist.push(h);verify(h)}S.wish=S.wish.filter(x=>x!==id);save();
   box.innerHTML='Zapsáno do historie ('+r.dataset.r+' z 5).'+(te&&S.ask.tr!=='walk'?` Jak dlouho vám trvala cesta tam? <input type="number" min="1" max="600" class="ttin" style="width:80px;display:inline-block" placeholder="${te}"> min <button type="button" class="small" data-tt="${S.hist.length-1}">Uložit</button> <span class="sub" style="font-size:13px">Appka se podle toho naučí odhadovat čas cesty.</span>`:'');return}
  const tt=e.target.closest('[data-tt]');if(tt){e.stopPropagation();const v=+tt.parentElement.querySelector('.ttin').value,h=S.hist[+tt.dataset.tt];if(!(v>0)||!h){alert('Zadejte počet minut.');return}h.tt=v;save();tfCalc();tt.parentElement.textContent='Díky, čas cesty ('+v+' min) je uložený.';return}
  if(e.target.closest('a'))return;
@@ -650,12 +652,17 @@ const thr=k=>BIG.has(k)?[5,25,100,250,500]:SMALL.has(k)?[2,5,10,15,20]:[3,10,25,
 const BNAME={hrady:'Hradní pán',pohadky:'Pohádkář',pohstezky:'Lovec skřítků',mazlicci:'Kamarád zvířátek',zamky:'Zámecký host',rozhledny:'Věžník',pivovary:'Sládek',jeskyne:'Jeskyňář',zoo:'Ošetřovatel',skaly:'Skalní lezec',sladke:'Mlsoun',vrcholy:'Horal',science:'Vědátor',hvezdarny:'Hvězdář',kone:'Jezdec',zeleznice:'Strojvůdce',hry:'Hráč',bobovky:'Bobista',syrarny:'Sýrař',zahrady:'Zahradník',prameny:'Strážce studánek',divadla:'Divadelník',samosber:'Sběrač',stromy:'Strážce stromů',lyze:'Lyžař',pamatniky:'Kronikář',hradiste:'Archeolog',herny:'Hravec'};
 const RANK=[[1,'Začátečník'],[10,'Výletník'],[20,'Průzkumník'],[30,'Objevitel'],[40,'Cestovatel'],[50,'Mistr výletů'],[60,'Legenda Česka']];
 // 60 úrovní: rychlý začátek, pak čím dál větší grind (úroveň 60 ≈ 8 000 bodů, zhruba 600 různých míst)
-const LV=Array.from({length:60},(_,i)=>{const n=i+1;return [i?Math.round(5.2*Math.pow(i,1.8)/5)*5:0,RANK.filter(r=>n>=r[0]).pop()[1]]});
+const LV=Array.from({length:60},(_,i)=>{const n=i+1;return [i?Math.round(25*Math.pow(i,1.5)/5)*5:0,RANK.filter(r=>n>=r[0]).pop()[1]]});
 const tierOf=(n,t)=>{let i=-1;t.forEach((x,j)=>{if(n>=x)i=j});return i};
 // oznámení nové úrovně cestovatele (porovná s naposledy viděnou úrovní)
 const curLvl=()=>LV.filter(l=>stats().pts>=l[0]).length;
+// výlet naplánovaný v appce (klepnutí na Trasu) se pak počítá jako skutečný
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-rt]');if(a){(S.routed||(S.routed={}))[a.dataset.rt]=iso(new Date());save()}},true);
+// ověřený výlet: naplánovaný v appce v posledních 3 dnech, nebo zapsaný přímo na místě (poloha do 3 km, jen když už je povolená)
+async function verify(h){const p=byId[h.p];if(!p)return;if(S.routed&&S.routed[h.p]>=ago(3)){h.ok=1;save();return}
+ try{const st=navigator.permissions&&await navigator.permissions.query({name:'geolocation'});if(!st||st.state!=='granted')return;const g=await getGPS();if(dist(g[0],g[1],p.lat,p.lon)<3){h.ok=1;save()}}catch(e){}}
 function toast(html){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t);t.onclick=()=>t.classList.remove('on')}
- t.innerHTML=html;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),7000)}
+ t.innerHTML=html+`<span class="tx" aria-hidden="true">×</span>`;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),6000)}
 lvlCheck=()=>{const n=curLvl(),o=S.lvl;S.lvl=n;if(o==null||n<=o)return;
  const tit=LV[n-1][1],newT=LV[o-1]&&LV[o-1][1]!==tit;
  toast(`<b>Nová úroveň ${n}!</b> ${n-o>1?'Poskočili jste o '+(n-o)+' úrovně. ':''}${newT?'Nový titul: <b>'+esc(tit)+'</b>.':'Jste '+esc(tit.toLowerCase())+'.'}<br><small>Podrobnosti ve Sbírce. Klepnutím zavřete.</small>`)};
@@ -663,12 +670,15 @@ if(S.lvl==null){S.lvl=curLvl();try{localStorage.setItem('kamdnes.app',JSON.strin
 function stats(){
  const vis=[...new Set(S.hist.map(h=>h.p))].filter(id=>byId[id]).map(id=>byId[id]);
  const kr=new Set(vis.map(p=>p.kraj)),ok=new Set(vis.map(p=>p.okres)),zn=znOwned()+(+S.zncount||0);
- const pts=vis.length*10+(S.hist.length-vis.length)*2+kr.size*25+ok.size*15+zn*5;
- return {vis,kr,ok,zn,pts}}
+ // úrovně jsou za skutečné výlety: plné body jen za ověřené (naplánované v appce nebo zapsané na místě), zpětné zápisy a importy jen symbolicky
+ const okv=[...new Set(S.hist.filter(h=>h.ok).map(h=>h.p))].filter(id=>byId[id]).map(id=>byId[id]),okn=S.hist.filter(h=>h.ok).length;
+ const kv=new Set(okv.map(p=>p.kraj)),ov=new Set(okv.map(p=>p.okres));
+ const pts=okv.length*20+(okn-okv.length)*5+(vis.length-okv.length)*4+Math.max(0,S.hist.length-okn-(vis.length-okv.length))*1+kv.size*30+ov.size*15+zn*2;
+ return {vis,kr,ok,zn,pts,okv}}
 function badge(name,n,t,sub,c){const i=tierOf(n,t),next=t[i+1];return `<div class="bd"><i class="${i<0?'off':''}" style="background:${i<0?'':TCOL[i]}">${c?ico(c,24):`<b style="font:900 16px Nunito,sans-serif">${i<0?'–':i+1}</b>`}</i><span><b>${esc(name)}</b><small>${i<0?'zatím nic':TIERS[i]} · ${n}${next!=null?' / '+next+' do '+TGEN[i+1]:' · maximum'}${sub?' · '+sub:''}</small></span></div>`}
 function renderSb(){
  const st=stats(),li=LV.filter(l=>st.pts>=l[0]).length-1,nx=LV[li+1];
- const nr=RANK.find(r=>r[0]>li+1);$('#lvl').innerHTML=`<div class="big">${li+1}</div><h2>${LV[li][1]} · úroveň ${li+1} z 60</h2><div class="sub">${st.pts.toLocaleString('cs')} bodů${nx?' · do úrovně '+(li+2)+' zbývá '+(nx[0]-st.pts).toLocaleString('cs'):' · maximum'}${nr?' · titul „'+nr[1]+'“ od úrovně '+nr[0]:''}</div><div class="bar"><i style="width:${nx?Math.round((st.pts-LV[li][0])/(nx[0]-LV[li][0])*100):100}%"></i></div><div class="sub" style="grid-column:1/-1;font-size:13px">Body: nové místo 10, návrat 2, nový kraj 25, nový okres 15, turistická známka 5.</div>`;
+ const nr=RANK.find(r=>r[0]>li+1);$('#lvl').innerHTML=`<div class="big">${li+1}</div><h2>${LV[li][1]} · úroveň ${li+1} z 60</h2><div class="sub">${st.pts.toLocaleString('cs')} bodů${nx?' · do úrovně '+(li+2)+' zbývá '+(nx[0]-st.pts).toLocaleString('cs'):' · maximum'}${nr?' · titul „'+nr[1]+'“ od úrovně '+nr[0]:''}</div><div class="bar"><i style="width:${nx?Math.round((st.pts-LV[li][0])/(nx[0]-LV[li][0])*100):100}%"></i></div><div class="sub" style="grid-column:1/-1;font-size:13px">Body: nové místo 20, návrat 5, nový kraj 30, nový okres 15, turistická známka 2. Plné body jen za výlety naplánované v appce (Trasa) nebo zapsané přímo na místě. Místa zapsaná zpětně nebo z importu dávají 4 body, ale na mapě krajů i v odznacích se počítají.</div>`;
  $('#kraje').innerHTML=KRAJE.map(([k,c,r])=>{const n=st.vis.filter(p=>p.kraj===k).length,tot=P.filter(p=>p.kraj===k).length,pc=tot?Math.round(n/tot*100):0,al=n?0.25+0.75*pc/100:0;return `<div class="kr" style="grid-column:${c+1};grid-row:${r+1};background:${n?'color-mix(in srgb,#2f5d50 '+Math.round(al*100)+'%,var(--card))':'var(--card)'};color:${al>0.55?'#fff':'var(--ink)'}"><b>${k}</b><span>${mist(n)}${tot?' · '+pc+' %':''}</span></div>`}).join('');
  $('#okresy').textContent=`Kraje ${st.kr.size}/14 · okresy ${st.ok.size}/76. Procenta jsou z míst v databázi appky.`;
  const znP=P.filter(p=>p.zn);
@@ -776,7 +786,7 @@ function intro(i){let m=document.getElementById('intro');if(!m){m=document.creat
   ['Co vás baví?','Vyberte aspoň tři věci. Další zájmy se appka naučí z vašich výletů a hodnocení.',
    `<div class="chips" style="justify-content:center">${PICKS.filter(k=>k in SUB).map(k=>`<button type="button" data-int="${k}" aria-pressed="${ints.includes(k)}">${esc(SUB[k])}</button>`).join('')}</div><p class="sub" id="icnt" style="text-align:center;font-size:13px"></p>`],
   ['Hotovo, můžete vyrazit','Po výletu klepněte „Byli jsme tu“ a dejte hvězdičky, tipy se tím zpřesní. Podrobnosti jako WC, kočárek nebo rozpočet najdete v Nastavení. Tip: v prohlížeči zvolte „Přidat na plochu“ a appka pojede i offline.','']];
- if(i<0){m.innerHTML=`<div class="mbox welcome"><div class="wico">🏞️</div><h2>Vítejte v Kam dnes</h2><p style="text-align:center">Poradíme, kam dnes vyrazit na výlet, s dětmi i bez nich.</p><ul><li><b>🧭</b><span>Tipy podle času, počasí a toho, co vás baví</span></li><li><b>📵</b><span>Funguje i bez signálu</span></li><li><b>🔒</b><span>Vaše údaje zůstávají jen v tomto telefonu</span></li></ul><p class="sub" style="text-align:center;font-size:14px">Chcete si appku za půl minuty přizpůsobit? Pár otázek o rodině a zájmech, kdykoli to jde změnit.</p><div class="row2" style="margin-top:14px"><button type="button" class="small" data-wlater>Rozhlédnu se sám</button><button type="button" class="go" data-wgo>Přizpůsobit</button></div></div>`;
+ if(i<0){m.innerHTML=`<div class="mbox welcome"><img class="wlogo" src="icons/logo-den.svg" alt=""><h2>Vítejte v Kam dnes</h2><p style="text-align:center">Poradíme, kam dnes vyrazit na výlet, s dětmi i bez nich.</p><ul><li><b>🧭</b><span>Tipy podle času, počasí a toho, co vás baví</span></li><li><b>📵</b><span>Funguje i bez signálu</span></li><li><b>🔒</b><span>Vaše údaje zůstávají jen v tomto telefonu</span></li></ul><p class="sub" style="text-align:center;font-size:14px">Chcete si appku za půl minuty přizpůsobit? Pár otázek o rodině a zájmech, kdykoli to jde změnit.</p><div class="row2" style="margin-top:14px"><button type="button" class="small" data-wlater>Rozhlédnu se sám</button><button type="button" class="go" data-wgo>Přizpůsobit</button></div></div>`;
   m.hidden=false;m.onclick=e=>{if(e.target.closest('[data-wgo]'))intro(0);else if(e.target.closest('[data-wlater]')){m.hidden=true;S.intro=1;if(!pr.ints.length)pr.ints=[...DEF.profile.ints];save();onbHint()}};return}
  const [h,t,body]=steps[i];
  m.innerHTML=`<div class="mbox"><div class="dots2">${steps.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><h2>${h}</h2><p>${t}</p>${body}<div class="row2" style="margin-top:16px">${i<N-1?`<button type="button" class="small" data-iskip>${i?'Zpět':'Přeskočit'}</button><button type="button" class="go" data-inext>Další</button>`:`<button type="button" class="small" data-iback>Zpět</button><button type="button" class="go" data-idone>Najít výlet</button>`}</div></div>`;

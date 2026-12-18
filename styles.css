@@ -135,7 +135,9 @@ th{font-size:13px;color:var(--mut);font-weight:700}
 @media(max-width:600px){.mapbar{flex-wrap:wrap}.mapbar .small{width:100%}}
 
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);max-width:min(92vw,420px);background:var(--pineb,#2f5d50);color:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:5000;transition:transform .35s ease;cursor:pointer;font-size:15px;line-height:1.4}
+#toast:not(.on){visibility:hidden;opacity:0;pointer-events:none;transition:transform .35s ease,opacity .35s,visibility 0s .35s}
 #toast.on{transform:translate(-50%,0)}
+#toast .tx{position:absolute;top:4px;right:10px;font-size:20px;opacity:.8}#toast{padding-right:36px}
 #toast small{opacity:.8}
 .small.danger{color:#a23b3b;border-color:#e3b4b4}
 
@@ -234,8 +236,8 @@ h3.sep{font:800 16px Nunito,sans-serif;color:var(--mut);margin:18px 4px 4px}
 body:not([data-view=dnes]) .hero{display:none}
 body:not([data-view=dnes]) nav{margin-top:14px}
 body:not([data-view=dnes]) main{padding-top:8px}
-section.enter,.spage.enter{animation:scr .22s ease-out}
-@keyframes scr{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+section.enter,.spage.enter{animation:scr .15s ease-out}
+@keyframes scr{from{opacity:0}to{opacity:1}}
 body[data-view] section>.head2 h2{font-size:30px}
 /* nastavení: seznam jako v telefonu */
 .slist{max-width:820px;margin-top:6px}
@@ -275,3 +277,7 @@ details.more>summary::after{content:"›";margin-left:auto;font-size:20px;color:
 /* úvodní obrazovka a připomínka nastavení */
 .onb{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.onb .row2{margin:0;gap:8px}
 .welcome .wico{font-size:44px;line-height:1;margin:4px 0 6px}.welcome ul{text-align:start;margin:12px 0 4px;padding-left:0;list-style:none}.welcome li{margin:8px 0;display:flex;gap:10px;align-items:flex-start}.welcome li b{font-size:20px;line-height:1.1}
+
+/* logo v záhlaví: přes den jasný den, večer a v noci západ slunce */
+h1 .hlogo{width:1.15em;height:1.15em;vertical-align:-.18em;margin-right:.3em;border-radius:24%;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.welcome .wlogo{width:84px;height:84px;margin:2px auto 8px;display:block;border-radius:22%;box-shadow:0 4px 14px rgba(0,0,0,.15)}
