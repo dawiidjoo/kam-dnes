@@ -394,3 +394,13 @@ body.v2map #map{height:calc(100vh - 230px);min-height:360px}
 .ri b{font:800 15px Nunito,sans-serif}.ri span{font-size:13px;color:var(--mut)}
 .sosc{border:2px solid var(--neg);border-radius:14px;padding:10px 12px;margin:0 0 12px;background:var(--card)}.sosc p{margin:0 0 8px;font-size:15px}
 .sosca{display:flex;gap:10px;align-items:center}.sosgo{display:inline-flex;align-items:center;gap:8px;background:var(--neg);color:#fff;border-radius:12px;padding:10px 16px;font:800 16px Nunito,sans-serif;text-decoration:none}
+/* doporučení vs. vlastní výlet */
+#ask.basemode .po{display:none!important}#ask.basemode details.more>summary{display:none}
+.hplanb{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 4px;padding:14px 16px;border-radius:16px;border:0;background:var(--pineb);color:#fff;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
+.hplanb span{display:flex;flex-direction:column}.hplanb b{font:800 17px Nunito,sans-serif}.hplanb small{font-size:13px;opacity:.85}
+.hsk{font-weight:800;color:var(--pine);margin-right:4px}.hsum .linkb{font-size:13px;margin-left:4px}
+.plan{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
+.plk{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--pine);font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.plan h2{margin:4px 0 4px;font-size:22px}.plan .sub{margin:0 0 10px;font-size:13.5px}
+.plb{display:flex;flex-wrap:wrap;gap:8px}
+body.v2plan #v-dnes .grid #ask{display:none}

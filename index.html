@@ -38,44 +38,44 @@
 <div class="grid">
 <form class="card" id="ask">
 <div class="h2row"><h2>Kam vyrazíme?</h2><div class="chips seg" id="who" role="group" aria-label="Kdo jede"></div></div>
-<div id="presw"><div class="chips" id="presets"></div></div>
-<label class="f">Kdy</label>
-<div class="chips" id="when"></div>
-<input type="date" id="wdate" style="margin-top:8px" hidden>
-<label class="f" for="hrs">Kolik máme času</label>
-<div class="val" id="hrsv"></div>
-<input type="range" id="hrs" min="2" max="12" step="1">
+<div id="presw" class="po"><div class="chips" id="presets"></div></div>
+<label class="f po">Kdy</label>
+<div class="chips po" id="when"></div>
+<input type="date" class="po" id="wdate" style="margin-top:8px" hidden>
+<label class="f po" for="hrs">Kolik máme času</label>
+<div class="val po" id="hrsv"></div>
+<input type="range" class="po" id="hrs" min="2" max="12" step="1">
 <label class="f">Jak pojedeme</label>
 <div class="chips" id="tr"></div>
-<label class="f">Na co máme chuť</label>
-<div class="chips" id="cats"></div>
-<div id="subsw" hidden><div class="sub" style="font-size:13px;margin:8px 0 4px">Jen něco konkrétního? (nevybráno = vše ze skupiny)</div><div class="chips" id="subs"></div></div>
+<label class="f po">Na co máme chuť</label>
+<div class="chips po" id="cats"></div>
+<div id="subsw" class="po" hidden><div class="sub" style="font-size:13px;margin:8px 0 4px">Jen něco konkrétního? (nevybráno = vše ze skupiny)</div><div class="chips" id="subs"></div></div>
 <details class="more"><summary>Upřesnit: odkud, kam se nám chce, nálada, počasí…</summary>
 <label class="f">Odkud</label>
 <div class="chips" id="from"></div>
 <div class="sub" id="fromv" style="font-size:13px;margin-top:6px"></div>
-<label class="f">Kam se nám chce</label>
-<div class="chips" id="vibe"></div>
+<label class="f po">Kam se nám chce</label>
+<div class="chips po" id="vibe"></div>
 <label class="f" for="maxt">Nejdéle na cestu tam</label>
 <div class="val" id="maxtv"></div>
 <input type="range" id="maxt" min="0" max="7" step="1">
-<label class="f">Nálada</label>
-<div class="chips" id="mood"></div>
-<label class="f">Chceme</label>
-<div class="chips" id="mode"></div>
-<label class="f" id="wxl">Počasí</label>
-<div class="chips" id="wx"></div>
-<label class="f">Kde chceme být</label>
-<div class="chips" id="env"></div>
-<label class="f">Kolik míst</label>
-<div class="chips" id="multi"></div>
-<label class="f">Turistické známky</label>
-<div class="chips" id="znf"></div>
-<div class="foot" style="margin-top:14px">Offline volíte počasí ručně. Když je appka online, vezme si předpověď z Open-Meteo.</div>
+<label class="f po">Nálada</label>
+<div class="chips po" id="mood"></div>
+<label class="f po">Chceme</label>
+<div class="chips po" id="mode"></div>
+<label class="f po" id="wxl">Počasí</label>
+<div class="chips po" id="wx"></div>
+<label class="f po">Kde chceme být</label>
+<div class="chips po" id="env"></div>
+<label class="f po">Kolik míst</label>
+<div class="chips po" id="multi"></div>
+<label class="f po">Turistické známky</label>
+<div class="chips po" id="znf"></div>
+<div class="foot po" style="margin-top:14px">Offline volíte počasí ručně. Když je appka online, vezme si předpověď z Open-Meteo.</div>
 </details>
-<button class="go" type="submit">Najít výlety</button>
-<button class="go2" type="button" id="nearb"><svg class="lic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg> Co je v okolí</button>
-<button type="button" class="linkb" id="psave" style="margin-top:10px">☆ Uložit toto zadání jako oblíbené</button>
+<button class="go" type="submit" id="askgo">Najít výlety</button>
+<button class="go2 po" type="button" id="nearb"><svg class="lic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg> Co je v okolí</button>
+<button type="button" class="linkb po" id="psave" style="margin-top:10px">☆ Uložit toto zadání jako oblíbené</button>
 </form>
 <div>
 <div class="mapbox"><div id="map" role="region" aria-label="Mapa s doporučenými výlety"></div><div class="mapnote" id="mapnote"></div></div>
