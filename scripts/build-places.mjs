@@ -468,10 +468,12 @@ async function main() {
   const osm = qualityFilter([...byKey.values()]).filter(p => !curated.some(c => dist(c.lat, c.lon, p.lat, p.lon) < 0.6 &&
     (norm(c.n).includes(norm(p.n)) || norm(p.n).includes(norm(c.n)) || c.t.some(x => p.t.includes(x)))));
   // když část dotazů nevyšla, vezmeme z minulých dat místa těch druhů, kterých je teď výrazně méně
-  if (empty && prev.length) {
+  // (i když dotazy prošly, ale míst vyšlo výrazně méně: výpadek části serveru, Wikidat nebo zázemí)
+  const shortRun = prev.length && osm.length + curated.length < prev.length * 0.92;
+  if ((empty || shortRun) && prev.length) {
     const cnt = a => { const c = {}; a.forEach(p => p.t.forEach(k => c[k] = (c[k] || 0) + 1)); return c; };
     const oc = cnt(prev.filter(p => !p.src || p.src === 'osm')), nc = cnt(osm);
-    const low = new Set(Object.keys(oc).filter(k => (nc[k] || 0) < oc[k] * 0.6));
+    const low = new Set(Object.keys(oc).filter(k => (nc[k] || 0) < oc[k] * 0.85));
     const have = new Set(osm.map(p => p.id));
     const back = prev.filter(p => (!p.src || p.src === 'osm') && !have.has(p.id) && p.t.some(k => low.has(k)))
       .map(p => ({ ...p, pt: p.pt ?? true, d: p.d ?? '', sez: p.sez ?? null, dp: 'dp' in p ? p.dp : 0.3, ds: p.ds ?? 1, price: p.price ?? null, fac: p.fac ?? '', climb: p.climb ?? 0, mon: p.mon ?? false, zn: false, web: p.web ?? '', wiki: p.wiki ?? '', src: 'osm' }));
