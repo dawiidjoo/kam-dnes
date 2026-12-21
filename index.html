@@ -95,26 +95,32 @@
 <div id="slist" class="slist"></div>
 <div class="sgrps">
 <div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div><label class="f">Hlavní obrazovka</label><div class="chips" id="hmode"></div><p class="sub" style="font-size:13px">Nová: velké fotky a řádky tipů, formulář pod „Upravit“. Původní: formulář a seznam.</p></div></div>
-<div class="spage" id="g-rodina" data-t="Rodina a potřeby" data-s="děti, tempo chůze, WC, kočárek, rozpočet" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Rodina a potřeby</h2></div><div class="sbody"><h3 style="margin-top:0">Děti</h3><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button>
-<label class="check" style="margin-top:12px"><input type="checkbox" id="kidlearn"> Učit se ze smajlíků v dětských pasech</label><p class="sub" style="font-size:13px;margin:2px 0 6px">Když se dětem nějaký druh míst líbí 😀, appka ho nabídne o něco častěji, když nebaví 😐, méně. Vliv je menší než u vašeho hodnocení. Data zůstávají v telefonu.</p>
-<label class="f" for="walk">Nejvíc pěšky celkem (docházka tam a zpět i okruh)</label><div class="val" id="walkv"></div>
-<input type="range" id="walk" min="1" max="15" step="1">
-<label class="f" for="pace">Naše tempo chůze (i s pauzami)</label><div class="val" id="pacev"></div>
+<div class="spage" id="g-rodina" data-t="Rodina a potřeby" data-s="děti, chůze, kočárek, WC, rozpočet" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Rodina a potřeby</h2></div><div class="sbody">
+<section class="fgrp"><h3>Děti</h3><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button></section>
+<section class="fgrp"><h3>Chůze</h3>
+<label class="f" for="walk">Kolik ujdeme pěšky celkem</label><div class="val" id="walkv"></div>
+<input type="range" id="walk" min="1" max="15" step="1"><p class="hint">Docházka od auta nebo zastávky tam a zpět i okruh na místě.</p>
+<label class="f" for="pace">Naše tempo (i s pauzami)</label><div class="val" id="pacev"></div>
 <input type="range" id="pace" min="10" max="45" step="1">
-<div class="sub" style="font-size:13px">Změřte si ho: ušli jsme <input type="text" id="pckm" inputmode="decimal" style="width:60px;display:inline-block" placeholder="km"> km za <input type="number" id="pcmin" style="width:70px;display:inline-block" placeholder="min"> minut <button class="small" type="button" id="pacecal">Nastavit</button> <button class="small" type="button" id="paceauto">Podle věku</button></div>
-<div class="sub" id="tfv" style="font-size:13px;margin-top:10px"></div>
-<h3>Co potřebujeme na místě</h3><label class="check"><input type="checkbox" id="stroller"> Bereme kočárek</label>
+<details class="mini"><summary>Změřit naše tempo</summary><div class="sub" style="font-size:13px;margin-top:8px">Ušli jsme <input type="text" id="pckm" inputmode="decimal" style="width:60px;display:inline-block" placeholder="km"> km za <input type="number" id="pcmin" style="width:70px;display:inline-block" placeholder="min"> minut <button class="small" type="button" id="pacecal">Nastavit</button> <button class="small" type="button" id="paceauto">Zpět podle věku</button></div></details>
+</section>
+<section class="fgrp"><h3>Na místě</h3><label class="check"><input type="checkbox" id="stroller"> Bereme kočárek</label>
 <label class="f">Musí tam být</label><div class="chips" id="needs"></div>
 <label class="f" for="budget">Vstupné pro celou rodinu</label>
 <select id="budget"><option value="0">Neřešíme</option><option value="1000">Do 1 000 Kč</option><option value="500">Do 500 Kč</option><option value="-1">Jen zdarma</option></select>
+</section>
+<details class="fgrp mini"><summary>Jak se appka učí</summary>
+<label class="check" style="margin-top:10px"><input type="checkbox" id="kidlearn"> Učit se ze smajlíků v dětských pasech</label><p class="hint">Když se dětem nějaký druh míst líbí 😀, appka ho nabídne o něco častěji, když nebaví 😐, méně. Vliv je menší než u vašeho hodnocení.</p>
+<div class="hint" id="tfv"></div><p class="hint">Všechno zůstává jen v tomto telefonu.</p>
+</details>
 </div></div>
 <div class="spage" id="g-domov" data-t="Domov a uložená místa" data-s="odkud vyrážíme" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Domov a uložená místa</h2></div><div class="sbody">
 <label class="f" for="addr">Kde bydlíme (obec nebo čtvrť)</label>
 <input type="text" id="addr" autocomplete="off">
 <div class="sub" id="addrv" style="font-size:13px;margin-top:4px"></div>
 <button class="small" id="homegps" type="button" style="margin-top:8px">Nastavit podle polohy (jsem doma)</button>
-<label class="f">Uložená místa</label>
-<div id="saved"></div><button class="small" id="addsaved" type="button">+ Přidat místo (chata, babička…)</button>
+<h3 style="margin-top:22px">Uložená místa</h3><p class="hint" style="margin-top:0">Chata, babička, práce… Při plánování výletu je pak vyberete v „Odkud vyrážíme“.</p>
+<div id="saved"></div><button class="small" id="addsaved" type="button">+ Přidat místo</button>
 </div></div>
 <div class="spage" id="g-bezpeci" data-t="Pomoc a bezpečí" data-s="tísňová čísla, poloha, rady na cesty" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Pomoc a bezpečí</h2></div><div class="sbody"></div></div>
 <div class="spage" id="g-zajmy" data-t="Co nás baví" data-s="oblíbené druhy míst" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Co nás baví</h2></div><div class="sbody"><div class="chips" id="edw" role="group" aria-label="Zájmy pro"></div><p class="sub" id="edwn" style="font-size:13px;margin:6px 0 0" hidden>Zájmy pro výlety bez dětí, třeba lezení, golf nebo vinné sklepy. Použijí se, když ve formuláři zvolíte „Bez dětí“. Věk dětí, kočárek ani dětské tempo se pak nepočítají.</p><div id="ints" style="margin-top:10px"></div><div class="sub" style="font-size:13px">Rozbalte skupinu a vyberte, co vás baví. V „Kam dnes“ pak stačí zvolit jen hlavní skupinu.</div></div></div>
