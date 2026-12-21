@@ -96,6 +96,7 @@
 <div class="sgrps">
 <div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div><label class="f">Hlavní obrazovka</label><div class="chips" id="hmode"></div><p class="sub" style="font-size:13px">Nová: velké fotky a řádky tipů, formulář pod „Upravit“. Původní: formulář a seznam.</p></div></div>
 <div class="spage" id="g-rodina" data-t="Rodina a potřeby" data-s="děti, tempo chůze, WC, kočárek, rozpočet" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Rodina a potřeby</h2></div><div class="sbody"><h3 style="margin-top:0">Děti</h3><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button>
+<label class="check" style="margin-top:12px"><input type="checkbox" id="kidlearn"> Učit se ze smajlíků v dětských pasech</label><p class="sub" style="font-size:13px;margin:2px 0 6px">Když se dětem nějaký druh míst líbí 😀, appka ho nabídne o něco častěji, když nebaví 😐, méně. Vliv je menší než u vašeho hodnocení. Data zůstávají v telefonu.</p>
 <label class="f" for="walk">Nejvíc pěšky celkem (docházka tam a zpět i okruh)</label><div class="val" id="walkv"></div>
 <input type="range" id="walk" min="1" max="15" step="1">
 <label class="f" for="pace">Naše tempo chůze (i s pauzami)</label><div class="val" id="pacev"></div>
@@ -160,14 +161,18 @@
 
 <div class="card"><h2>Chceme někdy</h2><div id="wish"></div>
 <div class="row" style="margin-top:8px"><div><input type="text" id="wp" list="wpl" aria-label="Místo" placeholder="Začněte psát název" autocomplete="off"><datalist id="wpl"></datalist></div><div><button class="small" type="button" id="wadd">+ Přidat</button></div></div></div>
-<div class="card" style="grid-column:1/-1"><div class="head2"><h2>Nezajímá nás</h2><span class="sub">Tato místa se nenabízejí a podobná dostávají méně bodů</span></div><div id="ign"></div></div>
+<details class="card fold" style="grid-column:1/-1"><summary><h2>Nezajímá nás <span class="sub" id="ignn"></span></h2><span class="sub">Tato místa se nenabízejí a podobná dostávají méně bodů</span></summary><div id="ign"></div></details>
 <div class="card" style="grid-column:1/-1"><h2>Zapsat výlet</h2>
 <div class="row"><div><label class="f" for="hp">Místo</label><input type="text" id="hp" list="hpl" placeholder="Začněte psát název" autocomplete="off"><datalist id="hpl"></datalist></div>
 <div><label class="f" for="hd">Datum</label><input type="date" id="hd"></div>
 <div><label class="f" for="hr">Hodnocení</label><select id="hr"><option value="5">5 – skvělé</option><option value="4" selected>4 – dobré</option><option value="3">3 – ujde</option><option value="2">2 – slabé</option><option value="1">1 – nikdy více</option></select></div>
+<div><label class="f" for="hw">S kým</label><select id="hw"><option value="fam">S dětmi</option><option value="me">Bez dětí</option></select></div>
 <div><label class="check"><input type="checkbox" id="ha" checked> Chceme znovu</label></div>
 <div><button class="go" style="margin:0" id="hadd" type="button">Uložit</button></div></div></div>
-<div class="card" style="grid-column:1/-1"><h2>Navštívená</h2><table class="stack"><thead><tr><th>Místo</th><th>Kdy</th><th>Hodnocení</th><th>Znovu</th><th></th></tr></thead><tbody id="htb"></tbody></table></div>
+<div class="card" style="grid-column:1/-1"><div class="head2"><h2>Navštívená</h2><span class="sub" id="hcnt"></span></div>
+<div class="hflt"><input type="search" id="hq" placeholder="Hledat místo" aria-label="Hledat místo"><select id="hfw" aria-label="S kým"><option value="">S dětmi i bez</option><option value="fam">S dětmi</option><option value="me">Bez dětí</option></select><select id="hfy" aria-label="Rok"></select><select id="hfc" aria-label="Druh místa"></select><select id="hfs" aria-label="Řazení"><option value="new">Nejnovější</option><option value="old">Nejstarší</option><option value="best">Nejlépe hodnocené</option><option value="az">Podle názvu</option></select></div>
+<p class="sub" style="font-size:13px;margin:6px 0 10px">Výlety před narozením dětí appka bere jako bez dětí, do dětského pasu se nepočítají. Datum, s kým, hodnocení i „znovu“ můžete u každého výletu změnit. <span id="hbulk"></span></p>
+<table class="stack"><thead><tr><th>Místo</th><th>Kdy</th><th>S kým</th><th>Hodnocení</th><th>Chceme znovu</th><th></th></tr></thead><tbody id="htb"></tbody></table><div id="hmore"></div></div>
 </div>
 </section>
 
@@ -180,7 +185,7 @@
 </div>
 </div>
 <div class="card" style="margin-top:20px"><div class="head2"><h2>Odznaky</h2><span class="sub">Bronz, stříbro, zlato, platina, legenda. Velké kategorie mají vyšší laťku.</span></div><div id="badges"></div></div>
-<div class="card" style="margin-top:20px"><div class="head2"><h2>Cestovní pasy</h2><span class="sub">Za každé navštívené místo razítko. Klepnutím dítě zvolí, jak se mu líbilo.</span></div><div id="pasy"></div></div>
+<div class="card" style="margin-top:20px"><div class="head2"><h2>Cestovní pasy</h2><span class="sub">Za každé navštívené místo razítko. Klepnutím dítě zvolí, jak se mu líbilo. Fotku místa přidáte ikonou fotoaparátu, zůstane jen v telefonu.</span></div><div id="pasy"></div></div>
 </section>
 
 <p class="foot">Místa: OpenStreetMap (© přispěvatelé OSM, ODbL) a ručně ověřený výběr. Otevírací doby, vstupné a zázemí jsou orientační, před cestou je ověřte. Doporučení počítá bodování přímo v zařízení, bez AI a bez placených služeb.</p>

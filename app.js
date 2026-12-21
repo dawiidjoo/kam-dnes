@@ -103,6 +103,15 @@ if(S.v<5){S.profile.ints=[...new Set(S.profile.ints)].filter(k=>k in SUB);S.v=5}
 // kdo jede: s dětmi / bez dětí (vlastní zájmy pro výlety dospělých)
 if(!S.profile.intsA)S.profile.intsA=[];if(!S.ask.who)S.ask.who='kids';
 const ADULT=()=>S.ask.who==='adults';
+// děti: ukládá se rok (a měsíc) narození, věk se dopočítá sám, takže údaje nestárnou
+const kidAge=k=>{const n=new Date();let a=n.getFullYear()-k.y;if(k.m&&n.getMonth()+1<k.m)a--;return Math.max(0,a)};
+const kidsFix=()=>{const n=new Date();S.profile.kids.forEach(k=>{if(k.y==null&&k.a!=null&&!isNaN(+k.a)){k.y=n.getFullYear()-(+k.a);k.m=n.getMonth()+1}if(k.y!=null)k.a=kidAge(k)})};
+// návštěvy: s kým (fam = s rodinou, me = bez dětí) a zda známe datum; staré záznamy se odvodí z data a narození dětí
+const hKnown=h=>!(h.src&&!h.de);
+const birthMin=()=>{const y=S.profile.kids.filter(k=>k.y).map(k=>k.y);return y.length?Math.min(...y):null};
+const hFam=h=>{if(h.w)return h.w==='fam';if(!S.profile.kids.length||!hKnown(h))return false;const b=birthMin();return b==null||+String(h.d).slice(0,4)>=b};
+const kidHas=(k,h)=>hFam(h)&&(!k.y||!hKnown(h)||String(h.d)>=k.y+'-'+String(k.m||1).padStart(2,'0'));
+kidsFix();if(!S.fam)S.fam={t:Date.now(),str:0,wk:0};
 // doporučení appky vs. vlastní výlet: doporučení berou jen základ (kdo, doprava, odkud, max. cesta), zbytek zadání patří vlastnímu výletu
 const PLANK=['when','date','at','hrs','cats','subs','vibe','mood','mode','wx','env','multi','znf'];
 const clo=x=>JSON.parse(JSON.stringify(x));
@@ -129,6 +138,7 @@ function lic(n,z=20){const D={rodina:'<circle cx="9" cy="7" r="3"/><path d="M3 2
  zaloha:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>',
  soukromi:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>',
  nast:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  pin:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
  kompas:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
  offline:'<path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><path d="M12 19h.01"/><path d="M3 3l18 18"/>',
@@ -334,6 +344,14 @@ const hpic=(p,w)=>{const u=p.img?imgUrl(p,w):'',c=SUBCAT[p.t[0]],col=GCOL[c]||'#
  return `<span class="hpic" style="--gc:${col}"><span class="hill"></span><span class="hico">${ico(c,52)}</span>${u?`<img class="bg" src="${u}" alt="" loading="lazy" aria-hidden="true"><img class="fg" src="${u}" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg')" onload="if(this.naturalHeight>this.naturalWidth*.85)this.parentNode.classList.add('tall')">`:''}</span>`};
 const hchips=r=>{const p=r.p,f=p.fac||'';return [`${TRI[S.ask.tr]||TRI.car} ${fmt(r.t)}`,p.price===0?SI(SIC.coin)+' zdarma':p.price?`${SI(SIC.coin)} ${p.price} Kč`:'',p.in?SI(SIC.roof)+' pod střechou':'',f.includes('w')?SI(SIC.wc,21):'',p.zn?`${znBadge(p)} ${p.znum!=null?'č. '+p.znum:'známka'}${hasZn(p)?' ✓':''}`:''].filter(Boolean).slice(0,4).map(x=>`<span>${x}</span>`).join('')};
 const hcard=(r,big)=>`<button type="button" class="hcard${big?' big':''}" data-hopen="${r.p.id}">${hpic(r.p,big?960:500)}<span class="hcap">${big&&r.lab?`<em>${esc(r.lab)}</em>`:''}<b>${esc(r.p.n)}</b><small>${esc(SUB[r.p.t[0]])}</small><span class="hch">${hchips(r)}</span></span></button>`;
+// rodina se mění: appka se občas sama zeptá (nic nemění bez potvrzení), nejvýš jedna otázka naráz
+const WREC=y=>y<3?3:y<6?5:y<9?7:y<12?9:12,DAY=864e5;
+function famAsk(){if(ADULT()||!S.profile.kids.length)return '';const pr=S.profile,F=S.fam,now=Date.now(),ages=pr.kids.filter(k=>k.y).map(kidAge),y=ages.length?Math.min(...ages):null;
+ const box=(t,b)=>`<div class="fam">${lic('rodina',20)}<div><p>${t}</p><div class="famb">${b}</div></div></div>`;
+ if(pr.stroller&&y!=null&&y>=4&&now-(F.str||0)>120*DAY)return box(`Nejmladšímu je ${letTxt(y)}. <b>Ještě vozíte kočárek?</b> S kočárkem appka vynechává místa, kam se s ním nedá.`,`<button type="button" class="small" data-fam="strno">Už ne</button><button type="button" class="small" data-fam="stryes">Ještě ano</button>`);
+ if(y!=null&&pr.walk<WREC(y)-1&&now-(F.wk||0)>180*DAY)return box(`Děti rostou: nejmladšímu je ${letTxt(y)} a v tomhle věku obvykle zvládnou ${WREC(y)} km. Teď máte nastaveno nejvýš <b>${pr.walk} km</b> pěšky.`,`<button type="button" class="small" data-fam="wkup">Zvýšit na ${WREC(y)} km</button><button type="button" class="small" data-fam="wkno">Necháme</button>`);
+ if(now-(F.t||0)>182*DAY)return box(`<b>Sedí ještě údaje o rodině?</b> ${esc(pr.kids.map(k=>(k.n||'dítě')+(k.y?' '+letTxt(kidAge(k)):'')).join(', '))}${pr.stroller?', s kočárkem':''}, pěšky nejvýš ${pr.walk} km.`,`<button type="button" class="small" data-fam="ok">Ano, sedí</button><button type="button" class="small" data-fam="edit">Upravit</button>`);
+ return ''}
 function homeRender(){if(V2()&&S.planOn){HOMEALL=true;HOMEMAP=false}homeMode();document.body.classList.toggle('v2plan',V2()&&!!S.planOn);if(!V2())return;
  if(S.planOn){const n=(MORE&&MORE.all.length)||0;$('#home').innerHTML=`<div class="plan"><span class="plk">${lic('vlajka',16)} Vlastní výlet</span><h2>${esc(pName())}</h2><p class="sub">${n?mist(n).replace(/míst[oa]?$/,m=>({místo:'tip',místa:'tipy',míst:'tipů'})[m]):'Nic nevychází'} podle vašeho zadání. Doporučení appky na hlavní stránce tím nejsou ovlivněná.</p><div class="plb"><button type="button" class="small" data-hplan>Upravit zadání</button><button type="button" class="small" data-hrec>‹ Zpět na doporučení</button></div></div>`;return}const all=(MORE&&MORE.all)||[],ok=all.filter(r=>!r.warn),h=new Date().getHours();
  const hi=h<5?'Dobrou noc':h<10?'Dobré ráno':h<12?'Dobrý den':h<18?'Dobré odpoledne':'Dobrý večer';
@@ -349,13 +367,18 @@ function homeRender(){if(V2()&&S.planOn){HOMEALL=true;HOMEMAP=false}homeMode();d
  const rows=[W==='rain'?row('Na deštivý den',r=>r.p.in):'',row(...SEAS),row('Kousek od domova',r=>r.t<=25),S.hist.length>=3?row('Kde jste ještě nebyli',r=>!been.has(r.p.id)&&(r.p.fame||0)>=1):'',S.wish.length?row('Chceme někdy',r=>S.wish.includes(r.p.id)):'',W==='rain'?'':row('Pod střechou',r=>r.p.in),row('Skryté klenoty, spíš klid',r=>r.p.fame===0&&(r.p.q||0)>=2),!ADULT()&&young<6?row('Pro nejmenší',r=>!r.p.age&&r.p.t.some(k=>KIDONLY.has(k)||['zoo','farmy'].includes(k))):'',row('Zdarma',r=>r.p.price===0),row('Na celý den',r=>r.p.stay>=180),row('Něco jiného než obvykle',r=>!IK().some(k=>r.p.t.includes(k)))].join('');
  $('#home').innerHTML=`<div class="hbox"><div class="hhead"><div><h2>${hi}</h2><p>${esc((wx?wx[0].toUpperCase()+wx.slice(1)+' · ':'')+tip)}</p></div></div>
  <button type="button" class="hplanb" data-hplan>${lic('vlajka',20)}<span><b>Naplánovat vlastní výlet</b><small>kdy, kolik času, na co máte chuť</small></span></button></div>
- <section class="hrec"><div class="hbar"><p class="hsum"><span class="hsk">Doporučujeme</span> ${esc(sum)} <button type="button" class="linkb" data-hbase>Změnit</button></p><div class="chips seg hseg"><button type="button" data-hv="tips" aria-pressed="${!HOMEMAP}">Tipy</button><button type="button" data-hv="map" aria-pressed="${HOMEMAP}">Mapa</button></div></div>
+ ${famAsk()}<section class="hrec"><div class="hbar"><p class="hsum"><span class="hsk">Doporučujeme</span> ${esc(sum)} <button type="button" class="linkb" data-hbase>Změnit</button></p><div class="chips seg hseg"><button type="button" data-hv="tips" aria-pressed="${!HOMEMAP}">Tipy</button><button type="button" data-hv="map" aria-pressed="${HOMEMAP}">Mapa</button></div></div>
  ${ok.length?`<div class="hhero">${ok.slice(0,3).map(r=>hcard(r,true)).join('')}</div><div class="hdots">${ok.slice(0,3).map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:`<div class="card empty">Pro tento základ nic nevychází. <button type="button" class="linkb" data-hbase>Změnit základ</button></div>`}</section>
  ${rows}
  <section class="hway"><h3>Na cestě</h3><div class="hwayb"><button type="button" data-hrain>${lic('destnik',20)}<b>Začalo pršet</b><span>kam se schovat</span></button><button type="button" data-hsos>${lic('stit',20)}<b>Pomoc a bezpečí</b><span>čísla, poloha, rady</span></button></div></section>
  <button type="button" class="hall" data-hall>${HOMEALL?'Skrýt seznam a mapu':`Všechny tipy (${all.length}) a mapa`}</button>`;
  const hero=$('#home .hhero');if(hero)hero.onscroll=()=>{const i=Math.round(hero.scrollLeft/(hero.firstElementChild.offsetWidth+12));$('#home .hdots').querySelectorAll('i').forEach((d,j)=>d.classList.toggle('on',i===j))}}
 $('#home').addEventListener('click',e=>{
+ const fa=e.target.closest('[data-fam]');if(fa){const k=fa.dataset.fam,F=S.fam,pr=S.profile,now=Date.now();
+  if(k==='strno'){pr.stroller=false;F.str=now;$('#stroller').checked=false}else if(k==='stryes')F.str=now;
+  else if(k==='wkup'){const y=Math.min(...pr.kids.filter(x=>x.y).map(kidAge));pr.walk=WREC(y);F.wk=now;walk.value=pr.walk;wl()}else if(k==='wkno')F.wk=now;
+  else if(k==='ok')F.t=now;else if(k==='edit'){F.t=now;save();show('nast','rodina');return}
+  save();if(k==='strno'||k==='wkup')run();else homeRender();return}
  if(e.target.closest('[data-hrain]')){rainSheet();return}
  if(e.target.closest('[data-hsos]')){const d=document.createElement('div');d.innerHTML=safetyHTML();safetyWire(d);sheet('Pomoc a bezpečí',d);return}
  const hp=e.target.closest('[data-hplan],[data-hbase],[data-hedit]');if(hp){const base=hp.hasAttribute('data-hbase');
@@ -415,7 +438,7 @@ $('#mrg').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=
  const uni=(a,b)=>{let n=0;(b||[]).forEach(x=>{if(!a.includes(x)){a.push(x);n++}});return n};
  const nw=uni(S.wish,j.wish),ni=uni(S.ign,j.ign),nz=uni(S.zn,j.zn)+uni(S.znn,j.znn);S.wish=S.wish.filter(x=>!S.hist.some(h=>h.p===x));
  S.zncount=Math.max(+S.zncount||0,+j.zncount||0);for(const[k,v]of Object.entries(j.pass||{}))S.pass[k]=Object.assign({},v,S.pass[k]||{});
- const pk=(j.profile||{}).kids||[];pk.forEach(k=>{if(k.n&&!S.profile.kids.some(x=>x.n===k.n))S.profile.kids.push(k)});
+ const pk=(j.profile||{}).kids||[];pk.forEach(k=>{if(k.n&&!S.profile.kids.some(x=>x.n===k.n))S.profile.kids.push(k)});kidsFix();
  save();e.target.value='';$('#mrgres').innerHTML=`<div class="note"><b>Sloučeno.</b> Nové výlety: ${nh}, Chceme někdy: ${nw}, nezajímá nás: ${ni}, známky: ${nz}.</div>`};
 $('#rst').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=await unseal(await f.text())}catch(x){e.target.value='';if(x!=='nopw'&&x!=='badpw')alert('Soubor není záloha z Kam dnes.');return}try{if(!j.profile)throw 0;S=Object.assign(JSON.parse(JSON.stringify(DEF)),j);save();location.reload()}catch(_){alert('Soubor není záloha z Kam dnes.')}};
 
@@ -435,8 +458,9 @@ async function forecast(ll,d){
 const hasZn=p=>S.zn.includes(p.id)||(p.znum!=null&&S.znn.includes(p.znum));
 const znOwned=()=>{const s2=new Set(S.znn.map(n=>'#'+n));S.zn.forEach(id=>{const q=byId[id];s2.add(q&&q.znum!=null?'#'+q.znum:id)});return s2.size};
 // skórování
-let IGC={},LIKE={};const igCount=()=>{IGC={};S.ign.forEach(id=>{const p=byId[id];p&&p.t.forEach(k=>IGC[k]=(IGC[k]||0)+1)});
+let IGC={},LIKE={},KLIKE={};const igCount=()=>{IGC={};S.ign.forEach(id=>{const p=byId[id];p&&p.t.forEach(k=>IGC[k]=(IGC[k]||0)+1)});
  // učení z hodnocení: průměrná známka podobných míst (3 = neutrální)
+ KLIKE={};if(S.profile.kidLearn!==false)for(const my of Object.values(S.pass||{}))for(const[id,v]of Object.entries(my)){const p=byId[id];if(!p||!v)continue;p.t.forEach(k=>{const o=KLIKE[k]||(KLIKE[k]={s:0,n:0});o.s+=[0,1,.3,-1][v];o.n++})}
  LIKE={};S.hist.forEach(h=>{const p=byId[h.p];if(!p||!h.r)return;p.t.forEach(k=>{const o=LIKE[k]||(LIKE[k]={s:0,n:0});o.s+=(+h.r-3);o.n++})})};
 function score(p,ll,closedOut){
  const pr=S.profile,a=S.ask;
@@ -472,6 +496,8 @@ function score(p,ll,closedOut){
  // spolehlivost: o místech s málo údaji víme málo, ať nepřebíjejí ověřená
  if(p.q!=null&&!p.cur)add([-12,-5,2,6][Math.min(3,p.q)],p.q>=3?'dobře popsané místo':p.q===0?'o místě víme málo':null);
  else if(p.cur)add(5,null);
+ // smajlíky z dětských pasů: slabší vliv než hodnocení rodičů, jen při výletu s dětmi a když to rodina nevypnula
+ if(!ADULT()&&S.profile.kidLearn!==false){const ks=p.t.filter(k=>KLIKE[k]&&KLIKE[k].n>=2);if(ks.length){const v=Math.max(-8,Math.min(6,Math.round(ks.reduce((x,k)=>x+KLIKE[k].s/KLIKE[k].n,0)/ks.length*6)));const kk=ks.map(k=>SUB[k].toLowerCase()).join(', ');if(v>=2)add(v,'dětem se podobná místa líbila ('+kk+')');else if(v<=-2)add(v,'děti podobná místa moc nebavila ('+kk+')')}}
  {const ls=p.t.filter(k=>LIKE[k]&&LIKE[k].n>=2).map(k=>LIKE[k].s/LIKE[k].n);if(ls.length){const v=Math.max(-15,Math.min(12,Math.round(ls.reduce((x,y)=>x+y,0)/ls.length*6)));const kk=p.t.filter(k=>LIKE[k]&&LIKE[k].n>=2).map(k=>SUB[k].toLowerCase()).join(', ');if(v>=3)add(v,'podobná místa hodnotíte dobře ('+kk+')');else if(v<=-3)add(v,'podobná místa vás moc nebavila ('+kk+')')}}
  const ik=p.t.filter(k=>(IGC[k]||0)>=2&&!IK().includes(k));
  if(ik.length){const n=Math.max(...ik.map(k=>IGC[k]));add(-Math.min(24,n*4),'podobná místa často skrýváte ('+ik.map(k=>SUB[k].toLowerCase()).join(', ')+')')}
@@ -767,7 +793,7 @@ const resClick=e=>{
  const u=e.target.closest('[data-unign]');if(u){e.stopPropagation();S.ign=S.ign.filter(x=>x!==u.dataset.unign);save();run();return}
  const w=e.target.closest('[data-wish]');if(w){e.stopPropagation();tog(S.wish,w.dataset.wish);w.textContent=S.wish.includes(w.dataset.wish)?'Na seznamu ✓':'Chceme někdy';if(S.wish.includes(w.dataset.wish)){w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop');toast('<b>Uloženo do Chceme někdy.</b> Až bude vhodný den, připomeneme vám ho mezi tipy.')}return}
  const b=e.target.closest('[data-been]');if(b){e.stopPropagation();const it=b.closest('.item')||document,st=it.querySelector('.stars[data-for="'+b.dataset.been+'"]');if(b.closest('.mlist')){b.closest('.mlist').hidden=true;const sb=st.querySelector('[data-r]');if(!sb){st.innerHTML='Jak se líbilo tentokrát? '+[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}" aria-label="${n} z 5">☆</button>`).join('')}st.hidden=false;return}st.hidden=!st.hidden;return}
- const r=e.target.closest('[data-r]');if(r){e.stopPropagation();const box=r.parentElement,id=box.dataset.for,te=+box.dataset.t||0;{const h={p:id,d:iso(new Date()),r:+r.dataset.r,again:+r.dataset.r>=4,te,tr:S.ask.tr};S.hist.push(h);verify(h)}S.wish=S.wish.filter(x=>x!==id);save();
+ const r=e.target.closest('[data-r]');if(r){e.stopPropagation();const box=r.parentElement,id=box.dataset.for,te=+box.dataset.t||0;{const h={p:id,d:iso(new Date()),w:ADULT()?'me':'fam',r:+r.dataset.r,again:+r.dataset.r>=4,te,tr:S.ask.tr};S.hist.push(h);verify(h)}S.wish=S.wish.filter(x=>x!==id);save();
   {const it=box.closest('.item')||document,ch=beenChip(id),bb=it.querySelector('.acts [data-been]');if(bb&&!bb.closest('.mlist'))bb.outerHTML=ch;const ac=it.querySelector('.acts .beenok');if(ac){ac.outerHTML=ch}const ml=it.querySelector('.acts .mlist');if(ml&&!ml.querySelector('[data-been]'))ml.insertAdjacentHTML('afterbegin',`<button type="button" data-been="${id}">Byli jsme tu znovu</button>`);const nb=it.querySelector('.acts .beenok');if(nb)nb.classList.add('fresh')}
   box.innerHTML=`${['','Škoda, příště líp.','Nic moc, příště líp.','Zapsáno.','Super výlet!','Skvělý výlet, to se povedlo!'][+r.dataset.r]} `+(te&&S.ask.tr!=='walk'?`<div class="ttq"><span>Cesta tam trvala asi ${fmt(te)}?</span><span class="ttb"><button type="button" data-tt="${S.hist.length-1}" data-v="${Math.round(te*.75)}">Kratší</button><button type="button" data-tt="${S.hist.length-1}" data-v="${te}">Sedí</button><button type="button" data-tt="${S.hist.length-1}" data-v="${Math.round(te*1.35)}">Delší</button></span></div>`:'');return}
  const tt=e.target.closest('[data-tt]');if(tt){e.stopPropagation();const v=+tt.dataset.v,h=S.hist[+tt.dataset.tt],q=tt.closest('.ttq');if(!(v>0)||!h)return;h.tt=v;save();tfCalc();if(q)q.innerHTML='<span class="sub">Díky, příště odhadneme cestu přesněji.</span>';return}
@@ -821,10 +847,12 @@ $('#saved').addEventListener('click',async e=>{const b=e.target.closest('[data-s
  const g=e.target.closest('[data-sgps]');if(g){g.textContent='…';try{const p=await getGPS();const o=S.profile.saved[+g.dataset.sgps];o.ll=[p[0],p[1]];o.ob=0;save();renderSaved()}catch(err){g.textContent='Chyba';alert(err.message)}}});
 $('#addsaved').onclick=()=>{S.profile.saved.push({n:'',a:'Praha 1 – Staré Město',ll:null});save();renderSaved()};
 renderSaved();
-function renderKids(){$('#kids').innerHTML=S.profile.kids.map((k,i)=>`<div class="kid"><input type="text" aria-label="Jméno" data-i="${i}" data-f="n" value="${esc(k.n)}" placeholder="Jméno"><input type="number" aria-label="Věk" min="0" max="18" data-i="${i}" data-f="a" value="${esc(k.a)}"><button class="x" type="button" data-del="${i}" aria-label="Odebrat">×</button></div>`).join('')||'<p class="sub">Zatím bez dětí, doporučení pak nehlídá věk.</p>'}
-$('#kids').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.profile.kids[t.dataset.i][t.dataset.f]=t.dataset.f==='a'?+t.value:t.value;save();if(!S.profile.pace)paceUI()});
+const MES=['měsíc','leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+const letTxt=a=>a===0?'do 1 roku':a===1?'1 rok':a<5?a+' roky':a+' let';
+function renderKids(){const Y=new Date().getFullYear();$('#kids').innerHTML=(S.profile.kids.length?'<p class="sub" style="font-size:13px;margin:0 0 8px">Rok narození stačí, věk si appka dopočítá sama a každý rok posune. Měsíc je nepovinný.</p>':'')+S.profile.kids.map((k,i)=>`<div class="kid"><input type="text" aria-label="Jméno" data-i="${i}" data-f="n" value="${esc(k.n)}" placeholder="Jméno"><input type="number" aria-label="Rok narození" min="${Y-25}" max="${Y}" data-i="${i}" data-f="y" value="${esc(k.y)}" placeholder="rok"><select aria-label="Měsíc narození" data-i="${i}" data-f="m">${MES.map((x,j)=>`<option value="${j}"${(k.m||0)===j?' selected':''}>${j?x:'–'}</option>`).join('')}</select><button class="x" type="button" data-del="${i}" aria-label="Odebrat">×</button><span class="kage">${k.y?letTxt(kidAge(k)):''}</span></div>`).join('')||'<p class="sub">Zatím bez dětí, doporučení pak nehlídá věk.</p>'}
+$('#kids').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;const k=S.profile.kids[t.dataset.i],f=t.dataset.f,Y=new Date().getFullYear();if(f==='n')k.n=t.value;else{const v=+t.value;if(f==='y'){if(!(v>=Y-25&&v<=Y))return;k.y=v}else k.m=v||0;k.a=kidAge(k);const ag=t.parentNode.querySelector('.kage');if(ag)ag.textContent=letTxt(k.a)}S.fam.t=Date.now();save();if(!S.profile.pace)paceUI()});
 $('#kids').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.profile.kids.splice(+b.dataset.del,1);save();renderKids()}});
-$('#addkid').onclick=()=>{S.profile.kids.push({n:'',a:5});save();renderKids()};
+$('#addkid').onclick=()=>{const y=new Date().getFullYear()-5;S.profile.kids.push({n:'',y,m:0,a:5});save();renderKids()};
 renderKids();
 const paceUI=()=>{$('#pacev').textContent=S.profile.pace?S.profile.pace+' min na km (vaše)':autoPace()+' min na km (odhad podle věku dětí)';$('#pace').value=S.profile.pace||autoPace()};
 $('#pace').oninput=e=>{S.profile.pace=+e.target.value;save();paceUI()};
@@ -837,7 +865,8 @@ $('#tfv').addEventListener('click',e=>{if(e.target.id==='tfreset'){S.hist.forEac
 tfUI();
 const walk=$('#walk');walk.value=S.profile.walk;const wl=()=>{$('#walkv').textContent=walk.value+' km'};wl();
 walk.oninput=()=>{S.profile.walk=+walk.value;wl();save()};
-$('#stroller').checked=S.profile.stroller;$('#stroller').onchange=e=>{S.profile.stroller=e.target.checked;save()};
+$('#kidlearn').checked=S.profile.kidLearn!==false;$('#kidlearn').onchange=e=>{S.profile.kidLearn=e.target.checked;save()};
+$('#stroller').checked=S.profile.stroller;$('#stroller').onchange=e=>{S.profile.stroller=e.target.checked;S.fam.str=Date.now();save()};
 $('#budget').value=S.profile.budget;$('#budget').onchange=e=>{S.profile.budget=+e.target.value;save()};
 
 // sbírka
@@ -872,19 +901,31 @@ function stats(){
  const pts=okv.length*20+(okn-okv.length)*5+(vis.length-okv.length)*4+Math.max(0,S.hist.length-okn-(vis.length-okv.length))*1+kv.size*30+ov.size*15+zn*2;
  return {vis,kr,ok,zn,pts,okv}}
 function badge(name,n,t,sub,c){const i=tierOf(n,t),next=t[i+1];return `<div class="bd"><i class="${i<0?'off':''}" style="background:${i<0?'':TCOL[i]}">${c?ico(c,24):`<b style="font:900 16px Nunito,sans-serif">${i<0?'–':i+1}</b>`}</i><span><b>${esc(name)}</b><small>${i<0?'zatím nic':TIERS[i]} · ${n}${next!=null?' / '+next+' do '+TGEN[i+1]:' · maximum'}${sub?' · '+sub:''}</small></span></div>`}
+// fotky v dětském pasu: zmenšené, jen v telefonu (IndexedDB), klíč dítě|místo
+const PHC={};let PHDB=null;
+const phDb=()=>PHDB||(PHDB=new Promise((ok,ko)=>{try{const r=indexedDB.open('kamdnes-foto',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}));
+const phTx=async(m,f)=>{const db=await phDb();return new Promise((ok,ko)=>{const t=db.transaction('f',m),q=f(t.objectStore('f'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>ko(t.error)})};
+const phLoad=async()=>{try{const db=await phDb();await new Promise(ok=>{const c=db.transaction('f').objectStore('f').openCursor();c.onsuccess=()=>{const x=c.result;if(!x)return ok();PHC[x.key]=x.value;x.continue()};c.onerror=()=>ok()})}catch(e){}};
+const phShrink=f=>new Promise((ok,ko)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=480,s=Math.min(1,z/Math.min(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL('image/jpeg',.8))};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('Fotku se nepodařilo načíst.'))};im.src=u});
+function phPick(key){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const d=await phShrink(f);await phTx('readwrite',o=>o.put(d,key));PHC[key]=d;$('#sheet').hidden=true;renderSb()}catch(e){alert(e.message||'Fotku se nepodařilo uložit.')}};i.click()}
+function phSheet(key,name){const d=document.createElement('div');const ph=PHC[key];
+ d.innerHTML=ph?`<img class="phbig" src="${ph}" alt=""><p class="sub" style="font-size:13px">Fotka je jen v tomhle telefonu.</p><div class="acts"><button type="button" class="small" data-pn>Vyměnit fotku</button><button type="button" class="small" data-pdel>Smazat fotku</button></div>`:`<p>Přidejte fotku, ať si ${esc(key.split('|')[0]||'dítě')} připomene, jak to tam vypadalo. Fotka se zmenší a zůstane jen v tomhle telefonu.</p><div class="acts"><button type="button" class="small" data-pn>Vybrat fotku</button></div>`;
+ d.onclick=async e=>{if(e.target.closest('[data-pn]'))phPick(key);else if(e.target.closest('[data-pdel]')){try{await phTx('readwrite',o=>o.delete(key))}catch(x){}delete PHC[key];$('#sheet').hidden=true;renderSb()}};
+ if(!ph){phPick(key);return}sheet(name,d)}
+phLoad().then(()=>{if(Object.keys(PHC).length&&$('#pasy')&&$('#pasy').innerHTML)renderSb()});
 function renderSb(){
  const st=stats(),li=LV.filter(l=>st.pts>=l[0]).length-1,nx=LV[li+1];
  const nr=RANK.find(r=>r[0]>li+1);$('#lvl').innerHTML=`<div class="big">${li+1}</div><h2>${LV[li][1]} · úroveň ${li+1} z 60</h2><div class="sub">${st.pts.toLocaleString('cs')} bodů${nx?' · do úrovně '+(li+2)+' zbývá '+(nx[0]-st.pts).toLocaleString('cs'):' · maximum'}${nr?' · titul „'+nr[1]+'“ od úrovně '+nr[0]:''}</div><div class="bar"><i style="width:${nx?Math.round((st.pts-LV[li][0])/(nx[0]-LV[li][0])*100):100}%"></i></div><div class="sub" style="grid-column:1/-1;font-size:13px">Body: nové místo 20, návrat 5, nový kraj 30, nový okres 15, turistická známka 2. Plné body jen za výlety naplánované v appce (Trasa) nebo zapsané přímo na místě. Místa zapsaná zpětně nebo z importu dávají 4 body, ale na mapě krajů i v odznacích se počítají.</div>`;
  $('#kraje').innerHTML=KRAJE.map(([k,c,r])=>{const n=st.vis.filter(p=>p.kraj===k).length,tot=P.filter(p=>p.kraj===k).length,pc=tot?Math.round(n/tot*100):0,al=n?0.25+0.75*pc/100:0;return `<div class="kr" style="grid-column:${c+1};grid-row:${r+1};background:${n?'color-mix(in srgb,#2f5d50 '+Math.round(al*100)+'%,var(--card))':'var(--card)'};color:${al>0.55?'#fff':'var(--ink)'}"><b>${k}</b><span>${mist(n)}${tot?' · '+pc+' %':''}</span></div>`}).join('');
  $('#okresy').textContent=`Kraje ${st.kr.size}/14 · okresy ${st.ok.size}/76. Procenta jsou z míst v databázi appky.`;
  const znP=P.filter(p=>p.zn);
- $('#zn').innerHTML=`<div class="stats" style="margin:0 0 6px"><div><b>${st.zn}</b><span>známek celkem</span></div><div><b>${znP.filter(hasZn).length}/${znP.length}</b><span>známkových míst v appce</span></div></div>`+badge('Sběratel známek',st.zn,[10,50,100,250,500,1000,2000].slice(0,5).concat([]),'')+`<p class="sub" style="font-size:13px;margin:8px 0 0">Známky z turisticke-znamky.cz (česká známková místa). Stupně: 10, 50, 100, 250, 500, dál 1 000 a 2 000. V „Kam dnes“ můžete hledat jen místa se známkou, kterou nemáte.</p>`;
+ $('#zn').innerHTML=`<div class="stats" style="margin:0 0 6px"><div><b>${st.zn}</b><span>známek celkem</span></div><div><b>${znP.filter(hasZn).length}/${znP.length}</b><span>známkových míst v appce</span></div></div>`+badge('Sběratel známek',st.zn,[25,100,300,800,1500].concat([]),'')+`<p class="sub" style="font-size:13px;margin:8px 0 0">Známky z turisticke-znamky.cz (česká známková místa). Stupně: 25, 100, 300, 800 a 1 500. V „Kam dnes“ můžete hledat jen místa se známkou, kterou nemáte.</p>`;
  $('#zncount').value=S.zncount||0;
  const cnt=k=>st.vis.filter(p=>p.t.includes(k)).length;
- $('#badges').innerHTML=`<div class="gt">Celkově</div><div class="bg">${badge('Výletů celkem',S.hist.length,[1,10,25,50,100,250,500,1000].slice(0,5))}${badge('Různých míst',st.vis.length,[5,25,100,250,500])}${badge('Kraj po kraji',st.kr.size,[2,5,8,11,14])}${badge('Okres po okresu',st.ok.size,[5,15,30,50,76])}</div>`+
+ $('#badges').innerHTML=`<div class="gt">Celkově</div><div class="bg">${badge('Výletů celkem',S.hist.length,[1,10,25,50,100,250,500,1000].slice(0,5))}${badge('Různých míst',st.vis.length,[10,50,150,400,800])}${badge('Kraj po kraji',st.kr.size,[2,5,8,11,14])}${badge('Okres po okresu',st.ok.size,[5,15,30,50,76])}</div>`+
   Object.entries(CAT).map(([c,[n,sub]])=>`<div class="gt" style="--gc:${GCOL[c]}">${ico(c)}${n}</div><div class="bg">${Object.entries(sub).map(([k,v])=>badge(BNAME[k]||v,cnt(k),thr(k),BNAME[k]?v:'',c)).join('')}</div>`).join('');
  const kids=S.profile.kids.filter(k=>k.n);
- $('#pasy').innerHTML=kids.length?kids.map(k=>{const my=S.pass[k.n]||{};return `<div class="pas"><h3>Pas: ${esc(k.n)}</h3>${st.vis.length?`<div class="st">${st.vis.map((p,i)=>{const c=SUBCAT[p.t[0]],col=GCOL[c];const d=S.hist.filter(h=>h.p===p.id).map(h=>h.d).sort()[0];return `<button type="button" class="stamp" data-kid="${esc(k.n)}" data-p="${p.id}" style="--c:${col};--r:${((i*37)%13)-6}deg">${ico(c,20)}<b>${esc(p.n.split(/[,(]/)[0])}</b><small>${dfmt(d)}</small><span>${['·','😀','🙂','😐'][my[p.id]||0]}</span></button>`}).join('')}</div>`:'<p class="sub">Zatím žádné razítko.</p>'}</div>`}).join(''):'<p class="sub">Přidejte děti v profilu a každé dostane svůj pas.</p>';
+ $('#pasy').innerHTML=kids.length?kids.map(k=>{const my=S.pass[k.n]||{};const kv=[...new Set(S.hist.filter(h=>kidHas(k,h)).map(h=>h.p))].filter(id=>byId[id]).map(id=>byId[id]);return `<div class="pas"><h3>Pas: ${esc(k.n)}</h3>${kv.length?`<div class="st">${kv.map((p,i)=>{const c=SUBCAT[p.t[0]],col=GCOL[c];const hh=S.hist.filter(h=>h.p===p.id&&kidHas(k,h)),d=hh.filter(hKnown).map(h=>h.d).sort()[0];const ph=PHC[k.n+'|'+p.id],sm=my[p.id]||0;return `<div class="stw" style="--c:${col};--r:${((i*37)%13)-6}deg"><button type="button" class="stamp${ph?' hasph':''}" data-kid="${esc(k.n)}" data-p="${p.id}" aria-label="${esc(p.n)}: změnit smajlík">${ph?`<img src="${ph}" alt="">`:ico(c,20)}<span class="stt"><b>${esc(p.n.split(/[,(]/)[0])}</b><small>${d?dfmt(d):'datum neznámé'}</small></span></button><span class="smi${sm?'':' off'}" aria-hidden="true">${['☺','😀','🙂','😐'][sm]}</span><button type="button" class="camb" data-phk="${esc(k.n)}" data-php="${p.id}" aria-label="${ph?'Fotka místa':'Přidat fotku'}">${lic('foto',16)}</button></div>`}).join('')}</div>`:`<p class="sub">Zatím žádné razítko. Do pasu patří výlety s dětmi od narození dítěte${S.hist.length?'; u starších výletů můžete v Moje místa nastavit, že jste byli s dětmi':''}.</p>`}</div>`}).join(''):'<p class="sub">Přidejte děti v profilu a každé dostane svůj pas.</p>';
 }
 const parseNums=t=>{const out=new Set();String(t).replace(/(\d{1,5})\s*[-–]\s*(\d{1,5})|(\d{1,5})/g,(m,a,b,c)=>{if(c)out.add(+c);else{a=+a;b=+b;if(b>=a&&b-a<=500)for(let i=a;i<=b;i++)out.add(i)}});return [...out]};
 const csvNums=t=>{const rows=csvRows(t.replace(/;/g,','));if(!rows.length)return [];const h=rows[0].map(x=>norm(x));let ci=h.findIndex(x=>/cislo|number|c znamky/.test(x));const body=ci<0?rows:rows.slice(1);if(ci<0)ci=0;return body.map(r=>parseInt(String(r[ci]).replace(/\D/g,''),10)).filter(n=>n>0&&n<100000)};
@@ -904,7 +945,7 @@ const addNums=ns=>{let n=0,v=0;const mark=$('#znvis')?$('#znvis').checked:true;n
 $('#znadd').onclick=()=>{addNums(parseNums($('#zntxt').value));$('#zntxt').value=''};
 $('#znfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let t=await f.text();if(/\ufffd/.test(t)){t=new TextDecoder('windows-1250').decode(await f.arrayBuffer())}addNums(csvNums(t));e.target.value=''};
 $('#zncount').onchange=e=>{S.zncount=Math.max(0,+e.target.value||0);save();renderSb()};
-$('#pasy').addEventListener('click',e=>{const b=e.target.closest('.stamp');if(!b)return;const k=b.dataset.kid;S.pass[k]=S.pass[k]||{};S.pass[k][b.dataset.p]=((S.pass[k][b.dataset.p]||0)%3)+1;save();renderSb()});
+$('#pasy').addEventListener('click',e=>{const c=e.target.closest('.camb');if(c){const p=byId[c.dataset.php];phSheet(c.dataset.phk+'|'+c.dataset.php,p?p.n:'Fotka');return}const b=e.target.closest('.stamp');if(!b)return;const k=b.dataset.kid;S.pass[k]=S.pass[k]||{};S.pass[k][b.dataset.p]=((S.pass[k][b.dataset.p]||0)%3)+1;save();renderSb()});
 
 // moje místa
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -914,17 +955,40 @@ const finder=(inp,dl)=>{inp.addEventListener('input',()=>{const q=norm(inp.value
 finder($('#hp'),$('#hpl'));finder($('#wp'),$('#wpl'));
 const pid=inp=>BYL.get(inp.value);
 $('#hd').value=iso(new Date());
-$('#hadd').onclick=()=>{const id=pid($('#hp'));if(!id){alert('Vyberte místo ze seznamu.');return}S.hist.push({p:id,d:$('#hd').value||iso(new Date()),r:+$('#hr').value,again:$('#ha').checked});save();renderHist()};
+$('#hadd').onclick=()=>{const id=pid($('#hp'));if(!id){alert('Vyberte místo ze seznamu.');return}S.hist.push({p:id,d:$('#hd').value||iso(new Date()),w:$('#hw').value,r:+$('#hr').value,again:$('#ha').checked});save();renderHist()};
 $('#wadd').onclick=()=>{const v=pid($('#wp'));if(!v){alert('Vyberte místo ze seznamu.');return}if(!S.wish.includes(v))S.wish.push(v);save();renderHist()};
+let HLIM=50;
 function renderHist(){
- const H=[...S.hist].map((h,i)=>({...h,i})).sort((a,b)=>b.d.localeCompare(a.d));
  const uniq=new Set(S.hist.map(h=>h.p)).size;
  $('#stats').innerHTML=`<div><b>${S.hist.length}</b><span>zapsaných výletů</span></div><div><b>${uniq}</b><span>různých míst</span></div><div><b>${S.wish.length}</b><span>na seznamu Chceme někdy</span></div><div><b>${P.length-uniq}</b><span>míst čeká na objevení</span></div>`;
- $('#htb').innerHTML=H.map(h=>{const p=byId[h.p];if(!p)return'';const [y,m,d]=String(h.d).split('-');return `<tr><td><b>${esc(p.n)}</b>${h.src?'<br><span class="sub" style="font-size:13px">z importu '+esc(h.src)+'</span>':''}</td><td>${+d}. ${+m}. ${esc(y)}</td><td style="color:#e0a100">${'★'.repeat(h.r)}${'☆'.repeat(5-h.r)}</td><td>${h.again?'Ano':'Ne'}</td><td><button class="x" type="button" data-hdel="${h.i}" aria-label="Smazat">×</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Zatím nic zapsaného.</td></tr>';
+ // filtry navštívených
+ const yrs=[...new Set(S.hist.filter(hKnown).map(h=>String(h.d).slice(0,4)))].sort().reverse(),fy=$('#hfy'),fc=$('#hfc'),vy=fy.value,vc=fc.value;
+ fy.innerHTML='<option value="">Kdykoli</option>'+yrs.map(y=>`<option${y===vy?' selected':''}>${y}</option>`).join('')+(S.hist.some(h=>!hKnown(h))?`<option value="nd"${vy==='nd'?' selected':''}>Bez data</option>`:'');
+ const cs=[...new Set(S.hist.map(h=>byId[h.p]&&SUBCAT[byId[h.p].t[0]]).filter(Boolean))];
+ fc.innerHTML='<option value="">Všechny druhy</option>'+Object.entries(CAT).filter(([c])=>cs.includes(c)).map(([c,v])=>`<option value="${c}"${c===vc?' selected':''}>${esc(v[0])}</option>`).join('');
+ const q=norm($('#hq').value||''),fw=$('#hfw').value,so=$('#hfs').value;
+ let H=S.hist.map((h,i)=>({h,i})).filter(({h})=>{const p=byId[h.p];if(!p)return false;if(q&&!norm(p.n).includes(q))return false;if(fw&&(fw==='fam')!==hFam(h))return false;if(fy.value==='nd'?hKnown(h):fy.value&&(!hKnown(h)||!String(h.d).startsWith(fy.value)))return false;if(fc.value&&SUBCAT[p.t[0]]!==fc.value)return false;return true});
+ const dk=x=>hKnown(x.h)?x.h.d:'0000';
+ H.sort(so==='old'?(a,b)=>dk(a).localeCompare(dk(b)):so==='best'?(a,b)=>b.h.r-a.h.r||dk(b).localeCompare(dk(a)):so==='az'?(a,b)=>byId[a.h.p].n.localeCompare(byId[b.h.p].n,'cs'):(a,b)=>dk(b).localeCompare(dk(a)));
+ $('#hcnt').textContent=H.length===S.hist.length?mist(H.length).replace(/míst[oa]?$/,m=>({místo:'výlet',místa:'výlety',míst:'výletů'})[m]):H.length+' z '+S.hist.length;
+ const filt=q||fw||fy.value||fc.value;
+ $('#hbulk').innerHTML=filt&&H.length&&S.profile.kids.length?`Vyfiltrovaným (${H.length}) nastavit: <button type="button" class="linkb" data-hball="fam">s dětmi</button> · <button type="button" class="linkb" data-hball="me">bez dětí</button>`:'';
+ $('#htb').innerHTML=H.slice(0,HLIM).map(({h,i})=>{const p=byId[h.p],kn=hKnown(h),fm=hFam(h);return `<tr><td><b>${esc(p.n)}</b>${h.src?'<br><span class="sub" style="font-size:13px">z importu '+esc(h.src)+'</span>':''}</td><td><input type="date" class="hdate" data-hi="${i}" value="${kn?esc(h.d):''}" aria-label="Datum výletu">${kn?'':'<br><span class="sub" style="font-size:12px">datum neznámé</span>'}</td><td><select class="hwho" data-hi="${i}" aria-label="S kým"><option value="fam"${fm?' selected':''}>S dětmi</option><option value="me"${fm?'':' selected'}>Bez dětí</option></select>${h.w?'':'<br><span class="sub" style="font-size:12px">odhad</span>'}</td><td><select class="hrate" data-hi="${i}" aria-label="Hodnocení">${[5,4,3,2,1].map(n=>`<option value="${n}"${+h.r===n?' selected':''}>${'★'.repeat(n)+'☆'.repeat(5-n)}</option>`).join('')}</select></td><td><label class="check hag"><input type="checkbox" class="hagain" data-hi="${i}"${h.again?' checked':''}> Znovu</label></td><td><button class="x" type="button" data-hdel="${i}" aria-label="Smazat">×</button></td></tr>`}).join('')||`<tr><td colspan="6" class="empty">${S.hist.length?'Filtru nic neodpovídá.':'Zatím nic zapsaného.'}</td></tr>`;
+ $('#hmore').innerHTML=H.length>HLIM?`<button type="button" class="small nearmore" data-hmore>Zobrazit další (${H.length-HLIM})</button>`:'';
+ $('#ignn').textContent=S.ign.length?'('+S.ign.length+')':'';
  $('#ign').innerHTML=S.ign.length?S.ign.map(id=>byId[id]?`<div class="kid" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><b>${esc(byId[id].n)}</b><br><span class="sub" style="font-size:13px">${byId[id].t.map(k=>SUB[k]).join(', ')} · ${esc(byId[id].okres)}</span></span><button class="small" type="button" data-unign="${id}">Vrátit</button></div>`:'').join(''):'<p class="sub">Zatím nic. U doporučení klepněte na „Nezajímá nás“ a místo se přestane nabízet.</p>';
  $('#wish').innerHTML=S.wish.map(id=>byId[id]?`<div class="kid" style="grid-template-columns:minmax(0,1fr) 44px;align-items:center"><span><b>${esc(byId[id].n)}</b></span><button class="x" type="button" data-wdel="${id}" aria-label="Odebrat">×</button></div>`:'').join('')||'<p class="sub">Seznam je prázdný.</p>';
+ $('#hw').value=S.profile.kids.length&&!ADULT()?'fam':'me';
 }
-$('#htb').addEventListener('click',e=>{const b=e.target.closest('[data-hdel]');if(b){S.hist.splice(+b.dataset.hdel,1);save();renderHist()}});
+const hChanged=()=>{save();try{renderSb()}catch(e){}renderHist()};
+$('#htb').addEventListener('click',e=>{const b=e.target.closest('[data-hdel]');if(b){S.hist.splice(+b.dataset.hdel,1);hChanged()}});
+$('#htb').addEventListener('change',e=>{const t=e.target,h=S.hist[+t.dataset.hi];if(!h)return;
+ if(t.classList.contains('hdate')){if(!/^\d{4}-\d\d-\d\d$/.test(t.value))return;h.d=t.value;h.de=1;if(!h.w&&!hFam(h))h.w='me'}else if(t.classList.contains('hwho'))h.w=t.value;else if(t.classList.contains('hrate'))h.r=+t.value;else if(t.classList.contains('hagain'))h.again=t.checked;hChanged()});
+['#hq','#hfw','#hfy','#hfc','#hfs'].forEach(x=>$(x).addEventListener(x==='#hq'?'input':'change',()=>{HLIM=50;renderHist()}));
+$('#hmore').addEventListener('click',e=>{if(e.target.closest('[data-hmore]')){HLIM+=100;renderHist()}});
+$('#hbulk').addEventListener('click',e=>{const b=e.target.closest('[data-hball]');if(!b)return;const fw=$('#hfw').value,fy=$('#hfy').value,fc=$('#hfc').value,q=norm($('#hq').value||'');let n=0;
+ S.hist.forEach(h=>{const p=byId[h.p];if(!p)return;if(q&&!norm(p.n).includes(q))return;if(fw&&(fw==='fam')!==hFam(h))return;if(fy==='nd'?hKnown(h):fy&&(!hKnown(h)||!String(h.d).startsWith(fy)))return;if(fc&&SUBCAT[p.t[0]]!==fc)return;h.w=b.dataset.hball;n++});
+ hChanged();toast(`Nastaveno u ${n} výletů.`)});
 $('#ign').addEventListener('click',e=>{const b=e.target.closest('[data-unign]');if(b){S.ign=S.ign.filter(x=>x!==b.dataset.unign);save();renderHist()}});
 $('#wish').addEventListener('click',e=>{const b=e.target.closest('[data-wdel]');if(b){tog(S.wish,b.dataset.wdel);renderHist()}});
 
@@ -1004,7 +1068,7 @@ function intro(i){let m=document.getElementById('intro');if(!m){m=document.creat
  const end=()=>{m.hidden=true;S.intro=1;onbHint();if(!pr.ints.length)pr.ints=[...DEF.profile.ints];save();renderKids();typeof drawInts==='function'&&drawInts();typeof paceUI==='function'&&paceUI();$('#addr').value=pr.ll&&pr.lls!=='obec'?'':pr.addr;homeNote()};
  m.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.age!=null){const a=+b.dataset.age,on=b.getAttribute('aria-pressed')==='true';S.ask.who='kids';m.querySelector('[data-solo]').setAttribute('aria-pressed','false');
-   if(on){pr.kids=pr.kids.filter(k=>{const x=+k.a;return (x<3?0:x<6?3:x<10?6:x<15?10:15)!==a})}else pr.kids.push({n:'',a:{0:1,3:4,6:7,10:12,15:16}[a]});
+   if(on){pr.kids=pr.kids.filter(k=>{const x=+k.a;return (x<3?0:x<6?3:x<10?6:x<15?10:15)!==a})}else{const aa={0:1,3:4,6:7,10:12,15:16}[a];pr.kids.push({n:'',a:aa,y:new Date().getFullYear()-aa,m:0})}
    b.setAttribute('aria-pressed',String(!on));save();return}
   if(b.dataset.solo!=null){const on=b.getAttribute('aria-pressed')!=='true';S.ask.who=on?'adults':'kids';b.setAttribute('aria-pressed',String(on));if(on)m.querySelectorAll('[data-age]').forEach(x=>x.setAttribute('aria-pressed','false'));save();return}
   if(b.dataset.int){const k=b.dataset.int,L=S.ask.who==='adults'?pr.intsA:pr.ints,on=L.includes(k);if(on)L.splice(L.indexOf(k),1);else L.push(k);b.setAttribute('aria-pressed',String(!on));save();cnt();return}
