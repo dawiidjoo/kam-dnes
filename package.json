@@ -1,0 +1,7 @@
+{
+  "name": "kam-dnes",
+  "private": true,
+  "description": "Kam dnes – rodinné výlety po Česku (statická PWA)",
+  "scripts": { "test": "node --test --test-concurrency=1 tests/smoke.test.cjs tests/sync.test.cjs" },
+  "devDependencies": { "jsdom": "^24.1.3" }
+}

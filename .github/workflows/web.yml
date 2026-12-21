@@ -55,7 +55,7 @@ jobs:
       - name: Připravit web
         run: |
           mkdir _site
-          cp -r index.html styles.css app.js stack.js config.js sw.js manifest.webmanifest icons vendor data _site/
+          cp -r index.html styles.css js stack.js config.js sw.js manifest.webmanifest icons vendor data _site/
           rm -f _site/data/curated.json _site/data/wiki-cache.json _site/data/okresy.json
           sed -i "s/kamdnes-v1/kamdnes-$(git rev-parse --short HEAD)/" _site/sw.js
           if [ -n "${{ secrets.MAPY_KEY }}" ]; then

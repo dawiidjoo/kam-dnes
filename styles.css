@@ -448,3 +448,4 @@ details.fgrp.mini>summary{font:800 17px Nunito,sans-serif;color:var(--ink)}
 details.mini>summary{display:flex;align-items:center}
 details.fgrp.mini>summary::after{display:none}
 details.fgrp.mini>summary{font:800 17px Nunito,sans-serif;color:var(--ink)}
+#lrnsrc.off{opacity:.5}

@@ -94,6 +94,19 @@
 <div class="head2"><h2>Nastavení</h2><span class="sub">Vše se ukládá jen v tomto zařízení</span></div>
 <div id="slist" class="slist"></div>
 <div class="sgrps">
+<div class="spage" id="g-uceni" data-t="Jak se appka učí" data-s="hodnocení, smajlíky dětí, čas cesty" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Jak se appka učí</h2></div><div class="sbody">
+<p class="hint" style="margin-top:0">Doporučení se postupně přizpůsobují vaší rodině. Všechno se počítá jen v tomto telefonu, nic se nikam neposílá.</p>
+<section class="fgrp"><label class="check" style="font-weight:800"><input type="checkbox" data-lrn="all"> Přizpůsobovat doporučení naší rodině</label><p class="hint">Když učení vypnete, appka doporučuje jen podle vašeho nastavení (zájmy, děti, potřeby) a zadání výletu. Nic z naučeného se nesmaže, jen se nepoužívá.</p></section>
+<section class="fgrp" id="lrnsrc"><h3>Z čeho se smí učit</h3>
+<label class="check"><input type="checkbox" data-lrn="rate"> Hodnocení výletů (hvězdičky)</label><p class="hint">Podobná místa, která se vám líbila, dostanou přednost.</p>
+<label class="check"><input type="checkbox" data-lrn="ign"> Nezajímá nás</label><p class="hint">Podobná místa půjdou níž. Samotná místa označená „Nezajímá nás“ appka nenabídne nikdy, ani když je tohle vypnuté.</p>
+<label class="check"><input type="checkbox" data-lrn="duel"> Souboj „Tohle, nebo tohle?“</label><p class="hint">Co v souboji vybíráte, dostane přednost.</p>
+<label class="check"><input type="checkbox" data-lrn="time"> Skutečná délka cesty</label><p class="hint">Odhady času cesty se upraví podle toho, jak dlouho jste opravdu jeli.</p>
+<label class="check"><input type="checkbox" data-lrn="kids"> Smajlíky v dětských pasech</label><p class="hint">Vliv je menší než u vašeho hodnocení.</p>
+</section>
+<input type="checkbox" id="kidlearn" hidden>
+<section class="fgrp"><h3>Čas cesty</h3><div class="hint" id="tfv"></div></section>
+</div></div>
 <div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div><label class="f">Hlavní obrazovka</label><div class="chips" id="hmode"></div><p class="sub" style="font-size:13px">Nová: velké fotky a řádky tipů, formulář pod „Upravit“. Původní: formulář a seznam.</p></div></div>
 <div class="spage" id="g-rodina" data-t="Rodina a potřeby" data-s="děti, chůze, kočárek, WC, rozpočet" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Rodina a potřeby</h2></div><div class="sbody">
 <section class="fgrp"><h3>Děti</h3><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button></section>
@@ -109,10 +122,6 @@
 <label class="f" for="budget">Vstupné pro celou rodinu</label>
 <select id="budget"><option value="0">Neřešíme</option><option value="1000">Do 1 000 Kč</option><option value="500">Do 500 Kč</option><option value="-1">Jen zdarma</option></select>
 </section>
-<details class="fgrp mini"><summary>Jak se appka učí</summary>
-<label class="check" style="margin-top:10px"><input type="checkbox" id="kidlearn"> Učit se ze smajlíků v dětských pasech</label><p class="hint">Když se dětem nějaký druh míst líbí 😀, appka ho nabídne o něco častěji, když nebaví 😐, méně. Vliv je menší než u vašeho hodnocení.</p>
-<div class="hint" id="tfv"></div><p class="hint">Všechno zůstává jen v tomto telefonu.</p>
-</details>
 </div></div>
 <div class="spage" id="g-domov" data-t="Domov a uložená místa" data-s="odkud vyrážíme" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Domov a uložená místa</h2></div><div class="sbody">
 <label class="f" for="addr">Kde bydlíme (obec nebo čtvrť)</label>
@@ -130,11 +139,11 @@
 <div id="impres" style="margin-top:12px"></div><h3>Turistické známky</h3><p class="sub" style="font-size:14px;margin-top:0">Máte sbírku na papíře? Nejrychlejší je opsat čísla, i po řadách: „1-40, 52, 118“. Appka je spáruje s místy.</p><label class="f" for="zntxt">Čísla známek, které máte</label><div class="row"><div><input type="text" id="zntxt" placeholder="např. 1, 15, 230-235" inputmode="numeric"></div><div><button class="small" type="button" id="znadd">Přidat</button></div></div><label class="check" style="margin-top:8px"><input type="checkbox" id="znvis" checked> Místa ke známkám označit jako navštívená</label><label class="f" for="znq">Nebo najít známku podle názvu místa</label><input type="text" id="znq" placeholder="Třeba Karlštejn nebo 1712" autocomplete="off"><label class="small" style="display:inline-flex;align-items:center;margin-top:8px">Nahrát export z turisticke-znamky.cz (CSV)<input type="file" id="znfile" accept=".csv,text/csv" hidden></label><p class="sub" style="font-size:13px">Na turisticke-znamky.cz se přihlaste, vyfiltrujte „Mám ve sbírce“ a dejte Exportovat do souboru → CSV.</p><div id="znres"></div>
 <label class="f" for="zncount">Nebo jen počet známek mimo appku</label>
 <input type="number" id="zncount" min="0" max="7000" inputmode="numeric"></div></div>
-<div class="spage" id="g-zaloha" data-t="Záloha a druhý telefon" data-s="heslo, sdílení, obnova" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Záloha a druhý telefon</h2></div><div class="sbody"><h3>Heslo k souborům</h3><p class="sub" style="font-size:14px">Záloha i soubor pro druhý telefon obsahují jména dětí a vaše výlety. S heslem budou zašifrované a bez něj je nikdo nepřečte. Heslo se nikam neukládá, takže si ho zapamatujte. Bez něj zálohu neobnovíte.</p><input type="password" id="pw" autocomplete="new-password" placeholder="Heslo (aspoň 6 znaků)" style="max-width:320px">
+<div class="spage" id="g-zaloha" data-t="Záloha a druhý telefon" data-s="heslo, sdílení, obnova" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Záloha a druhý telefon</h2></div><div class="sbody"><h3>Heslo k souborům</h3><p class="sub" style="font-size:14px">Záloha i soubor pro druhý telefon obsahují jména dětí, vaše výlety a fotky z dětských pasů. S heslem budou zašifrované a bez něj je nikdo nepřečte. Heslo se nikam neukládá, takže si ho zapamatujte. Bez něj zálohu neobnovíte.</p><input type="password" id="pw" autocomplete="new-password" placeholder="Heslo (aspoň 6 znaků)" style="max-width:320px">
 <h3>Druhý telefon</h3><p class="sub" style="font-size:14px">Pošlete si výlety, seznamy a sbírku mezi telefony (třeba přes WhatsApp nebo e-mail). Na druhém telefonu je „Sloučit“ přidá k tamním, nic nesmaže.</p><div class="row"><div><button class="small" type="button" id="shr">Poslat do druhého telefonu</button></div><div><label class="small" style="display:inline-flex;align-items:center">Sloučit ze souboru<input type="file" id="mrg" accept=".json,application/json" hidden></label></div></div><div id="mrgres"></div>
 <h3>Záloha</h3><p class="sub" style="font-size:14px">Profil, historie a sbírka jsou jen v tomto zařízení. Zálohu si uložte třeba do cloudu.</p><div class="row"><div><button class="small" type="button" id="bkp">Stáhnout zálohu</button></div><div><label class="small" style="display:inline-flex;align-items:center">Obnovit ze zálohy<input type="file" id="rst" accept=".json" hidden></label></div></div>
 </div></div>
-<div class="spage" id="g-data" data-t="Data a aktualizace" data-s="stáří dat, co je v zařízení" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Data a aktualizace</h2></div><div class="sbody"><div id="dstat"></div>
+<div class="spage" id="g-data" data-t="Data a aktualizace" data-s="stáří dat, co je v zařízení" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Data a aktualizace</h2></div><div class="sbody"><div id="dstat"></div><p class="hint" id="appver" style="margin-top:12px"></p>
 <button class="go" type="button" id="upd">Aktualizovat data</button>
 <div id="prog" style="margin-top:14px"></div><table><thead><tr><th>Kategorie</th><th>Míst</th></tr></thead><tbody id="pkg"></tbody></table>
 <p class="sub" style="font-size:14px">Počasí se nestahuje dopředu. Když jste zrovna online, appka si vezme předpověď z Open-Meteo, jinak ho volíte ručně. Podkladová mapa se načítá z internetu a dlaždice, které jste už viděli, zůstanou v mezipaměti. Navigaci předá do appky Mapy.com, která má vlastní offline mapy.</p></div></div>
@@ -190,7 +199,7 @@
 
 </div>
 </div>
-<div class="card" style="margin-top:20px"><div class="head2"><h2>Odznaky</h2><span class="sub">Bronz, stříbro, zlato, platina, legenda. Velké kategorie mají vyšší laťku.</span></div><div id="badges"></div></div>
+<div class="card" style="margin-top:20px"><div class="head2"><h2>Odznaky</h2><span class="sub">Bronz, stříbro, zlato, platina, legenda. Laťka odpovídá tomu, kolik takových míst v Česku je: legenda je zhruba 75 % z nich (nejvýš 400).</span></div><div id="badges"></div></div>
 <div class="card" style="margin-top:20px"><div class="head2"><h2>Cestovní pasy</h2><span class="sub">Za každé navštívené místo razítko. Klepnutím dítě zvolí, jak se mu líbilo. Fotku místa přidáte ikonou fotoaparátu, zůstane jen v telefonu.</span></div><div id="pasy"></div></div>
 </section>
 
@@ -201,7 +210,7 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="config.js"></script>
 <script src="stack.js"></script>
-<script src="app.js"></script>
+<script src="js/start.js"></script>
 <div class="modal sheet" id="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sht"><div class="shead"><b id="sht"></b><button type="button" class="x" data-shclose aria-label="Zavřít">×</button></div><div id="shb"></div></div></div>
 </body>
 </html>
