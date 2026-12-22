@@ -35,6 +35,8 @@ test('úpravy a smazání z druhého telefonu se přenesou',async()=>{
  a.hist();await sl(200);
  // telefon A: zoo přehodnotí na 2 hvězdičky, Karlštejn smaže, přidá Kokořín do Chceme někdy
  const zi=a.S().hist.findIndex(h=>h.p==='zoopraha'),ki=a.S().hist.findIndex(h=>h.p==='karlstejn');
+ // úpravy jsou schované pod „Upravit“
+ a.doc.querySelector(`#htb [data-hed="${zi}"]`).click();a.doc.querySelector(`#htb [data-hed="${ki}"]`).click();
  const sel=a.doc.querySelector(`#htb .hrate[data-hi="${zi}"]`);sel.value='2';sel.dispatchEvent(new a.w.Event('change',{bubbles:true}));
  a.doc.querySelector(`#htb [data-hdel="${ki}"]`).click();
  a.doc.querySelector('#wp').value='Kokořínsko';

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zásady soukromí – Prostěven</title>
+<title>Zásady soukromí a podmínky užívání – Prostěven</title>
 <meta name="description" content="Jak appka Prostěven zachází s vašimi údaji: všechno zůstává ve vašem telefonu.">
 <meta name="theme-color" content="#2f5d50">
 <link rel="icon" type="image/svg+xml" href="icons/logo-den.svg">
@@ -20,21 +20,28 @@
 .doc table{width:100%;border-collapse:collapse;font-size:15px}
 .doc th,.doc td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--line)}
 .doc .back{display:inline-block;margin-bottom:8px}
+.doc .toc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.doc .toc a{padding:8px 14px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);text-decoration:none;font-weight:700}
+.doc .part{margin-top:44px;padding-top:8px;border-top:2px solid var(--line)}
+.doc .num{color:var(--mut);font-weight:700;margin-right:4px}
 </style>
 </head>
 <body>
 <main class="doc">
 <a class="back linkb" href="./">‹ Zpět do appky</a>
-<h1>Zásady soukromí</h1>
-<p class="meta">Appka Prostěven · platné od 21. 12. 2026</p>
+<h1>Zásady soukromí a podmínky užívání</h1>
+<p class="meta">Appka Prostěven · platné od 23. 12. 2026</p>
+<div class="toc" role="navigation" aria-label="Obsah"><a href="#soukromi">Zásady soukromí</a><a href="#podminky">Podmínky užívání</a></div>
 
-<p class="lead"><b>Krátce:</b> Prostěven nemá žádné účty, přihlašování, reklamy ani měření návštěvnosti. Všechno, co do appky zadáte (rodina, domov, výlety, sbírka, fotky), zůstává jen ve vašem zařízení. Provozovatel appky k těmto údajům nemá přístup a nikdy je nedostane.</p>
+<p class="lead"><b>Krátce:</b> Prostěven je zdarma a nemá účty, přihlašování, reklamy ani měření návštěvnosti. Všechno, co do appky zadáte (rodina, domov, výlety, sbírka, fotky), zůstává jen ve vašem zařízení a provozovatel k tomu nemá přístup. Tipy na výlety jsou orientační: před cestou si ověřte otevírací dobu, cenu i bezpečnost a na výletě dbejte na sebe i na děti.</p>
 
-<h2>Kdo appku provozuje</h2>
-<p>Appku provozuje <b>David Šaller</b> (fyzická osoba), kontakt <a href="mailto:vylet.asistent@email.cz">vylet.asistent@email.cz</a>. Appka je nekomerční projekt a provozovatel z ní neshromažďuje žádné osobní údaje.</p>
+<h2 id="soukromi" class="part">Část A – Zásady soukromí</h2>
 
-<h2>Co appka ukládá a kde</h2>
-<p>Údaje se ukládají jen v úložišti prohlížeče ve vašem zařízení (localStorage a IndexedDB). Nejsou to sledovací cookies a nikam se neodesílají.</p>
+<h2><span class="num">1.</span>Kdo appku provozuje</h2>
+<p>Appku provozuje <b>David Šaller</b>, fyzická osoba (dále „provozovatel“), kontakt <a href="mailto:vylet.asistent@email.cz">vylet.asistent@email.cz</a>. Appka je nekomerční projekt. Provozovatel je správcem osobních údajů jen v rozsahu popsaném v bodě 5 (e-maily, které mu sami pošlete).</p>
+
+<h2><span class="num">2.</span>Co appka ukládá a kde</h2>
+<p>Údaje se ukládají jen v úložišti prohlížeče ve vašem zařízení (localStorage a IndexedDB). Nejsou to sledovací cookies, nikam se neodesílají a provozovatel je nevidí. Tyto údaje zpracováváte vy sami pro svou osobní a rodinnou potřebu.</p>
 <table>
 <tr><th>Údaj</th><th>K čemu slouží</th></tr>
 <tr><td>Děti: jméno nebo přezdívka, rok (případně měsíc) narození</td><td>Výběr míst vhodných pro daný věk a dětské pasy.</td></tr>
@@ -44,40 +51,79 @@
 <tr><td>Nastavení (vzhled, zájmy, učení appky)</td><td>Aby appka fungovala podle vás.</td></tr>
 </table>
 
-<h2>Vaše poloha</h2>
+<h2><span class="num">3.</span>Vaše poloha</h2>
 <p>Appka zjistí polohu jen tehdy, když o to sami požádáte (například „Tady jsem“ nebo „Co je v okolí“), a jen s vaším svolením v prohlížeči. Poloha se použije přímo v zařízení. Pro předpověď počasí se odesílá jen poloha zaokrouhlená asi na 10 km.</p>
 
-<h2>S jakými službami appka komunikuje</h2>
-<p>Aby appka mohla ukázat mapu, počasí a fotky míst, stahuje data od těchto služeb. Každá z nich, stejně jako jakýkoli web, vidí IP adresu vašeho zařízení. Žádné z vašich údajů z appky jim neposíláme, kromě toho, co je uvedeno níže.</p>
+<h2><span class="num">4.</span>S jakými službami appka komunikuje</h2>
+<p>Aby appka mohla ukázat mapu, počasí a fotky míst, stahuje data od služeb níže. Každá z nich, stejně jako jakýkoli web, vidí IP adresu vašeho zařízení a údaje o prohlížeči a zpracovává je jako samostatný správce podle svých zásad. Kromě toho, co je uvedeno níže, jim z appky nic neposíláme. Některé z nich sídlí v USA (GitHub, Wikimedia); předávání údajů do USA se u nich řídí jejich zásadami, u GitHubu rámcem EU–USA pro ochranu osobních údajů (Data Privacy Framework).</p>
 <ul>
-<li><b>GitHub Pages</b> (GitHub, Inc.) appku a data o místech hostuje. Vede běžné technické záznamy o přístupech. <a href="https://docs.github.com/cs/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Zásady GitHubu</a></li>
-<li><b>Open-Meteo</b> dodává předpověď počasí a dostane jen zaokrouhlenou polohu (asi 10 km). <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Podmínky Open-Meteo</a></li>
-<li><b>OpenStreetMap</b>, případně <b>Mapy.com</b> (Seznam.cz), dodávají mapové dlaždice, takže vidí, jakou oblast mapy si prohlížíte. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">Zásady OSMF</a></li>
-<li><b>Wikimedia Commons</b> dodává fotky míst v náhledech. <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy" target="_blank" rel="noopener">Zásady Wikimedia</a></li>
+<li><b>GitHub Pages</b> (GitHub, Inc., USA) appku a data o místech hostuje a vede běžné technické záznamy o přístupech. <a href="https://docs.github.com/cs/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Zásady GitHubu</a></li>
+<li><b>Open-Meteo</b> (Švýcarsko) dodává předpověď počasí a dostane jen zaokrouhlenou polohu. <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Podmínky Open-Meteo</a></li>
+<li><b>OpenStreetMap</b> (OSM Foundation, Velká Británie), případně <b>Mapy.com</b> (Seznam.cz, a.s.), dodávají mapové dlaždice, takže vidí, jakou oblast mapy si prohlížíte. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">Zásady OSMF</a></li>
+<li><b>Wikimedia Commons</b> (Wikimedia Foundation, USA) dodává fotky míst v náhledech. <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy" target="_blank" rel="noopener">Zásady Wikimedia</a></li>
 </ul>
 <p>Odkazy na jiné weby (například IDOS, Mapy.com nebo Wikipedii) se otevřou až po vašem kliknutí a dál platí jejich vlastní pravidla. Volání na tísňové a jiné linky appka spustí jen po vašem potvrzení.</p>
 
-<h2>Záloha, druhý telefon a dotazník</h2>
+<h2><span class="num">5.</span>Kdy údaje dostane provozovatel</h2>
+<p>Jen když mu sami napíšete, například odpovědi z dotazníku pro testery nebo dotaz na kontaktní e-mail. Appka nic neodesílá sama: zobrazí text a vy rozhodnete, jestli ho pošlete.</p>
 <ul>
-<li>Zálohu a soubor pro druhý telefon vytváříte sami a sami rozhodujete, kam ho uložíte nebo komu ho pošlete.</li>
-<li>S heslem je soubor zašifrovaný (AES-GCM) a bez hesla ho nikdo nepřečte. Heslo se nikam neukládá. Pokud máte v pasech fotky, appka soubor bez hesla nevytvoří.</li>
-<li>Odpovědi z dotazníku pro testery appka sama neodesílá. Zobrazí vám text a vy ho můžete poslat e-mailem na vylet.asistent@email.cz (otevře se váš e-mailový program s připraveným textem), zkopírovat nebo sdílet. Pokud ho pošlete, uvidí provozovatel váš text a e-mailovou adresu, ze které píšete. Použije je jen ke zlepšení appky a na požádání je smaže.</li>
+<li><b>Jaké údaje:</b> vaše e-mailová adresa, jméno (pokud ho uvedete) a obsah zprávy.</li>
+<li><b>Proč a na jakém základě:</b> abychom vám mohli odpovědět a appku zlepšit. Právním základem je oprávněný zájem provozovatele na odpovědi a zlepšování appky (čl. 6 odst. 1 písm. f) GDPR).</li>
+<li><b>Jak dlouho:</b> nejdéle 2 roky od poslední zprávy, pak se smažou. Na požádání dříve.</li>
+<li><b>Kdo k nim má přístup:</b> jen provozovatel. E-mailovou schránku provozuje Seznam.cz, a.s. Údaje nikomu neprodáváme ani nepředáváme.</li>
+<li><b>Nepište nám</b> citlivé údaje (zdraví, údaje o dětech a podobně), nejsou k ničemu potřeba.</li>
 </ul>
 
-<h2>Děti</h2>
-<p>Údaje o dětech zadávají rodiče a zůstávají jen v jejich zařízení. Provozovatel je nevidí, nepoužívá a neposílá je dál.</p>
+<h2><span class="num">6.</span>Záloha a druhý telefon</h2>
+<ul>
+<li>Zálohu a soubor pro druhý telefon vytváříte sami a sami rozhodujete, kam ho uložíte nebo komu ho pošlete.</li>
+<li>S heslem je soubor zašifrovaný (AES-GCM) a bez hesla ho nikdo nepřečte. Heslo se nikam neukládá a nejde obnovit. Pokud máte v pasech fotky, appka soubor bez hesla nevytvoří.</li>
+</ul>
 
-<h2>Jak údaje smazat</h2>
+<h2><span class="num">7.</span>Děti</h2>
+<p>Appka je určena dospělým, kteří plánují výlety, případně pro své děti. Údaje o dětech zadávají rodiče a zůstávají jen v jejich zařízení. Provozovatel je nevidí, nepoužívá a neposílá je dál.</p>
+
+<h2><span class="num">8.</span>Jak údaje smazat</h2>
 <ul>
 <li>V appce: <b>Nastavení → Soukromí a smazání dat</b>. Můžete smazat výlety a sbírku včetně fotek, nebo úplně všechno.</li>
 <li>Údaje smažete i vymazáním dat webu v nastavení prohlížeče nebo odinstalováním appky.</li>
+<li>E-maily, které jste poslali provozovateli, smažeme na požádání.</li>
 </ul>
 
-<h2>Vaše práva</h2>
-<p>Provozovatel o vás žádné osobní údaje nemá (kromě e-mailu, který mu sami pošlete), proto je nemůže poskytnout, opravit ani smazat. Všechno máte pod kontrolou přímo v zařízení. U služeb uvedených výše můžete svá práva uplatnit podle jejich zásad. S dotazy se obraťte na kontakt výše. Máte také právo podat stížnost u <a href="https://uoou.gov.cz" target="_blank" rel="noopener">Úřadu pro ochranu osobních údajů</a>.</p>
+<h2><span class="num">9.</span>Vaše práva</h2>
+<p>U údajů, které má provozovatel (bod 5), máte právo na přístup k nim, opravu, výmaz, omezení zpracování, přenositelnost a právo vznést námitku proti zpracování. Stačí napsat na kontakt výše, odpovíme nejpozději do jednoho měsíce. Údaje v appce máte pod kontrolou přímo v zařízení. U služeb z bodu 4 uplatníte práva podle jejich zásad. Máte také právo podat stížnost u <a href="https://uoou.gov.cz" target="_blank" rel="noopener">Úřadu pro ochranu osobních údajů</a>.</p>
 
-<h2>Změny zásad</h2>
-<p>Pokud appka začne s údaji zacházet jinak (například při synchronizaci mezi telefony), tyto zásady předem upravíme a datum nahoře se změní. Synchronizace bude vždy šifrovaná přímo ve vašem zařízení.</p>
+<h2 id="podminky" class="part">Část B – Podmínky užívání</h2>
+
+<h2><span class="num">10.</span>Co appka je</h2>
+<p>Prostěven je bezplatná webová aplikace s tipy na výlety v Česku. Používáním appky souhlasíte s těmito podmínkami. Appku poskytujeme zdarma, tak jak je, a můžeme ji kdykoli změnit, omezit nebo ukončit. Před ukončením na to v appce upozorníme, abyste si stihli stáhnout zálohu.</p>
+
+<h2><span class="num">11.</span>Tipy jsou orientační</h2>
+<ul>
+<li>Údaje o místech pocházejí hlavně z OpenStreetMap, Wikidat a Wikipedie, které tvoří dobrovolníci, a appka je zpracovává automaticky. Mohou být neúplné, zastaralé nebo chybné.</li>
+<li>Otevírací doby, vstupné, zázemí, časy cesty, počasí i vhodnost pro děti jsou jen odhad. Před cestou si je ověřte u provozovatele místa.</li>
+<li>Appka nepozná aktuální stav terénu, uzavírky, nebezpečí ani to, jestli místo zvládne právě vaše rodina. Na výletě se řiďte vlastním úsudkem, místním značením a pokyny, dbejte na bezpečnost a za děti odpovídáte vy.</li>
+<li>V nouzi volejte <b>112</b>. Appka není náhrada tísňové linky, navigace ani průvodce.</li>
+</ul>
+
+<h2><span class="num">12.</span>Odpovědnost</h2>
+<p>Appka je zdarma a bez záruky. Provozovatel neodpovídá za škody vzniklé použitím tipů nebo údajů v appce, za nedostupnost appky ani za ztrátu dat ve vašem zařízení (proto doporučujeme občas stáhnout zálohu). Toto omezení se nevztahuje na škodu způsobenou úmyslně nebo z hrubé nedbalosti a na újmu na zdraví či životě, ani na jiné případy, kdy ho zákon nedovoluje.</p>
+
+<h2><span class="num">13.</span>Jak appku používat</h2>
+<p>Appku můžete používat pro svou osobní potřebu. Prosíme, nenarušujte její chod, nezahlcujte ji automatickými dotazy a nepoužívejte ji k ničemu protiprávnímu.</p>
+
+<h2><span class="num">14.</span>Autorská práva a zdroje</h2>
+<ul>
+<li>Data o místech: © přispěvatelé <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, licence ODbL. Další údaje z Wikidat (CC0) a Wikipedie.</li>
+<li>Mapové podklady: © přispěvatelé OpenStreetMap, případně © Seznam.cz, a.s. (Mapy.com).</li>
+<li>Fotky míst: Wikimedia Commons. U každé fotky je uveden autor a licence.</li>
+<li>Počasí: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</li>
+<li>Písmo Baloo 2 (SIL Open Font License), mapová knihovna Leaflet (BSD).</li>
+<li>Název, logo a vzhled appky patří provozovateli.</li>
+</ul>
+
+<h2><span class="num">15.</span>Změny a rozhodné právo</h2>
+<p>Pokud appka začne s údaji zacházet jinak (například při synchronizaci mezi telefony) nebo se změní tyto podmínky, upravíme je předem, změníme datum nahoře a podstatné změny oznámíme v appce. Synchronizace bude vždy šifrovaná přímo ve vašem zařízení. Tyto podmínky se řídí právem České republiky. Ustanovení na ochranu spotřebitele, která nelze smluvně vyloučit, tím nejsou dotčena.</p>
 </main>
 </body>
 </html>

@@ -83,7 +83,8 @@ const kidsFix=()=>{const n=new Date();S.profile.kids.forEach(k=>{if(k.y==null&&k
 const hKnown=h=>!(h.src&&!h.de);
 const birthMin=()=>{const y=S.profile.kids.filter(k=>k.y).map(k=>k.y);return y.length?Math.min(...y):null};
 const hFam=h=>{if(h.w)return h.w==='fam';if(!S.profile.kids.length||!hKnown(h))return false;const b=birthMin();return b==null||+String(h.d).slice(0,4)>=b};
-const kidHas=(k,h)=>hFam(h)&&(!k.y||!hKnown(h)||String(h.d)>=k.y+'-'+String(k.m||1).padStart(2,'0'));
+// h.kk = jména dětí, které na výletě byly (chybí = všechny děti)
+const kidHas=(k,h)=>hFam(h)&&(!h.kk||h.kk.includes(k.n))&&(!k.y||!hKnown(h)||String(h.d)>=k.y+'-'+String(k.m||1).padStart(2,'0'));
 kidsFix();if(!S.fam)S.fam={t:Date.now(),str:0,wk:0};
 // doporučení appky vs. vlastní výlet: doporučení berou jen základ (kdo, doprava, odkud, max. cesta), zbytek zadání patří vlastnímu výletu
 const PLANK=['when','date','at','hrs','cats','subs','vibe','mood','mode','wx','env','multi','znf'];

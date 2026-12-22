@@ -147,7 +147,7 @@
 <button class="go" type="button" id="upd">Aktualizovat data</button>
 <div id="prog" style="margin-top:14px"></div><table><thead><tr><th>Kategorie</th><th>Míst</th></tr></thead><tbody id="pkg"></tbody></table>
 <p class="sub" style="font-size:14px">Počasí se nestahuje dopředu. Když jste zrovna online, appka si vezme předpověď z Open-Meteo, jinak ho volíte ručně. Podkladová mapa se načítá z internetu a dlaždice, které jste už viděli, zůstanou v mezipaměti. Navigaci předá do appky Mapy.com, která má vlastní offline mapy.</p></div></div>
-<div class="spage" id="g-soukromi" data-t="Soukromí a smazání dat" data-s="co kde je, začít znovu" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Soukromí a smazání dat</h2></div><div class="sbody"><p class="sub" style="font-size:14px">Rodina, domov, výlety i sbírka jsou uložené jen v tomto telefonu, nikam se neposílají. Počasí dostává jen přibližnou polohu (asi 10 km). <a href="soukromi.html">Zásady soukromí</a></p><h3>Začít znovu</h3><p class="sub" style="font-size:14px">Smaže zapsané výlety, seznamy a sbírku v tomto telefonu. Data o místech zůstanou.</p><div class="row"><div><button class="small" type="button" id="wipe">Smazat výlety a sbírku</button></div><div><button class="small danger" type="button" id="wipeall">Smazat úplně vše</button></div></div>
+<div class="spage" id="g-soukromi" data-t="Soukromí a smazání dat" data-s="co kde je, začít znovu" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Soukromí a smazání dat</h2></div><div class="sbody"><p class="sub" style="font-size:14px">Rodina, domov, výlety i sbírka jsou uložené jen v tomto telefonu, nikam se neposílají. Počasí dostává jen přibližnou polohu (asi 10 km).</p><a class="doccard" href="soukromi.html"><span class="si"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg></span><span class="stx"><b>Zásady soukromí a podmínky užívání</b><span>Co appka ukládá, komu co posílá a za co ručíme</span></span><span class="sch">›</span></a><h3>Začít znovu</h3><p class="sub" style="font-size:14px">Smaže zapsané výlety, seznamy a sbírku v tomto telefonu. Data o místech zůstanou.</p><div class="row"><div><button class="small" type="button" id="wipe">Smazat výlety a sbírku</button></div><div><button class="small danger" type="button" id="wipeall">Smazat úplně vše</button></div></div>
 </div></div>
 <div class="spage" id="g-napoveda" data-t="Nápověda a průvodce" data-s="jak appku používat" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Nápověda a průvodce</h2></div><div class="sbody"><p class="sub" style="font-size:14px">Děti, domov a tři zájmy během půl minuty.</p><button class="small" type="button" id="introagain">Projít úvodní nastavení</button>
 </div></div>
@@ -174,33 +174,31 @@
 <p class="sub" style="font-size:14px">Import z Google a Mapy.com najdete v <button type="button" class="linkb" data-goto="import">Nastavení → Import</button>.</p>
 <div class="two">
 
-<div class="card"><h2>Chceme někdy</h2><div id="wish"></div>
-<div class="row" style="margin-top:8px"><div><input type="text" id="wp" list="wpl" aria-label="Místo" placeholder="Začněte psát název" autocomplete="off"><datalist id="wpl"></datalist></div><div><button class="small" type="button" id="wadd">+ Přidat</button></div></div></div>
-<details class="card fold" style="grid-column:1/-1"><summary><h2>Nezajímá nás <span class="sub" id="ignn"></span></h2><span class="sub">Tato místa se nenabízejí a podobná dostávají méně bodů</span></summary><div id="ign"></div></details>
-<div class="card" style="grid-column:1/-1"><h2>Zapsat výlet</h2>
+<details class="card sbx" data-sk="m-vis" open style="grid-column:1/-1"><summary><span class="sbh"><b>Navštívená</b><small id="hcnt"></small></span><span class="sbc" aria-hidden="true">›</span></summary><div class="sbin">
+<div class="hflt"><input type="search" id="hq" placeholder="Hledat místo" aria-label="Hledat místo"><select id="hfw" aria-label="S kým"><option value="">S dětmi i bez</option><option value="fam">S dětmi</option><option value="me">Bez dětí</option></select><select id="hfy" aria-label="Rok"></select><select id="hfc" aria-label="Druh místa"></select><select id="hfs" aria-label="Řazení"><option value="new">Nejnovější</option><option value="old">Nejstarší</option><option value="best">Nejlépe hodnocené</option><option value="az">Podle názvu</option></select></div>
+<p class="sub" style="font-size:13px;margin:6px 0 10px">Výlety před narozením dětí appka bere jako bez dětí, do dětského pasu se nepočítají. Datum, s kým, hodnocení i „znovu“ můžete u každého výletu změnit. <span id="hbulk"></span></p>
+<div id="htb"></div><div id="hmore"></div></div></details>
+<details class="card sbx" data-sk="m-wish" style="grid-column:1/-1"><summary><span class="sbh"><b>Chceme někdy</b><small id="sbs-wish"></small></span><span class="sbc" aria-hidden="true">›</span></summary><div class="sbin"><div id="wish"></div>
+<div class="row" style="margin-top:8px"><div><input type="text" id="wp" list="wpl" aria-label="Místo" placeholder="Začněte psát název" autocomplete="off"><datalist id="wpl"></datalist></div><div><button class="small" type="button" id="wadd">+ Přidat</button></div></div></div></details>
+<details class="card sbx" data-sk="m-ign" style="grid-column:1/-1"><summary><span class="sbh"><b>Nezajímá nás <span id="ignn"></span></b><small>Tato místa se nenabízejí a podobná dostávají méně bodů</small></span><span class="sbc" aria-hidden="true">›</span></summary><div class="sbin"><div id="ign"></div></div></details>
+<details class="card sbx" data-sk="m-add" style="grid-column:1/-1"><summary><span class="sbh"><b>Zapsat výlet</b><small>ručně doplnit, kde jste byli</small></span><span class="sbc" aria-hidden="true">›</span></summary><div class="sbin">
 <div class="row"><div><label class="f" for="hp">Místo</label><input type="text" id="hp" list="hpl" placeholder="Začněte psát název" autocomplete="off"><datalist id="hpl"></datalist></div>
 <div><label class="f" for="hd">Datum</label><input type="date" id="hd"></div>
 <div><label class="f" for="hr">Hodnocení</label><select id="hr"><option value="5">5 – skvělé</option><option value="4" selected>4 – dobré</option><option value="3">3 – ujde</option><option value="2">2 – slabé</option><option value="1">1 – nikdy více</option></select></div>
 <div><label class="f" for="hw">S kým</label><select id="hw"><option value="fam">S dětmi</option><option value="me">Bez dětí</option></select></div>
 <div><label class="check"><input type="checkbox" id="ha" checked> Chceme znovu</label></div>
-<div><button class="go" style="margin:0" id="hadd" type="button">Uložit</button></div></div></div>
-<div class="card" style="grid-column:1/-1"><div class="head2"><h2>Navštívená</h2><span class="sub" id="hcnt"></span></div>
-<div class="hflt"><input type="search" id="hq" placeholder="Hledat místo" aria-label="Hledat místo"><select id="hfw" aria-label="S kým"><option value="">S dětmi i bez</option><option value="fam">S dětmi</option><option value="me">Bez dětí</option></select><select id="hfy" aria-label="Rok"></select><select id="hfc" aria-label="Druh místa"></select><select id="hfs" aria-label="Řazení"><option value="new">Nejnovější</option><option value="old">Nejstarší</option><option value="best">Nejlépe hodnocené</option><option value="az">Podle názvu</option></select></div>
-<p class="sub" style="font-size:13px;margin:6px 0 10px">Výlety před narozením dětí appka bere jako bez dětí, do dětského pasu se nepočítají. Datum, s kým, hodnocení i „znovu“ můžete u každého výletu změnit. <span id="hbulk"></span></p>
-<table class="stack"><thead><tr><th>Místo</th><th>Kdy</th><th>S kým</th><th>Hodnocení</th><th>Chceme znovu</th><th></th></tr></thead><tbody id="htb"></tbody></table><div id="hmore"></div></div>
+<div><button class="go" style="margin:0" id="hadd" type="button">Uložit</button></div></div></div></details>
+
 </div>
 </section>
 
 <section id="v-sbirka" hidden>
 <div class="lvl" id="lvl"></div>
-<div class="two" style="margin-top:16px">
-<div class="card"><h2>Mapa objevů</h2><div class="kraje" id="kraje"></div><p class="sub" id="okresy" style="font-size:14px;margin-bottom:0"></p></div>
-<div class="card"><h2>Turistické známky</h2><div id="zn"></div><p class="sub" style="font-size:14px">Čísla svých známek přidáte v <button type="button" class="linkb" data-goto="import">Nastavení → Import</button>.</p>
-
-</div>
-</div>
-<div class="card" style="margin-top:20px"><div class="head2"><h2>Odznaky</h2><span class="sub">Bronz, stříbro, zlato, platina, legenda. Laťka odpovídá tomu, kolik takových míst v Česku je: legenda je zhruba 75 % z nich (nejvýš 400).</span></div><div id="badges"></div></div>
-<div class="card" style="margin-top:20px"><div class="head2"><h2>Cestovní pasy</h2><span class="sub">Za každé navštívené místo razítko. Klepnutím dítě zvolí, jak se mu líbilo. Fotku místa přidáte ikonou fotoaparátu. Zůstane jen v telefonu, appka ji nikam neposílá a při uložení z ní odstraní polohu GPS a další údaje.</span></div><div id="pasy"></div></div>
+<div id="kidlv"></div>
+<details class="card sbx" data-sk="mapa"><summary><span class="sbh"><b>Mapa objevů</b><small id="sbs-mapa"></small></span><span class="sbc" aria-hidden="true">›</span></summary><div class="sbin"><div class="kraje" id="kraje"></div><p class="sub" id="okresy" style="font-size:14px;margin-bottom:0"></p></div></details>
+<details class="card sbx" data-sk="zn"><summary><span class="sbh"><b>Turistické známky</b><small id="sbs-zn"></small></span><span class="sbc" aria-hidden="true">›</span></summary><div class="sbin"><div id="zn"></div><p class="sub" style="font-size:14px">Čísla svých známek přidáte v <button type="button" class="linkb" data-goto="import">Nastavení → Import</button>.</p></div></details>
+<details class="card sbx" data-sk="odz"><summary><span class="sbh"><b>Odznaky</b><small id="sbs-odz"></small></span><span class="sbc" aria-hidden="true">›</span></summary><div class="sbin"><p class="sub" style="font-size:14px;margin-top:0">Bronz, stříbro, zlato, platina, legenda. Laťka odpovídá tomu, kolik takových míst v Česku je: legenda je zhruba 75 % z nich (nejvýš 400).</p><div id="badges"></div></div></details>
+<details class="card sbx" data-sk="pasy"><summary><span class="sbh"><b>Cestovní pasy dětí</b><small id="sbs-pasy"></small></span><span class="sbc" aria-hidden="true">›</span></summary><div class="sbin"><p class="sub" style="font-size:14px;margin-top:0">Za každé navštívené místo razítko. Klepnutím dítě zvolí, jak se mu líbilo. Fotku místa přidáte ikonou fotoaparátu. Zůstane jen v telefonu, appka ji nikam neposílá a při uložení z ní odstraní polohu GPS a další údaje.</p><div id="pasy"></div></div></details>
 </section>
 
 <p class="foot">Místa: OpenStreetMap (© přispěvatelé OSM, ODbL) a ručně ověřený výběr. Otevírací doby, vstupné a zázemí jsou orientační, před cestou je ověřte. Doporučení počítá bodování přímo v zařízení, bez AI a bez placených služeb.</p>
