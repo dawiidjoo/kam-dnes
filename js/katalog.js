@@ -1,4 +1,4 @@
-// Kam dnes – druhy míst, kategorie a pevné číselníky
+// Prostěven – druhy míst, kategorie a pevné číselníky
 // Klasický skript: sdílí globální rozsah s ostatními soubory v js/, načítá se v pořadí podle js/start.js.
 const CAT={
  priroda:['Příroda',{skaly:'Skalní města',lesy:'Lesy, louky a mokřady',voda:'Jezera a řeky',jeskyne:'Jeskyně',vodopady:'Vodopády a soutěsky',naucne:'Naučné stezky',pohstezky:'Pohádkové stezky',zahrady:'Zahrady, parky a arboreta',prameny:'Studánky a prameny',stromy:'Památné stromy'}],

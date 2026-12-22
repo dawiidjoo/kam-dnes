@@ -1,4 +1,4 @@
-// Kam dnes – karty tipů, výsledky, v okolí, trojka, souboj, ať vybere dítě, hledání
+// Prostěven – karty tipů, výsledky, v okolí, trojka, souboj, ať vybere dítě, hledání
 // Klasický skript: sdílí globální rozsah s ostatními soubory v js/, načítá se v pořadí podle js/start.js.
 const tipTxt=r=>{const neg=r.why.some(([v])=>v<0);if(r.near&&r.s<50)return 'Spíš mimo vaše zájmy';return r.s>=115&&!neg?'Skvělý tip':r.s>=85?'Dobrý tip':'Stojí za zvážení'};
 const imgUrl=(p,w)=>{if(!p.img||!/^[0-9a-f]\/[0-9a-f]{2}\//.test(p.img))return '';const b=p.img.split('/').pop(),e=encodeURIComponent;return `https://upload.wikimedia.org/wikipedia/commons/thumb/${p.img.split('/').slice(0,2).join('/')}/${e(b)}/${w}px-${e(b)}`};
@@ -6,9 +6,13 @@ const imgUrl=(p,w)=>{if(!p.img||!/^[0-9a-f]\/[0-9a-f]{2}\//.test(p.img))return '
 function thumb(p,i){const u=imgUrl(p,330),c=SUBCAT[p.t[0]];
  return `<div class="gico${u?' thumb':''}" style="--gc:${GCOL[c]}"${u?` data-photo="${p.id}" role="button" tabindex="0" aria-label="Zvětšit fotku"`:''}>${ico(c,28)}${u?`<img src="${u}" alt="" loading="lazy" crossorigin="anonymous" onerror="const t=this.parentNode;t.classList.remove('thumb');t.removeAttribute('data-photo');this.remove()">`:''}<em>${i+1}</em></div>`}
 function lightbox(p){let m=document.getElementById('lbox');if(!m){m=document.createElement('div');m.id='lbox';m.className='modal';document.body.appendChild(m)}
- const b=p.img.split('/').pop();m.innerHTML=`<figure class="lb"><img src="${imgUrl(p,960)}" alt="${esc(p.n)}" crossorigin="anonymous"><figcaption><b>${esc(p.n)}</b> · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(b)}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></figcaption></figure>`;m.hidden=false;m.onclick=e=>{if(!e.target.closest('a'))m.hidden=true}}
+ const b=p.img.split('/').pop();m.innerHTML=`<figure class="lb"><img src="${imgUrl(p,960)}" alt="${esc(p.n)}" crossorigin="anonymous"><figcaption><b>${esc(p.n)}</b> · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(b)}" target="_blank" rel="noopener" class="fcr" data-cr="${esc(p.id)}">Foto: Wikimedia Commons</a></figcaption></figure>`;m.hidden=false;m.onclick=e=>{if(!e.target.closest('a'))m.hidden=true}}
 function photo(p){if(!p.img)return '';const b=p.img.split('/').pop(),e=encodeURIComponent;const u=/^[0-9a-f]\/[0-9a-f]{2}\//.test(p.img)?`https://upload.wikimedia.org/wikipedia/commons/thumb/${p.img.split('/').slice(0,2).join('/')}/${e(b)}/500px-${e(b)}${/\.(tiff?|svg)$/i.test(b)?'.jpg':''}`:'';if(!u)return '';
- return `<figure class="ph"><img src="${u}" alt="" loading="lazy" crossorigin="anonymous" onerror="this.parentNode.remove()"><figcaption><a href="https://commons.wikimedia.org/wiki/File:${e(b)}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></figcaption></figure>`}
+ return `<figure class="ph"><img src="${u}" alt="" loading="lazy" crossorigin="anonymous" onerror="this.parentNode.remove()"><figcaption><a href="https://commons.wikimedia.org/wiki/File:${e(b)}" target="_blank" rel="noopener" class="fcr" data-cr="${esc(p.id)}">Foto: Wikimedia Commons</a></figcaption></figure>`}
+// autor a licence fotky (data/foto-credits.json se načte až při první zobrazené fotce; text vkládáme jen přes textContent)
+let CREDP=null;const credOf=id=>(CREDP||(CREDP=fetch('data/foto-credits.json').then(r=>r.ok?r.json():{}).then(j=>j.m||{}).catch(()=>({})))).then(m=>m[id]);
+const credFill=()=>document.querySelectorAll('.fcr[data-cr]:not([data-ok])').forEach(a=>{a.dataset.ok=1;credOf(a.dataset.cr).then(c=>{if(c&&(c[0]||c[1]))a.textContent='Foto: '+[c[0],c[1]].filter(Boolean).join(', ')+' · Wikimedia Commons'})});
+new MutationObserver(()=>{if(document.querySelector('.fcr[data-cr]:not([data-ok])'))credFill()}).observe(document.body,{childList:true,subtree:true});
 // otevírací doba: u míst, kde se otvírá a zavírá, a OSM ji nezná, poctivě napíšeme „ověřte“
 const OHT=new Set('hrady zamky muzea zoo akvaria science safari dinoparky hvezdarny herny divadla skanzeny jeskyne technika pivovary restaurace sladke syrarny farmobchody koupaliste atrakce bobovky lanovky plavby zeleznice kone farmy mazlicci pohadky speciality vino koruny lyze'.split(' '));
 const ohNeed=p=>p.in||p.pf||p.price>0||p.t.some(k=>OHT.has(k));
@@ -30,7 +34,7 @@ function ics(p,t){const d=day(),pad=n=>String(n).padStart(2,'0'),dt=(x)=>x.getFu
  const a=new Date(d);a.setHours(9,0,0,0);const len=Math.max(120,Math.round(2*t+p.stay));const b=new Date(a.getTime()+len*6e4);const st=start();
  const route=`https://mapy.com/fnc/v1/route?start=${st.ll[1]},${st.ll[0]}&end=${p.lon},${p.lat}&routeType=car_fast`;
  const e=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
- const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Kam dnes//CS','BEGIN:VEVENT','UID:'+p.id+'-'+iso(d)+'@kam-dnes','DTSTAMP:'+dt(new Date()),'DTSTART:'+dt(a),'DTEND:'+dt(b),'SUMMARY:'+e('Výlet: '+p.n),
+ const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Prostěven//CS','BEGIN:VEVENT','UID:'+p.id+'-'+iso(d)+'@kam-dnes','DTSTAMP:'+dt(new Date()),'DTSTART:'+dt(a),'DTEND:'+dt(b),'SUMMARY:'+e('Výlet: '+p.n),
   'LOCATION:'+e(p.n+(p.okres?', okres '+p.okres:'')),'GEO:'+p.lat+';'+p.lon,'DESCRIPTION:'+e('Cesta tam asi '+fmt(t)+'. Trasa: '+route+(p.web?'\nWeb: '+p.web:'')),'END:VEVENT','END:VCALENDAR'].join('\r\n');
  return new File([txt],'vylet-'+norm(p.n).replace(/ /g,'-').slice(0,40)+'.ics',{type:'text/calendar'})}
 function beenChip(id){let d='',k=false;for(const h of S.hist)if(h.p===id){if(h.src)k=true;else if(h.d>d)d=h.d}if(!d)return k?'<span class="beenok">✓ Navštíveno</span>':'';const t=iso(new Date()),m=d.split('-');return `<span class="beenok">✓ Navštíveno · ${d===t?'dnes':(+m[2])+'. '+(+m[1])+'.'+(d.slice(0,4)===t.slice(0,4)?'':' '+m[0])}</span>`}

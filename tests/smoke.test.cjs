@@ -1,4 +1,4 @@
-// Kam dnes – základní testy: appka se načte v simulovaném prohlížeči (jsdom) a klíčová pravidla platí.
+// Prostěven – základní testy: appka se načte v simulovaném prohlížeči (jsdom) a klíčová pravidla platí.
 // Spuštění: npm test  (běží i automaticky na GitHubu po každém pushi)
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path');
 const {JSDOM}=require('jsdom');
@@ -19,6 +19,8 @@ async function boot(state){
  w.navigator.geolocation={getCurrentPosition:ok=>ok({coords:{latitude:50.0755,longitude:14.4378,accuracy:20}})};
  if(!w.crypto.subtle)Object.defineProperty(w,'crypto',{value:require('crypto').webcrypto});w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
  w.localStorage.setItem('kamdnes.app',JSON.stringify(state));
+ // pevný čas (sobota 10:00), aby výsledky nezávisely na denní době spuštění testů
+ w.eval("(()=>{const T=Date.parse('2026-06-13T10:00:00+02:00'),D=Date;class FD extends D{constructor(...a){if(a.length)super(...a);else super(T)}static now(){return T}}window.Date=FD})()");
  for(const f of ['vendor/leaflet/leaflet.js','config.js','stack.js'])w.eval(fs.readFileSync(A+f,'utf8'));
  w.eval(appSource());
  await sl(2500);

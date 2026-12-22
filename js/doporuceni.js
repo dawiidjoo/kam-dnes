@@ -1,4 +1,4 @@
-// Kam dnes – počasí, skórování, kombinace, okruhy, mapa
+// Prostěven – počasí, skórování, kombinace, okruhy, mapa
 // Klasický skript: sdílí globální rozsah s ostatními soubory v js/, načítá se v pořadí podle js/start.js.
 // počasí (Open-Meteo, jen online)
 const FC={};

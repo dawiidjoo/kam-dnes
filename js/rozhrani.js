@@ -1,4 +1,4 @@
-// Kam dnes – nastavení, ikony, formulář, geo, otevírací doba, panely, hlavní obrazovka
+// Prostěven – nastavení, ikony, formulář, geo, otevírací doba, panely, hlavní obrazovka
 // Klasický skript: sdílí globální rozsah s ostatními soubory v js/, načítá se v pořadí podle js/start.js.
 // nastavení jako samostatné obrazovky: seznam → podstránka (zpět tlačítkem i systémovým zpět)
 // vlastní čárové ikony (jednotný styl celé appky, žádné emoji)
@@ -222,6 +222,12 @@ const hchips=r=>{const p=r.p,f=p.fac||'';return [`${TRI[S.ask.tr]||TRI.car} ${fm
 const hcard=(r,big)=>`<button type="button" class="hcard${big?' big':''}" data-hopen="${r.p.id}">${hpic(r.p,big?960:500)}<span class="hcap">${big&&r.lab?`<em>${esc(r.lab)}</em>`:''}<b>${esc(r.p.n)}</b><small>${esc(SUB[r.p.t[0]])}</small><span class="hch">${hchips(r)}</span></span></button>`;
 // rodina se mění: appka se občas sama zeptá (nic nemění bez potvrzení), nejvýš jedna otázka naráz
 const WREC=y=>y<3?3:y<6?5:y<9?7:y<12?9:12,DAY=864e5;
+// stěhování na vlastní doménu: stará adresa (github.io) vyzve ke stažení zálohy, nová (prosteven.cz) nabídne obnovu
+const NEWHOST='prosteven.cz';
+function moveAsk(host=location.hostname){const has=S.hist.length||S.profile.kids.length||(S.profile.saved||[]).length||S.wish.length,now=Date.now();
+ if(/github\.io$/.test(host)&&has&&!(S.moveLater>now))return `<div class="fam mvask">${lic('zaloha',22)}<div><p><b>Appka se stěhuje na ${NEWHOST}.</b> Vaše výlety, rodina a pasy jsou uložené jen na této adrese. Stáhněte si prosím zálohu a na nové adrese ji jedním klepnutím obnovíte.</p><div class="famb"><button type="button" class="small" data-mv="bkp"><b>Stáhnout zálohu</b></button><button type="button" class="small" data-mv="later">Později</button></div></div></div>`;
+ if((host===NEWHOST||host==='www.'+NEWHOST)&&!has&&!S.moveNo)return `<div class="fam mvask">${lic('zaloha',22)}<div><p><b>Používali jste appku na staré adrese?</b> Obnovte si svá data ze zálohy, kterou jste si tam stáhli.</p><div class="famb"><button type="button" class="small" data-mv="rst"><b>Obnovit ze zálohy</b></button><button type="button" class="small" data-mv="no">Jsem tu nový</button></div></div></div>`;
+ return ''}
 function famAsk(){if(ADULT()||!S.profile.kids.length)return '';const pr=S.profile,F=S.fam,now=Date.now(),ages=pr.kids.filter(k=>k.y).map(kidAge),y=ages.length?Math.min(...ages):null;
  const box=(t,b)=>`<div class="fam">${lic('rodina',20)}<div><p>${t}</p><div class="famb">${b}</div></div></div>`;
  if(pr.stroller&&y!=null&&y>=4&&now-(F.str||0)>120*DAY)return box(`Nejmladšímu je ${letTxt(y)}. <b>Ještě vozíte kočárek?</b> S kočárkem appka vynechává místa, kam se s ním nedá.`,`<button type="button" class="small" data-fam="strno">Už ne</button><button type="button" class="small" data-fam="stryes">Ještě ano</button>`);
@@ -243,13 +249,15 @@ function homeRender(){if(V2()&&S.planOn){HOMEALL=true;HOMEMAP=false}homeMode();d
  const rows=[W==='rain'?row('Na deštivý den',r=>r.p.in):'',row(...SEAS),row('Kousek od domova',r=>r.t<=25),S.hist.length>=3?row('Kde jste ještě nebyli',r=>!been.has(r.p.id)&&(r.p.fame||0)>=1):'',S.wish.length?row('Chceme někdy',r=>S.wish.includes(r.p.id)):'',W==='rain'?'':row('Pod střechou',r=>r.p.in),row('Skryté klenoty, spíš klid',r=>r.p.fame===0&&(r.p.q||0)>=2),!ADULT()&&young<6?row('Pro nejmenší',r=>!r.p.age&&r.p.t.some(k=>KIDONLY.has(k)||['zoo','farmy'].includes(k))):'',row('Zdarma',r=>r.p.price===0),row('Na celý den',r=>r.p.stay>=180),row('Něco jiného než obvykle',r=>!IK().some(k=>r.p.t.includes(k)))].join('');
  $('#home').innerHTML=`<div class="hbox"><div class="hhead"><div><h2>${hi}</h2><p>${esc((wx?wx[0].toUpperCase()+wx.slice(1)+' · ':'')+tip)}</p></div></div>
  <button type="button" class="hplanb" data-hplan>${lic('vlajka',20)}<span><b>Naplánovat vlastní výlet</b><small>kdy, kolik času, na co máte chuť</small></span></button></div>
- ${famAsk()}<section class="hrec"><div class="hbar"><p class="hsum"><span class="hsk">Doporučujeme</span> ${esc(sum)} <button type="button" class="linkb" data-hbase>Změnit</button></p><div class="chips seg hseg"><button type="button" data-hv="tips" aria-pressed="${!HOMEMAP}">Tipy</button><button type="button" data-hv="map" aria-pressed="${HOMEMAP}">Mapa</button></div></div>
+ ${moveAsk()}${famAsk()}<section class="hrec"><div class="hbar"><p class="hsum"><span class="hsk">Doporučujeme</span> ${esc(sum)} <button type="button" class="linkb" data-hbase>Změnit</button></p><div class="chips seg hseg"><button type="button" data-hv="tips" aria-pressed="${!HOMEMAP}">Tipy</button><button type="button" data-hv="map" aria-pressed="${HOMEMAP}">Mapa</button></div></div>
  ${ok.length?`<div class="hhero">${ok.slice(0,3).map(r=>hcard(r,true)).join('')}</div><div class="hdots">${ok.slice(0,3).map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:`<div class="card empty">Pro tento základ nic nevychází. <button type="button" class="linkb" data-hbase>Změnit základ</button></div>`}</section>
  ${rows}
  <section class="hway"><h3>Na cestě</h3><div class="hwayb"><button type="button" data-hrain>${lic('destnik',20)}<b>Začalo pršet</b><span>kam se schovat</span></button><button type="button" data-hsos>${lic('stit',20)}<b>Pomoc a bezpečí</b><span>čísla, poloha, rady</span></button></div></section>
  <button type="button" class="hall" data-hall>${HOMEALL?'Skrýt seznam a mapu':`Všechny tipy (${all.length}) a mapa`}</button>`;
  const hero=$('#home .hhero');if(hero)hero.onscroll=()=>{const i=Math.round(hero.scrollLeft/(hero.firstElementChild.offsetWidth+12));$('#home .hdots').querySelectorAll('i').forEach((d,j)=>d.classList.toggle('on',i===j))}}
 $('#home').addEventListener('click',e=>{
+ const mv=e.target.closest('[data-mv]');if(mv){const k=mv.dataset.mv;if(k==='later'){S.moveLater=Date.now()+3*864e5;save();homeRender()}else if(k==='no'){S.moveNo=1;save();homeRender()}else if(k==='bkp'){show('nast','zaloha')}else if(k==='rst'){$('#rst').click()}return}
+ const dt=e.target.closest('.hdots i');if(dt){const h=$('#home .hhero'),i=[...dt.parentNode.children].indexOf(dt);if(h&&h.children[i])h.scrollTo({left:h.children[i].offsetLeft-h.offsetLeft,behavior:'smooth'});return}
  const fa=e.target.closest('[data-fam]');if(fa){const k=fa.dataset.fam,F=S.fam,pr=S.profile,now=Date.now();
   if(k==='strno'){pr.stroller=false;F.str=now;$('#stroller').checked=false}else if(k==='stryes')F.str=now;
   else if(k==='wkup'){const y=Math.min(...pr.kids.filter(x=>x.y).map(kidAge));pr.walk=WREC(y);F.wk=now;walk.value=pr.walk;wl()}else if(k==='wkno')F.wk=now;
@@ -287,7 +295,29 @@ $('#upd').onclick=async()=>{
   else $('#prog').innerHTML='<div class="note">Data jsou aktuální.</div>'}
  catch(e){$('#prog').innerHTML='<div class="note">Aktualizace se nepovedla. Jste online?</div>'}
  btn.disabled=false;btn.textContent='Aktualizovat data'};
-$('#wipe').onclick=()=>{if(!confirm('Smazat historii výletů, seznamy (Chceme někdy, Nezajímá nás, Dnes ne), známky, pasy a body?\n\nRodina, domov a nastavení zůstanou. Tip: předtím si stáhněte zálohu.'))return;
- Object.assign(S,{hist:[],wish:[],ign:[],snooze:{},zn:[],znn:[],zncount:0,pass:{},lvl:1});save();location.reload()};
-$('#wipeall').onclick=()=>{if(!confirm('Smazat úplně všechno, včetně rodiny, adresy domova a nastavení? Appka bude jako po první instalaci.'))return;
- try{localStorage.removeItem('kamdnes.app')}catch(e){}location.reload()};
+// smazání fotek z pasů (IndexedDB) – patří ke každému mazání dat
+const phWipe=async()=>{try{(await phDb()).close()}catch(e){}PHDB=null;Object.keys(PHC).forEach(k=>delete PHC[k]);await new Promise(ok=>{try{const r=indexedDB.deleteDatabase('kamdnes-foto');r.onsuccess=r.onerror=r.onblocked=()=>ok();setTimeout(ok,3000)}catch(e){ok()}})};
+$('#wipe').onclick=()=>{if(!confirm('Smazat historii výletů, seznamy (Chceme někdy, Nezajímá nás, Dnes ne), známky, pasy včetně fotek a body?\n\nRodina, domov a nastavení zůstanou. Tip: předtím si stáhněte zálohu.'))return;
+ Object.assign(S,{hist:[],wish:[],ign:[],snooze:{},zn:[],znn:[],zncount:0,pass:{},lvl:1});save();phWipe().then(()=>location.reload())};
+$('#wipeall').onclick=()=>{if(!confirm('Smazat úplně všechno, včetně rodiny, adresy domova, fotek a nastavení? Appka bude jako po první instalaci.'))return;
+ try{localStorage.removeItem('kamdnes.app')}catch(e){}phWipe().then(()=>location.reload())};
+// Posuvné řádky i na počítači: šipky, tažení myší, klávesy (platí pro všechny .hhero/.hscroll v appce)
+const HSEL='.hhero,.hscroll';
+const hsUpd=s=>{const w=s.parentNode;if(!w||!w.classList.contains('hsw'))return;const m=s.scrollWidth-s.clientWidth;w.classList.toggle('canl',s.scrollLeft>4);w.classList.toggle('canr',s.scrollLeft<m-4)};
+const hsWire=s=>{if(s.dataset.hsw)return;s.dataset.hsw=1;const w=document.createElement('div');w.className='hsw';s.parentNode.insertBefore(w,s);w.appendChild(s);
+ w.insertAdjacentHTML('beforeend','<button type="button" class="hsa l" aria-label="Předchozí" tabindex="-1">‹</button><button type="button" class="hsa r" aria-label="Další" tabindex="-1">›</button>');
+ w.querySelectorAll('.hsa').forEach(b=>b.onclick=()=>s.scrollBy({left:(b.classList.contains('l')?-1:1)*Math.max(200,s.clientWidth*.85),behavior:'smooth'}));
+ if(!s.hasAttribute('tabindex'))s.tabIndex=0;s.setAttribute('role','region');s.setAttribute('aria-label',s.closest('section')?.querySelector('h3')?.textContent||'Tipy');
+ s.addEventListener('keydown',e=>{if(e.target!==s)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();s.scrollBy({left:(e.key==='ArrowRight'?1:-1)*Math.max(200,s.clientWidth*.85),behavior:'smooth'})}});
+ s.addEventListener('scroll',()=>hsUpd(s),{passive:true});
+ let st=null,moved=false;
+ s.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;st={x:e.clientX,l:s.scrollLeft};moved=false});
+ s.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x;if(!moved&&Math.abs(dx)>6){moved=true;s.classList.add('drag');try{s.setPointerCapture(e.pointerId)}catch(_){}}if(moved)s.scrollLeft=st.l-dx});
+ const end=()=>{if(!st)return;st=null;if(moved){s.classList.remove('drag');const L=s.scrollLeft;s.scrollLeft=L;}};
+ s.addEventListener('pointerup',end);s.addEventListener('pointercancel',end);
+ s.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
+ s.addEventListener('dragstart',e=>e.preventDefault());
+ requestAnimationFrame(()=>hsUpd(s))};
+const hsAll=()=>document.querySelectorAll(HSEL).forEach(hsWire);
+new MutationObserver(()=>hsAll()).observe(document.body,{childList:true,subtree:true});
+addEventListener('resize',()=>document.querySelectorAll(HSEL).forEach(hsUpd));hsAll();

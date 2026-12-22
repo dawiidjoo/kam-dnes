@@ -1,4 +1,4 @@
-// Kam dnes – obce, déšť a bezpečí, výběr obce, stav appky a jeho převody
+// Prostěven – obce, déšť a bezpečí, výběr obce, stav appky a jeho převody
 // Klasický skript: sdílí globální rozsah s ostatními soubory v js/, načítá se v pořadí podle js/start.js.
 const META=DATA.meta||{};
 // obce pro výběr domova: z dat (všechny obce a čtvrti velkých měst), jinak krátký vestavěný seznam

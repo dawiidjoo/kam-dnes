@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zásady soukromí – Prostěven</title>
+<meta name="description" content="Jak appka Prostěven zachází s vašimi údaji: všechno zůstává ve vašem telefonu.">
+<meta name="theme-color" content="#2f5d50">
+<link rel="icon" type="image/svg+xml" href="icons/logo-den.svg">
+<link rel="stylesheet" href="styles.css">
+<style>
+.doc{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+.doc h1{font:800 32px/1.2 Nunito,sans-serif;margin:8px 0 4px}
+.doc h2{font:800 21px/1.3 Nunito,sans-serif;margin:30px 0 8px}
+.doc p,.doc li{font-size:16px}
+.doc ul{padding-left:22px}
+.doc li{margin:4px 0}
+.doc .lead{font-size:18px;background:var(--card);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
+.doc .meta{color:var(--mut);font-size:14px}
+.doc table{width:100%;border-collapse:collapse;font-size:15px}
+.doc th,.doc td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--line)}
+.doc .back{display:inline-block;margin-bottom:8px}
+</style>
+</head>
+<body>
+<main class="doc">
+<a class="back linkb" href="./">‹ Zpět do appky</a>
+<h1>Zásady soukromí</h1>
+<p class="meta">Appka Prostěven · platné od 21. 12. 2026</p>
+
+<p class="lead"><b>Krátce:</b> Prostěven nemá žádné účty, přihlašování, reklamy ani měření návštěvnosti. Všechno, co do appky zadáte (rodina, domov, výlety, sbírka, fotky), zůstává jen ve vašem zařízení. Provozovatel appky k těmto údajům nemá přístup a nikdy je nedostane.</p>
+
+<h2>Kdo appku provozuje</h2>
+<p>Appku provozuje <b>David Šaller</b> (fyzická osoba), kontakt <a href="mailto:vylet.asistent@email.cz">vylet.asistent@email.cz</a>. Appka je nekomerční projekt a provozovatel z ní neshromažďuje žádné osobní údaje.</p>
+
+<h2>Co appka ukládá a kde</h2>
+<p>Údaje se ukládají jen v úložišti prohlížeče ve vašem zařízení (localStorage a IndexedDB). Nejsou to sledovací cookies a nikam se neodesílají.</p>
+<table>
+<tr><th>Údaj</th><th>K čemu slouží</th></tr>
+<tr><td>Děti: jméno nebo přezdívka, rok (případně měsíc) narození</td><td>Výběr míst vhodných pro daný věk a dětské pasy.</td></tr>
+<tr><td>Domov a uložená místa</td><td>Výpočet, jak daleko jsou výlety.</td></tr>
+<tr><td>Navštívená místa, hodnocení, seznamy, turistické známky, body a odznaky</td><td>Doporučení a sbírka.</td></tr>
+<tr><td>Fotky v dětských pasech</td><td>Vaše vzpomínky u razítek. Při uložení se fotka zmenší a odstraní se z ní poloha GPS, typ telefonu a další skryté údaje.</td></tr>
+<tr><td>Nastavení (vzhled, zájmy, učení appky)</td><td>Aby appka fungovala podle vás.</td></tr>
+</table>
+
+<h2>Vaše poloha</h2>
+<p>Appka zjistí polohu jen tehdy, když o to sami požádáte (například „Tady jsem“ nebo „Co je v okolí“), a jen s vaším svolením v prohlížeči. Poloha se použije přímo v zařízení. Pro předpověď počasí se odesílá jen poloha zaokrouhlená asi na 10 km.</p>
+
+<h2>S jakými službami appka komunikuje</h2>
+<p>Aby appka mohla ukázat mapu, počasí a fotky míst, stahuje data od těchto služeb. Každá z nich, stejně jako jakýkoli web, vidí IP adresu vašeho zařízení. Žádné z vašich údajů z appky jim neposíláme, kromě toho, co je uvedeno níže.</p>
+<ul>
+<li><b>GitHub Pages</b> (GitHub, Inc.) appku a data o místech hostuje. Vede běžné technické záznamy o přístupech. <a href="https://docs.github.com/cs/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Zásady GitHubu</a></li>
+<li><b>Open-Meteo</b> dodává předpověď počasí a dostane jen zaokrouhlenou polohu (asi 10 km). <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Podmínky Open-Meteo</a></li>
+<li><b>OpenStreetMap</b>, případně <b>Mapy.com</b> (Seznam.cz), dodávají mapové dlaždice, takže vidí, jakou oblast mapy si prohlížíte. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">Zásady OSMF</a></li>
+<li><b>Wikimedia Commons</b> dodává fotky míst v náhledech. <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy" target="_blank" rel="noopener">Zásady Wikimedia</a></li>
+</ul>
+<p>Odkazy na jiné weby (například IDOS, Mapy.com nebo Wikipedii) se otevřou až po vašem kliknutí a dál platí jejich vlastní pravidla. Volání na tísňové a jiné linky appka spustí jen po vašem potvrzení.</p>
+
+<h2>Záloha, druhý telefon a dotazník</h2>
+<ul>
+<li>Zálohu a soubor pro druhý telefon vytváříte sami a sami rozhodujete, kam ho uložíte nebo komu ho pošlete.</li>
+<li>S heslem je soubor zašifrovaný (AES-GCM) a bez hesla ho nikdo nepřečte. Heslo se nikam neukládá. Pokud máte v pasech fotky, appka soubor bez hesla nevytvoří.</li>
+<li>Odpovědi z dotazníku pro testery appka sama neodesílá. Zobrazí vám text a vy ho můžete poslat e-mailem na vylet.asistent@email.cz (otevře se váš e-mailový program s připraveným textem), zkopírovat nebo sdílet. Pokud ho pošlete, uvidí provozovatel váš text a e-mailovou adresu, ze které píšete. Použije je jen ke zlepšení appky a na požádání je smaže.</li>
+</ul>
+
+<h2>Děti</h2>
+<p>Údaje o dětech zadávají rodiče a zůstávají jen v jejich zařízení. Provozovatel je nevidí, nepoužívá a neposílá je dál.</p>
+
+<h2>Jak údaje smazat</h2>
+<ul>
+<li>V appce: <b>Nastavení → Soukromí a smazání dat</b>. Můžete smazat výlety a sbírku včetně fotek, nebo úplně všechno.</li>
+<li>Údaje smažete i vymazáním dat webu v nastavení prohlížeče nebo odinstalováním appky.</li>
+</ul>
+
+<h2>Vaše práva</h2>
+<p>Provozovatel o vás žádné osobní údaje nemá (kromě e-mailu, který mu sami pošlete), proto je nemůže poskytnout, opravit ani smazat. Všechno máte pod kontrolou přímo v zařízení. U služeb uvedených výše můžete svá práva uplatnit podle jejich zásad. S dotazy se obraťte na kontakt výše. Máte také právo podat stížnost u <a href="https://uoou.gov.cz" target="_blank" rel="noopener">Úřadu pro ochranu osobních údajů</a>.</p>
+
+<h2>Změny zásad</h2>
+<p>Pokud appka začne s údaji zacházet jinak (například při synchronizaci mezi telefony), tyto zásady předem upravíme a datum nahoře se změní. Synchronizace bude vždy šifrovaná přímo ve vašem zařízení.</p>
+</main>
+</body>
+</html>

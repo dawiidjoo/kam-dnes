@@ -1,4 +1,4 @@
-# Kam dnes – rodinné výlety po Česku
+# Prostěven – rodinné výlety po Česku
 
 Webová aplikace (PWA), která se nainstaluje do telefonu a funguje offline.
 Doporučuje výlety podle času, dopravy, nálady, počasí a profilu rodiny.

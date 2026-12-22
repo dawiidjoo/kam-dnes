@@ -1,4 +1,4 @@
-// Kam dnes – profil rodiny, uložená místa, učení
+// Prostěven – profil rodiny, uložená místa, učení
 // Klasický skript: sdílí globální rozsah s ostatními soubory v js/, načítá se v pořadí podle js/start.js.
 // profil
 

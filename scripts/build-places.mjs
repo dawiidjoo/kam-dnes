@@ -483,6 +483,8 @@ async function main() {
   const places = [...curated, ...osm];
   // 3) turistické známky (turisticke-znamky.cz, veřejný XML feed): přiřadit k místům, chybějící přidat
   try { addStamps(places, where); } catch (e) { console.warn('Známky přeskočeny:', e.message); }
+  // 4) fotky z Wikimedia Commons podle polohy u míst bez fotky + autor a licence všech fotek
+  try { await commonsPhotos(places); } catch (e) { console.warn('Fotky z Commons přeskočeny:', e.message); }
   const counts = {};
   places.forEach(p => p.t.forEach(k => counts[k] = (counts[k] || 0) + 1));
   const nOkresy = new Set(places.map(p => p.okres)).size;
@@ -745,6 +747,104 @@ function compact(p) {
     o[k] = v;
   }
   return o;
+}
+
+// Fotky z Wikimedia Commons: u míst bez fotky hledá snímek vyfocený do 150 m, jehož název nebo kategorie odpovídá místu.
+// Raději žádná fotka než fotka jiné stavby. Výsledky si pamatuje (data/foto-cache.json), takže každý běh doplní další místa.
+// U všech fotek zjistí autora a licenci (pro appku data/foto-credits.json: id místa → [autor, licence], načte se až u fotky).
+const FCF = path.join(ROOT, 'data/foto-cache.json'), FRF = path.join(ROOT, 'data/foto-credits.json');
+const CAPI = 'https://commons.wikimedia.org/w/api.php';
+const FGEN = new Set('zamek zamecek hrad hradek zricenina tvrz rozhledna vyhlidka vyhlidkova vez kostel kaple kaplicka klaster muzeum galerie zoo zoologicka zahrada park lesopark rybnik nadrz jezero potok reka vodopad vodopady jeskyne jeskyni skala skaly skalni mesto vrch hora kopec naucna stezka koupaliste aquapark bazen hriste detske farma obora hvezdarna planetarium pivovar minipivovar restaurace kavarna cukrarna statek mlyn namesti most socha pomnik pamatnik studanka pramen lip lipa dub strom svateho svate svaty sv panny marie nanebevzeti kriz cesky ceska ceske nad pod u na v ve a s se pri the of'.split(' '));
+const fTok = n => norm(n).split(' ').filter(w => w.length >= 4 && !FGEN.has(w)).map(w => w.slice(0, Math.max(4, w.length - 2)));
+const FBAD = /\b(map|mapa|plan|planek|logo|erb|coat of arms|znak|schema|tabule|informacni|info|panel|sign|cedule|nahrobek|interior|interier|detail|plaque|deska|svg)\b/;
+// výběr fotky pro místo z výsledků hledání (samostatně testovatelné)
+function pickPhoto(p, pages) {
+  const tok = fTok(p.n);
+  if (!tok.length) return null;
+  let best = null, bs = -1;
+  for (const g of pages) {
+    const ii = (g.imageinfo || [])[0]; if (!ii) continue;
+    if (!/^image\/(jpeg|png|webp)$/.test(ii.mime || '')) continue;
+    if ((ii.width || 0) < 640 || (ii.height || 0) < 400) continue;
+    const md = ii.extmetadata || {};
+    const text = norm([g.title, ...(g.categories || []).map(c => c.title), md.ObjectName?.value || ''].join(' '));
+    if (FBAD.test(text)) continue;
+    // první výrazné slovo názvu (obvykle vlastní jméno místa) musí sedět, jinak je to nejspíš jiná stavba v téže obci
+    if (!text.includes(tok[0])) continue;
+    const hits = tok.filter(t => text.includes(t)).length;
+    const d = (g.coordinates || [])[0]?.dist ?? 150;
+    const sc = hits * 10 + (ii.width >= ii.height ? 3 : 0) + Math.min(ii.width, 4000) / 1000 - d / 50;
+    if (sc > bs) { bs = sc; best = g; }
+  }
+  return best ? best.title.replace(/^File:/, '') : null;
+}
+const fCredit = md => {
+  const strip = v => String(v || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+  const a = strip(md.Artist?.value).slice(0, 80), l = strip(md.LicenseShortName?.value).slice(0, 30);
+  return a || l ? [a, l] : null;
+};
+async function capi(params) {
+  const u = CAPI + '?' + new URLSearchParams({ format: 'json', formatversion: '2', maxlag: '5', ...params });
+  for (let a = 0; a < 4; a++) {
+    try {
+      const r = await fetch(u, { headers: UA });
+      if (r.status === 429 || r.status >= 500) { await sleep(4000 * (a + 1)); continue; }
+      const j = await r.json();
+      if (j.error?.code === 'maxlag') { await sleep(5000); continue; }
+      return j;
+    } catch (e) { await sleep(3000 * (a + 1)); }
+  }
+  throw new Error('Commons neodpovídá');
+}
+async function commonsPhotos(places) {
+  if (MOCK) return;
+  let FC = {}, CR = {};
+  try { const j = JSON.parse(fs.readFileSync(FCF, 'utf8')); FC = j.f || {}; CR = j.c || {}; } catch (e) { }
+  const mon = new Date().toISOString().slice(0, 7), age = m => { const [y, x] = String(m).split('-').map(Number); const [Y, X] = mon.split('-').map(Number); return (Y - y) * 12 + (X - x); };
+  const stop = Date.now() + 25 * MIN; // nejvýš 25 minut za běh, zbytek příště
+  const time = () => Date.now() < stop && left() > 3 * MIN;
+  // a) místa bez fotky: z paměti, nebo nové hledání (prázdný výsledek zkusíme znovu po 6 měsících)
+  let found = 0, asked = 0, fromCache = 0;
+  const todo = [];
+  for (const p of places) {
+    if (p.img) continue;
+    const c = FC[p.id];
+    if (c && (c[0] || age(c[1]) < 6)) { if (c[0]) { p.img = c[0]; fromCache++; } continue; }
+    if (fTok(p.n).length) todo.push(p);
+  }
+  let idx = 0;
+  async function worker() {
+    while (idx < todo.length && time()) {
+      const p = todo[idx++];
+      try {
+        const j = await capi({ action: 'query', generator: 'geosearch', ggsnamespace: '6', ggscoord: p.lat + '|' + p.lon, ggsradius: '150', ggslimit: '30',
+          prop: 'imageinfo|categories|coordinates', iiprop: 'mime|size|extmetadata', iiextmetadatafilter: 'Artist|LicenseShortName|ObjectName', clshow: '!hidden', cllimit: 'max', codistancefrompoint: p.lat + '|' + p.lon });
+        const pages = j.query?.pages || [];
+        const f = pickPhoto(p, pages);
+        FC[p.id] = [f, mon]; asked++;
+        if (f) { p.img = f; found++; const g = pages.find(x => x.title === 'File:' + f); const cr = g && fCredit(g.imageinfo[0].extmetadata || {}); if (cr) CR[f] = cr; }
+      } catch (e) { /* zkusí se příště */ }
+      await sleep(150);
+    }
+  }
+  await Promise.all([worker(), worker()]);
+  console.log(`Fotky z Commons: ${fromCache} z paměti, hledáno ${asked} míst (z ${todo.length}), nově nalezeno ${found}`);
+  // b) autor a licence fotek, které je ještě nemají (po 50 souborech)
+  const need = [...new Set(places.filter(p => p.img && !/^[0-9a-f]\/[0-9a-f]{2}\//.test(p.img) && !CR[p.img]).map(p => p.img))];
+  let got = 0;
+  for (let i = 0; i < need.length && left() > 3 * MIN; i += 50) {
+    try {
+      const j = await capi({ action: 'query', titles: need.slice(i, i + 50).map(f => 'File:' + f).join('|'), prop: 'imageinfo', iiprop: 'extmetadata', iiextmetadatafilter: 'Artist|LicenseShortName' });
+      for (const g of j.query?.pages || []) { const ii = (g.imageinfo || [])[0]; const cr = ii && fCredit(ii.extmetadata || {}); if (cr) { CR[g.title.replace(/^File:/, '')] = cr; got++; } }
+    } catch (e) { }
+    await sleep(300);
+  }
+  console.log(`Autor a licence: doplněno ${got} fotek, celkem známo ${Object.keys(CR).length}`);
+  fs.writeFileSync(FCF, JSON.stringify({ v: 1, f: FC, c: CR }));
+  // pro appku: id místa → [autor, licence] (jen u míst, která fotku mají)
+  const out = {};
+  for (const p of places) if (p.img && CR[p.img]) out[p.id] = CR[p.img];
+  fs.writeFileSync(FRF, JSON.stringify({ v: 1, m: out }));
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

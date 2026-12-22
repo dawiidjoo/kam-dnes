@@ -1,4 +1,4 @@
-// Kam dnes – sbírka, úrovně, odznaky, pasy, známky
+// Prostěven – sbírka, úrovně, odznaky, pasy, známky
 // Klasický skript: sdílí globální rozsah s ostatními soubory v js/, načítá se v pořadí podle js/start.js.
 // sbírka
 const KRAJE=[['Ústecký',1,0],['Liberecký',2,0],['Královéhradecký',3,0],['Karlovarský',0,1],['Středočeský',1,1],['Praha',2,1],['Pardubický',3,1],['Olomoucký',4,1],['Moravskoslezský',5,1],['Plzeňský',0,2],['Jihočeský',1,2],['Vysočina',2,2],['Jihomoravský',3,2],['Zlínský',4,2]];
@@ -41,7 +41,7 @@ function renderSb(){
  $('#kraje').innerHTML=KRAJE.map(([k,c,r])=>{const n=st.vis.filter(p=>p.kraj===k).length,tot=P.filter(p=>p.kraj===k).length,pc=tot?Math.round(n/tot*100):0,al=n?0.25+0.75*pc/100:0;return `<div class="kr" style="grid-column:${c+1};grid-row:${r+1};background:${n?'color-mix(in srgb,#2f5d50 '+Math.round(al*100)+'%,var(--card))':'var(--card)'};color:${al>0.55?'#fff':'var(--ink)'}"><b>${k}</b><span>${mist(n)}${tot?' · '+pc+' %':''}</span></div>`}).join('');
  $('#okresy').textContent=`Kraje ${st.kr.size}/14 · okresy ${st.ok.size}/76. Procenta jsou z míst v databázi appky.`;
  const znP=P.filter(p=>p.zn);
- $('#zn').innerHTML=`<div class="stats" style="margin:0 0 6px"><div><b>${st.zn}</b><span>známek celkem</span></div><div><b>${znP.filter(hasZn).length}/${znP.length}</b><span>známkových míst v appce</span></div></div>`+badge('Sběratel známek',st.zn,[25,100,300,800,1500].concat([]),'')+`<p class="sub" style="font-size:13px;margin:8px 0 0">Známky z turisticke-znamky.cz (česká známková místa). Stupně: 25, 100, 300, 800 a 1 500. V „Kam dnes“ můžete hledat jen místa se známkou, kterou nemáte.</p>`;
+ $('#zn').innerHTML=`<div class="stats" style="margin:0 0 6px"><div><b>${st.zn}</b><span>známek celkem</span></div><div><b>${znP.filter(hasZn).length}/${znP.length}</b><span>známkových míst v appce</span></div></div>`+badge('Sběratel známek',st.zn,[25,100,300,800,1500].concat([]),'')+`<p class="sub" style="font-size:13px;margin:8px 0 0">Známky z turisticke-znamky.cz (česká známková místa). Stupně: 25, 100, 300, 800 a 1 500. V „Naplánovat vlastní výlet“ můžete hledat jen místa se známkou, kterou nemáte.</p>`;
  $('#zncount').value=S.zncount||0;
  const cnt=k=>st.vis.filter(p=>p.t.includes(k)).length;
  $('#badges').innerHTML=`<div class="gt">Celkově</div><div class="bg">${badge('Výletů celkem',S.hist.length,[5,25,75,150,300])}${badge('Různých míst',st.vis.length,[10,50,150,400,800])}${badge('Kraj po kraji',st.kr.size,[3,6,9,12,14])}${badge('Okres po okresu',st.ok.size,[8,20,38,57,76])}</div>`+

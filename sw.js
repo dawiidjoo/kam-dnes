@@ -1,7 +1,8 @@
-// Kam dnes – service worker: appka i data běží offline.
+// Prostěven – service worker: appka i data běží offline.
 const V = 'kamdnes-v1';
-const SHELL = ['./', 'index.html', 'styles.css', 'js/start.js', 'js/katalog.js', 'js/zaklad.js', 'js/ulozeni.js', 'js/rozhrani.js', 'js/doporuceni.js', 'js/vysledky.js', 'js/profil.js', 'js/sbirka.js', 'js/mista.js', 'js/spusteni.js', 'stack.js', 'config.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'styles.css', 'js/start.js', 'js/katalog.js', 'js/zaklad.js', 'js/ulozeni.js', 'js/rozhrani.js', 'js/doporuceni.js', 'js/vysledky.js', 'js/profil.js', 'js/sbirka.js', 'js/mista.js', 'js/spusteni.js', 'stack.js', 'config.js', 'manifest.webmanifest', 'soukromi.html',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo-den.svg',
+  'vendor/fonts/baloo-2-latin-600-normal.woff2', 'vendor/fonts/baloo-2-latin-ext-600-normal.woff2', 'vendor/fonts/baloo-2-latin-700-normal.woff2', 'vendor/fonts/baloo-2-latin-ext-700-normal.woff2', 'vendor/fonts/baloo-2-latin-800-normal.woff2', 'vendor/fonts/baloo-2-latin-ext-800-normal.woff2',
   'vendor/fonts/nunito-latin-700-normal.woff2', 'vendor/fonts/nunito-latin-ext-700-normal.woff2',
   'vendor/fonts/nunito-latin-800-normal.woff2', 'vendor/fonts/nunito-latin-ext-800-normal.woff2',
   'vendor/fonts/nunito-latin-900-normal.woff2', 'vendor/fonts/nunito-latin-ext-900-normal.woff2',
