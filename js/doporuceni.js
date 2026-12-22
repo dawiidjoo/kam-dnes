@@ -153,6 +153,9 @@ function loop(r,pool){
 const CZ=[[12.09,50.25],[12.5,50.4],[12.94,50.45],[13.5,50.63],[14.0,50.82],[14.32,51.05],[14.62,50.92],[15.0,51.02],[15.3,50.95],[15.55,50.78],[16.0,50.67],[16.35,50.66],[16.45,50.48],[16.22,50.42],[16.6,50.18],[16.86,50.2],[16.95,50.43],[17.22,50.36],[17.7,50.32],[17.75,50.12],[18.05,50.06],[18.35,49.98],[18.6,49.88],[18.85,49.52],[18.55,49.48],[18.12,49.08],[17.7,48.87],[17.2,48.86],[16.92,48.62],[16.5,48.79],[16.08,48.75],[15.5,48.95],[15.0,48.98],[14.75,48.6],[14.3,48.56],[13.85,48.77],[13.4,49.0],[12.92,49.35],[12.52,49.65],[12.42,49.88],[12.2,50.1]];
 let RES=[],SEL=null,NEAR=null,MORE=null;
 const MAP=L.map('map',{zoomControl:true,attributionControl:true}).setView([49.8,15.5],7);
+// mapa se po změně velikosti kontejneru (rozvržení, přepnutí obrazovky) sama dokreslí
+let MAPFIT=null,MAPW=0;
+if(window.ResizeObserver){let mrt=0;new ResizeObserver(()=>{clearTimeout(mrt);mrt=setTimeout(()=>{const w=$('#map').clientWidth;if(!w)return;try{MAP.invalidateSize();if(MAPFIT&&Math.abs(w-MAPW)>40)MAP.fitBounds(MAPFIT,{padding:[40,40],maxZoom:NEAR?15:11})}catch(e){}MAPW=w},80)}).observe($('#map'))}
 const CFG=window.KAMDNES_CONFIG||{};
 (CFG.mapyKey?L.tileLayer(`https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=${CFG.mapyKey}`,{maxZoom:18,crossOrigin:true,attribution:'<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">© Seznam.cz a.s. a další</a>'}):
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,crossOrigin:true,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">přispěvatelé OpenStreetMap</a>'})).addTo(MAP);
@@ -169,7 +172,7 @@ function drawMap(fit){
   pts.push([r.p.lat,r.p.lon])});
  L.marker(st.ll,{icon:pinIcon('',false,'home'),zIndexOffset:500}).bindTooltip(esc(st.n),{permanent:true,direction:'right',className:'mtip'}).addTo(LAY);
  RES.forEach((r,i)=>{L.marker([r.p.lat,r.p.lon],{icon:pinIcon(i+1,SEL===r.p.id),zIndexOffset:SEL===r.p.id?1000:0}).bindTooltip(esc(r.p.n)).on('click',()=>pick(r.p.id,true)).addTo(LAY)});
- if(fit&&pts.length>1)MAP.fitBounds(pts,{padding:[40,40],maxZoom:NEAR?15:11});
+ if(fit&&pts.length>1){MAPFIT=pts;MAP.fitBounds(pts,{padding:[40,40],maxZoom:NEAR?15:11})}
  $('#mapnote').textContent='';
 }
 // klik na název: ukáže místo na mapě (mapu případně zapne)
