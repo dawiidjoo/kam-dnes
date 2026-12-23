@@ -520,3 +520,14 @@ a.srow{text-decoration:none}
 .hedit label>span,.hkw>span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
 .hedit .hkids{margin-top:0}
 #v-hist .two>.sbx{margin:0;padding:0}
+/* odznaky a úrovně jako tlačítka + tabulka postupu */
+button.bd{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:4px;border-radius:14px;cursor:pointer}button.bd:hover{background:var(--soft)}
+button.klv{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+#lvl{cursor:pointer}
+.lvt{width:100%;border-collapse:collapse;font-size:15px}
+.lvt th{text-align:left;font-size:13px;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--line)}
+.lvt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.lvt td small{display:block;color:var(--mut);font-size:12.5px}
+.lvt tr.done td{color:var(--mut)}.lvt tr.next td{background:color-mix(in srgb,var(--sun) 20%,var(--card));font-weight:700}
+.lvt tr.tit td{border-top:2px solid var(--line)}
+.ttag{display:inline-block;font:800 12px Nunito,sans-serif;background:var(--pineb);color:#fff;border-radius:999px;padding:2px 8px;margin-left:4px}
+.tdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}

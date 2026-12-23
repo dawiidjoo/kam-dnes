@@ -42,10 +42,10 @@ function stats(H=S.hist,withZn=true){
  const kv=new Set(okv.map(p=>p.kraj)),ov=new Set(okv.map(p=>p.okres));
  const pts=okv.length*20+(okn-okv.length)*5+(vis.length-okv.length)*4+Math.max(0,H.length-okn-(vis.length-okv.length))*1+kv.size*30+ov.size*15+zn*2;
  return {vis,kr,ok,zn,pts,okv}}
-function badge(name,n,t,sub,c){const i=tierOf(n,t),next=t[i+1];return `<div class="bd"><i class="${i<0?'off':''}" style="background:${i<0?'':TCOL[i]}">${c?ico(c,24):`<b style="font:900 16px Nunito,sans-serif">${i<0?'–':i+1}</b>`}</i><span><b>${esc(name)}</b><small>${i<0?'zatím nic':TIERS[i]} · ${n}${next!=null?' / '+next+' do '+TGEN[i+1]:' · maximum'}${sub?' · '+sub:''}</small></span></div>`}
+function badge(name,n,t,sub,c){const i=tierOf(n,t),next=t[i+1];return `<button type="button" class="bd" data-bdn="${esc(name)}" data-bdv="${n}" data-bdt="${t.join(',')}" aria-label="${esc(name)}: přehled stupňů"><i class="${i<0?'off':''}" style="background:${i<0?'':TCOL[i]}">${c?ico(c,24):`<b style="font:900 16px Nunito,sans-serif">${i<0?'–':i+1}</b>`}</i><span><b>${esc(name)}</b><small>${i<0?'zatím nic':TIERS[i]} · ${n}${next!=null?' / '+next+' do '+TGEN[i+1]:' · maximum'}${sub?' · '+sub:''}</small></span></button>`}
 function renderSb(){
  const st=stats(),li=LV.filter(l=>st.pts>=l[0]).length-1,nx=LV[li+1];
- const nr=RANK.find(r=>r[0]>li+1);$('#lvl').innerHTML=`<div class="big">${li+1}</div><h2>${LV[li][1]} · úroveň ${li+1} z 60</h2><div class="sub">${st.pts.toLocaleString('cs')} bodů${nx?' · do úrovně '+(li+2)+' zbývá '+(nx[0]-st.pts).toLocaleString('cs'):' · maximum'}${nr?' · titul „'+nr[1]+'“ od úrovně '+nr[0]:''}</div><div class="bar"><i style="width:${nx?Math.round((st.pts-LV[li][0])/(nx[0]-LV[li][0])*100):100}%"></i></div><div class="sub" style="grid-column:1/-1;font-size:13px">Body: nové místo 20, návrat 5, nový kraj 30, nový okres 15, turistická známka 2. Plné body jen za výlety naplánované v appce (Trasa) nebo zapsané přímo na místě. Místa zapsaná zpětně nebo z importu dávají 4 body, ale na mapě krajů i v odznacích se počítají.</div>`;
+ const nr=RANK.find(r=>r[0]>li+1);$('#lvl').innerHTML=`<div class="big">${li+1}</div><h2>${LV[li][1]} · úroveň ${li+1} z 60</h2><div class="sub">${st.pts.toLocaleString('cs')} bodů${nx?' · do úrovně '+(li+2)+' zbývá '+(nx[0]-st.pts).toLocaleString('cs'):' · maximum'}${nr?' · titul „'+nr[1]+'“ od úrovně '+nr[0]:''}</div><div class="bar"><i style="width:${nx?Math.round((st.pts-LV[li][0])/(nx[0]-LV[li][0])*100):100}%"></i></div><div class="sub" style="grid-column:1/-1;font-size:13px"><b>Klepnutím zobrazíte všechny úrovně a kdy jich asi dosáhnete.</b> Body: nové místo 20, návrat 5, nový kraj 30, nový okres 15, turistická známka 2. Plné body jen za výlety naplánované v appce (Trasa) nebo zapsané přímo na místě. Místa zapsaná zpětně nebo z importu dávají 4 body, ale na mapě krajů i v odznacích se počítají.</div>`;
  $('#kraje').innerHTML=KRAJE.map(([k,c,r])=>{const n=st.vis.filter(p=>p.kraj===k).length,tot=P.filter(p=>p.kraj===k).length,pc=tot?Math.round(n/tot*100):0,al=n?0.25+0.75*pc/100:0;return `<div class="kr" style="grid-column:${c+1};grid-row:${r+1};background:${n?'color-mix(in srgb,#2f5d50 '+Math.round(al*100)+'%,var(--card))':'var(--card)'};color:${al>0.55?'#fff':'var(--ink)'}"><b>${k}</b><span>${mist(n)}${tot?' · '+pc+' %':''}</span></div>`}).join('');
  $('#okresy').textContent=`Kraje ${st.kr.size}/14 · okresy ${st.ok.size}/76. Procenta jsou z míst v databázi appky.`;
  const znP=P.filter(p=>p.zn);
@@ -61,7 +61,7 @@ function renderSb(){
  // úrovně dětí: každé dítě zvlášť, seřazené podle bodů
  const kl=kids.map(k=>{const s2=stats(kidHist(k),false),i=lvOf(s2.pts),nx=LV[i+1];return {k,pts:s2.pts,i,pl:s2.vis.length,pc:nx?Math.round((s2.pts-LV[i][0])/(nx[0]-LV[i][0])*100):100,tit:RANKK.filter(r=>i+1>=r[0]).pop()[1]}}).sort((a,b)=>b.pts-a.pts);
  const lead=kl.length>1&&kl[0].pts>kl[1].pts?kl[0].k.n:null;
- $('#kidlv').innerHTML=kl.length?`<div class="kidlv">${kl.map(o=>`<div class="klv"><div class="kbig">${o.i+1}</div><div class="ktx"><b>${esc(o.k.n)}${o.k.n===lead?' <span class="klead">vede</span>':''}</b><span>${esc(o.tit)} · ${o.pts.toLocaleString('cs')} b. · ${mist(o.pl)}</span><div class="bar"><i style="width:${o.pc}%"></i></div></div></div>`).join('')}</div>`:'';
+ $('#kidlv').innerHTML=kl.length?`<div class="kidlv">${kl.map(o=>`<button type="button" class="klv" data-lvk="${esc(o.k.n)}" aria-label="${esc(o.k.n)}: přehled úrovní"><div class="kbig">${o.i+1}</div><div class="ktx"><b>${esc(o.k.n)}${o.k.n===lead?' <span class="klead">vede</span>':''}</b><span>${esc(o.tit)} · ${o.pts.toLocaleString('cs')} b. · ${mist(o.pl)}</span><div class="bar"><i style="width:${o.pc}%"></i></div></div></button>`).join('')}</div>`:'';
  // souhrny sbalených sekcí
  $('#sbs-mapa').textContent=`Kraje ${st.kr.size}/14 · okresy ${st.ok.size}/76`;
  $('#sbs-zn').textContent=st.zn===1?'1 známka':st.zn>=2&&st.zn<=4?st.zn+' známky':st.zn+' známek';
@@ -87,3 +87,19 @@ $('#znfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let t=awa
 $('#zncount').onchange=e=>{S.zncount=Math.max(0,+e.target.value||0);save();renderSb()};
 $('#pasy').addEventListener('click',e=>{const c=e.target.closest('.camb');if(c){const p=byId[c.dataset.php];phSheet(c.dataset.phk+'|'+c.dataset.php,p?p.n:'Fotka');return}const b=e.target.closest('.stamp');if(!b)return;const k=b.dataset.kid;S.pass[k]=S.pass[k]||{};S.pass[k][b.dataset.p]=((S.pass[k][b.dataset.p]||0)%3)+1;save();renderSb()});
 
+
+// přehledy „kdy dosáhnu dalšího stupně / úrovně“ (klepnutí na odznak, na hlavní úroveň nebo na kartu dítěte)
+const plural=(n,a,b,c)=>n===1?a:n>=2&&n<=4?b:c;
+function bdSheet(name,n,t){const i=tierOf(n,t);
+ sheet(name,`<p class="sub" style="margin-top:0">Máte <b>${n}</b>.</p><table class="lvt"><thead><tr><th>Stupeň</th><th>Potřeba</th><th>Zbývá</th></tr></thead><tbody>${t.map((x,j)=>`<tr class="${j<=i?'done':j===i+1?'next':''}"><td><span class="tdot" style="background:${TCOL[j]||TCOL[4]}"></span>${t.length===5?TIERS[j]:(j+1)+'. stupeň'}</td><td>${x}</td><td>${n>=x?'splněno ✓':'ještě '+(x-n)}</td></tr>`).join('')}</tbody></table>`)}
+function lvSheet(kid){const H=kid?kidHist(kid):S.hist,st=stats(H,!kid),i=lvOf(st.pts),R=kid?RANKK:RANK;
+ // tempo: body získané za posledních 12 měsíců (jen výlety s datem)
+ const old=H.filter(h=>!hKnown(h)||h.d<ago(365)),gain=st.pts-stats(old,!kid).pts,pm=gain/12;
+ const eta=d=>{if(d<=0||pm<=0)return '';const m=d/pm;return m<1?'do měsíce':m<12?'asi za '+Math.round(m)+' '+plural(Math.round(m),'měsíc','měsíce','měsíců'):(y=>y===1?'asi za rok':y%1?'asi za '+y.toLocaleString('cs')+' roku':'asi za '+y+' '+plural(y,'rok','roky','let'))(Math.round(m/12*2)/2)};
+ const tit=n=>R.filter(r=>n>=r[0]).pop()[1],isT=n=>R.some(r=>r[0]===n);
+ sheet(kid?'Úrovně: '+kid.n:'Úrovně cestovatele',`<p class="sub" style="margin-top:0">${kid?esc(kid.n)+' má':'Máte'} <b>${st.pts.toLocaleString('cs')} bodů</b>, úroveň ${i+1}. ${pm>0?'Za poslední rok '+(kid?'přibylo':'přibylo')+' '+Math.round(gain).toLocaleString('cs')+' bodů, odhad času počítá s tímto tempem.':'Odhad času se ukáže, až budou za poslední rok zapsané výlety s datem.'}</p>
+ <p class="sub" style="font-size:13px">Body: nové místo 20, návrat 5, nový kraj 30, nový okres 15${kid?'':', turistická známka 2'}. Plné body jen za výlety naplánované v appce nebo zapsané na místě.</p>
+ <table class="lvt"><thead><tr><th>Úroveň</th><th>Body</th><th>Zbývá</th></tr></thead><tbody>${LV.map((l,j)=>j<i-1?'':`<tr class="${j<=i?'done':j===i+1?'next':''}${isT(j+1)?' tit':''}"><td><b>${j+1}</b> ${isT(j+1)?'<span class="ttag">'+esc(tit(j+1))+'</span>':''}</td><td>${l[0].toLocaleString('cs')}</td><td>${st.pts>=l[0]?'✓':(l[0]-st.pts).toLocaleString('cs')+(eta(l[0]-st.pts)?'<small>'+eta(l[0]-st.pts)+'</small>':'')}</td></tr>`).join('')}</tbody></table>`)}
+document.addEventListener('click',e=>{const b=e.target.closest('#v-sbirka .bd[data-bdt]');if(b){bdSheet(b.dataset.bdn,+b.dataset.bdv,b.dataset.bdt.split(',').map(Number));return}
+ const k=e.target.closest('#v-sbirka [data-lvk]');if(k){const kid=S.profile.kids.find(x=>x.n===k.dataset.lvk);if(kid)lvSheet(kid);return}
+ if(e.target.closest('#v-sbirka #lvl'))lvSheet(null)});
