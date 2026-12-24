@@ -30,15 +30,15 @@
 <main class="doc">
 <a class="back linkb" href="./">‹ Zpět do appky</a>
 <h1>Zásady soukromí a podmínky užívání</h1>
-<p class="meta">Appka Prostěven · platné od 24. 12. 2026</p>
+<p class="meta">Appka Prostěven · platné od 25. 12. 2026</p>
 <div class="toc" role="navigation" aria-label="Obsah"><a href="#soukromi">Zásady soukromí</a><a href="#podminky">Podmínky užívání</a></div>
 
-<p class="lead"><b>Krátce:</b> Prostěven je zdarma a nemá účty, přihlašování, reklamy ani měření návštěvnosti. Všechno, co do appky zadáte (rodina, domov, výlety, sbírka, fotky), zůstává jen ve vašem zařízení a provozovatel k tomu nemá přístup. Tipy na výlety jsou orientační: před cestou si ověřte otevírací dobu, cenu i bezpečnost a na výletě dbejte na sebe i na děti.</p>
+<p class="lead"><b>Krátce:</b> Prostěven je zdarma a nemá účty, přihlašování, reklamy ani měření návštěvnosti. Všechno, co do appky zadáte (rodina, domov, výlety, sbírka, fotky), zůstává ve vašem zařízení a provozovatel k tomu nemá přístup. Když zapnete Sdílení v rodině, odchází mezi telefony jen balík zašifrovaný přímo v telefonu, který nikdo jiný nepřečte. Tipy na výlety jsou orientační: před cestou si ověřte otevírací dobu, cenu i bezpečnost a na výletě dbejte na sebe i na děti.</p>
 
 <h2 id="soukromi" class="part">Část A – Zásady soukromí</h2>
 
 <h2><span class="num">1.</span>Kdo appku provozuje</h2>
-<p>Appku provozuje <b>David Šaller</b>, fyzická osoba (dále „provozovatel“), kontakt <a href="mailto:vylet.asistent@email.cz">vylet.asistent@email.cz</a>. Appka je nekomerční projekt. Provozovatel je správcem osobních údajů jen v rozsahu popsaném v bodě 5 (e-maily, které mu sami pošlete).</p>
+<p>Appku provozuje <b>David Šaller</b>, fyzická osoba (dále „provozovatel“), kontakt <a href="mailto:vylet.asistent@email.cz">vylet.asistent@email.cz</a>. Appka je nekomerční projekt. Provozovatel je správcem osobních údajů jen v rozsahu popsaném v bodech 5 a 6a (e-maily, které mu sami pošlete, a zašifrované záznamy Sdílení v rodině).</p>
 
 <h2><span class="num">2.</span>Co appka ukládá a kde</h2>
 <p>Údaje se ukládají jen v úložišti prohlížeče ve vašem zařízení (localStorage a IndexedDB). Nejsou to sledovací cookies, nikam se neodesílají a provozovatel je nevidí. Tyto údaje zpracováváte vy sami pro svou osobní a rodinnou potřebu.</p>
@@ -62,6 +62,7 @@
 <li><b>GitHub Pages</b> (GitHub, Inc., USA) appku a data o místech hostuje a vede běžné technické záznamy o přístupech. <a href="https://docs.github.com/cs/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Zásady GitHubu</a></li>
 <li><b>Open-Meteo</b> (Švýcarsko) dodává předpověď počasí a dostane jen zaokrouhlenou polohu. <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Podmínky Open-Meteo</a></li>
 <li><b>OpenStreetMap</b> (OSM Foundation, Velká Británie), případně <b>Mapy.com</b> (Seznam.cz, a.s.), dodávají mapové dlaždice, takže vidí, jakou oblast mapy si prohlížíte. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">Zásady OSMF</a></li>
+<li><b>Google Firebase</b> (Google) slouží jen pro Sdílení v rodině, pokud ho zapnete. Ukládá zašifrované balíky v datovém centru v EU, viz bod 6a. <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase a soukromí</a></li>
 <li><b>Wikimedia Commons</b> (Wikimedia Foundation, USA) dodává fotky míst v náhledech. <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy" target="_blank" rel="noopener">Zásady Wikimedia</a></li>
 </ul>
 <p>Odkazy na jiné weby (například IDOS, Mapy.com nebo Wikipedii) se otevřou až po vašem kliknutí a dál platí jejich vlastní pravidla. Volání na tísňové a jiné linky appka spustí jen po vašem potvrzení.</p>
@@ -80,6 +81,15 @@
 <ul>
 <li>Zálohu a soubor pro druhý telefon vytváříte sami a sami rozhodujete, kam ho uložíte nebo komu ho pošlete. Obsahuje jména členů rodiny, výlety, sbírku a fotky z dětských pasů.</li>
 <li>S heslem je soubor zašifrovaný (AES-GCM) a bez hesla ho nikdo nepřečte. Heslo se nikam neukládá a nejde obnovit. Pokud máte v pasech fotky, appka soubor bez hesla nevytvoří.</li>
+</ul>
+
+<h2><span class="num">6a.</span>Sdílení v rodině (synchronizace)</h2>
+<p>Funkce je dobrovolná a zapnete ji v <b>Nastavení → Sdílení v rodině</b>. Telefony v rodině si pak samy vyměňují výlety, seznamy, sbírku a jména členů rodiny. Fotky z dětských pasů a adresa domova se nesdílejí.</p>
+<ul>
+<li><b>Šifrování v telefonu:</b> balík se zašifruje přímo v telefonu (AES-GCM, klíč 256 bitů). Klíč je součástí kódu rodiny (QR kódu) a nikdy se neodesílá na server. Bez něj obsah nepřečte provozovatel, Google ani nikdo jiný. Kód proto ukazujte jen členům rodiny.</li>
+<li><b>Co se ukládá na serveru:</b> zašifrovaný balík, náhodné označení rodiny a telefonu, čas poslední změny a anonymní identifikátor přihlášení Firebase (bez jména, e-mailu či telefonu). Google jako každá služba vidí IP adresu zařízení.</li>
+<li><b>Kdo za to odpovídá:</b> správcem je provozovatel appky, Google zpracovává data jako zpracovatel podle svých podmínek pro Firebase. Data jsou uložena v EU. Právním základem je poskytnutí funkce, kterou jste sami zapnuli (čl. 6 odst. 1 písm. b) GDPR).</li>
+<li><b>Jak dlouho:</b> záznam telefonu se smaže, když telefon v appce odpojíte. Pokud telefon ztratíte nebo appku smažete bez odpojení, zašifrovaný záznam zůstane uložený. Bez klíče je nečitelný a na požádání ho smažeme, stačí nám poslat první část kódu rodiny (mezi první a druhou tečkou, bez klíče).</li>
 </ul>
 
 <h2><span class="num">7.</span>Děti</h2>
@@ -125,7 +135,7 @@
 </ul>
 
 <h2><span class="num">15.</span>Změny a rozhodné právo</h2>
-<p>Pokud appka začne s údaji zacházet jinak (například při synchronizaci mezi telefony) nebo se změní tyto podmínky, upravíme je předem, změníme datum nahoře a podstatné změny oznámíme v appce. Synchronizace bude vždy šifrovaná přímo ve vašem zařízení. Tyto podmínky se řídí právem České republiky. Ustanovení na ochranu spotřebitele, která nelze smluvně vyloučit, tím nejsou dotčena.</p>
+<p>Pokud appka začne s údaji zacházet jinak nebo se změní tyto podmínky, upravíme je předem, změníme datum nahoře a podstatné změny oznámíme v appce. Tyto podmínky se řídí právem České republiky. Ustanovení na ochranu spotřebitele, která nelze smluvně vyloučit, tím nejsou dotčena.</p>
 </main>
 </body>
 </html>

@@ -540,3 +540,6 @@ button.klv{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .klv.ad .kbig{background:var(--pineb);color:#fff}.klv.ad .bar i{background:var(--pineb)}.klv.ad .bar{background:color-mix(in srgb,var(--pine) 18%,var(--card))}
 .hkid.ad[aria-pressed=true]{background:color-mix(in srgb,var(--pine) 16%,var(--card));border-color:var(--pine)}
 .adr{grid-template-columns:minmax(0,1fr) 44px!important}
+.syqr{margin-top:12px;padding:14px;border-radius:16px;background:var(--soft)}
+#syqrimg{background:#fff;border-radius:12px;padding:8px;width:min(260px,100%);margin:6px auto 10px}#syqrimg svg{display:block;width:100%;height:auto}
+#sycodeout{width:100%;font-family:ui-monospace,monospace;font-size:12px}

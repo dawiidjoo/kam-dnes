@@ -1,7 +1,7 @@
 // Prostěven – spuštění: nejdřív data míst, pak postupně ostatní části appky (klasické skripty se sdíleným rozsahem).
 // Pořadí souborů je důležité: při spuštění může každý soubor použít jen to, co definovaly soubory před ním;
 // v obsluze událostí pak cokoli.
-const KD_FILES=["katalog.js", "zaklad.js", "ulozeni.js", "rozhrani.js", "doporuceni.js", "vysledky.js", "profil.js", "sbirka.js", "mista.js", "spusteni.js"];
+const KD_FILES=["katalog.js", "zaklad.js", "ulozeni.js", "rozhrani.js", "doporuceni.js", "vysledky.js", "profil.js", "sbirka.js", "mista.js", "rodina.js", "spusteni.js"];
 let DATA;
 (async()=>{
  const load=f=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src='js/'+f;s.async=false;s.onload=ok;s.onerror=()=>ko(new Error(f));document.body.appendChild(s)});

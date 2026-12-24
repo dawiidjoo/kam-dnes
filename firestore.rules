@@ -1,0 +1,19 @@
+rules_version = '2';
+// Prostěven – pravidla pro rodinnou synchronizaci.
+// Každý telefon má záznam families/{rodina}/dev/{telefon} se zašifrovaným balíkem (d), časem (t), verzí (v) a anonymním uživatelem (u).
+// Id rodiny je náhodné (128 bitů) a zná ho jen rodina; seznam rodin nejde číst. Obsah je zašifrovaný v telefonech.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /families/{fam}/dev/{dev} {
+      allow read: if request.auth != null && fam.size() == 22;
+      allow create, update: if request.auth != null
+        && fam.size() == 22 && dev.size() == 16
+        && (resource == null || resource.data.u == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['d', 't', 'v', 'u'])
+        && request.resource.data.u == request.auth.uid
+        && request.resource.data.d is string && request.resource.data.d.size() < 900000
+        && request.resource.data.t is int && request.resource.data.v is int;
+      allow delete: if request.auth != null && resource.data.u == request.auth.uid;
+    }
+  }
+}
