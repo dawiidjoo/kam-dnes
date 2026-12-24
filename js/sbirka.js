@@ -16,6 +16,7 @@ const LV=Array.from({length:60},(_,i)=>{const n=i+1;return [i?Math.round(25*Math
 const RANKK=[[1,'Malý výletník'],[10,'Stopař'],[20,'Průzkumník'],[30,'Dobrodruh'],[40,'Objevitel'],[50,'Hrdina výletů'],[60,'Legenda Česka']];
 const lvOf=pts=>LV.filter(l=>pts>=l[0]).length-1;
 const kidHist=k=>S.hist.filter(h=>kidHas(k,h));
+const adHist=n=>S.hist.filter(h=>adHas(n,h));
 // otevřené sekce sbírky přežijí překreslení (např. po klepnutí na razítko)
 const SBOPEN=new Set();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details[data-sk]')){d.open?SBOPEN.add(d.dataset.sk):SBOPEN.delete(d.dataset.sk)}},true);
@@ -45,7 +46,8 @@ function stats(H=S.hist,withZn=true){
 function badge(name,n,t,sub,c){const i=tierOf(n,t),next=t[i+1];return `<button type="button" class="bd" data-bdn="${esc(name)}" data-bdv="${n}" data-bdt="${t.join(',')}" aria-label="${esc(name)}: přehled stupňů"><i class="${i<0?'off':''}" style="background:${i<0?'':TCOL[i]}">${c?ico(c,24):`<b style="font:900 16px Nunito,sans-serif">${i<0?'–':i+1}</b>`}</i><span><b>${esc(name)}</b><small>${i<0?'zatím nic':TIERS[i]} · ${n}${next!=null?' / '+next+' do '+TGEN[i+1]:' · maximum'}${sub?' · '+sub:''}</small></span></button>`}
 function renderSb(){
  const st=stats(),li=LV.filter(l=>st.pts>=l[0]).length-1,nx=LV[li+1];
- const nr=RANK.find(r=>r[0]>li+1);$('#lvl').innerHTML=`<div class="big">${li+1}</div><h2>${LV[li][1]} · úroveň ${li+1} z 60</h2><div class="sub">${st.pts.toLocaleString('cs')} bodů${nx?' · do úrovně '+(li+2)+' zbývá '+(nx[0]-st.pts).toLocaleString('cs'):' · maximum'}${nr?' · titul „'+nr[1]+'“ od úrovně '+nr[0]:''}</div><div class="bar"><i style="width:${nx?Math.round((st.pts-LV[li][0])/(nx[0]-LV[li][0])*100):100}%"></i></div><div class="sub" style="grid-column:1/-1;font-size:13px"><b>Klepnutím zobrazíte všechny úrovně a kdy jich asi dosáhnete.</b> Body: nové místo 20, návrat 5, nový kraj 30, nový okres 15, turistická známka 2. Plné body jen za výlety naplánované v appce (Trasa) nebo zapsané přímo na místě. Místa zapsaná zpětně nebo z importu dávají 4 body, ale na mapě krajů i v odznacích se počítají.</div>`;
+ const FAM=AD().length>1||S.profile.kids.some(k=>k.n);
+ const nr=RANK.find(r=>r[0]>li+1);$('#lvl').innerHTML=`<div class="big">${li+1}</div><h2>${FAM?'Naše rodina':LV[li][1]} · úroveň ${li+1} z 60</h2><div class="sub">${FAM?'<b>'+esc(LV[li][1])+'</b> · všechny výlety a známky dohromady · ':''}${st.pts.toLocaleString('cs')} bodů${nx?' · do úrovně '+(li+2)+' zbývá '+(nx[0]-st.pts).toLocaleString('cs'):' · maximum'}${nr?' · titul „'+nr[1]+'“ od úrovně '+nr[0]:''}</div><div class="bar"><i style="width:${nx?Math.round((st.pts-LV[li][0])/(nx[0]-LV[li][0])*100):100}%"></i></div><div class="sub" style="grid-column:1/-1;font-size:13px"><b>Klepnutím zobrazíte všechny úrovně a kdy jich asi dosáhnete.</b> Body: nové místo 20, návrat 5, nový kraj 30, nový okres 15, turistická známka 2. Plné body jen za výlety naplánované v appce (Trasa) nebo zapsané přímo na místě. Místa zapsaná zpětně nebo z importu dávají 4 body, ale na mapě krajů i v odznacích se počítají.</div>`;
  $('#kraje').innerHTML=KRAJE.map(([k,c,r])=>{const n=st.vis.filter(p=>p.kraj===k).length,tot=P.filter(p=>p.kraj===k).length,pc=tot?Math.round(n/tot*100):0,al=n?0.25+0.75*pc/100:0;return `<div class="kr" style="grid-column:${c+1};grid-row:${r+1};background:${n?'color-mix(in srgb,#2f5d50 '+Math.round(al*100)+'%,var(--card))':'var(--card)'};color:${al>0.55?'#fff':'var(--ink)'}"><b>${k}</b><span>${mist(n)}${tot?' · '+pc+' %':''}</span></div>`}).join('');
  $('#okresy').textContent=`Kraje ${st.kr.size}/14 · okresy ${st.ok.size}/76. Procenta jsou z míst v databázi appky.`;
  const znP=P.filter(p=>p.zn);
@@ -61,7 +63,11 @@ function renderSb(){
  // úrovně dětí: každé dítě zvlášť, seřazené podle bodů
  const kl=kids.map(k=>{const s2=stats(kidHist(k),false),i=lvOf(s2.pts),nx=LV[i+1];return {k,pts:s2.pts,i,pl:s2.vis.length,pc:nx?Math.round((s2.pts-LV[i][0])/(nx[0]-LV[i][0])*100):100,tit:RANKK.filter(r=>i+1>=r[0]).pop()[1]}}).sort((a,b)=>b.pts-a.pts);
  const lead=kl.length>1&&kl[0].pts>kl[1].pts?kl[0].k.n:null;
- $('#kidlv').innerHTML=kl.length?`<div class="kidlv">${kl.map(o=>`<button type="button" class="klv" data-lvk="${esc(o.k.n)}" aria-label="${esc(o.k.n)}: přehled úrovní"><div class="kbig">${o.i+1}</div><div class="ktx"><b>${esc(o.k.n)}${o.k.n===lead?' <span class="klead">vede</span>':''}</b><span>${esc(o.tit)} · ${o.pts.toLocaleString('cs')} b. · ${mist(o.pl)}</span><div class="bar"><i style="width:${o.pc}%"></i></div></div></button>`).join('')}</div>`:'';
+ // úrovně dospělých (jen když jsou zadaní aspoň dva): z výletů, kde byli, bez známek
+ const al=AD().length>1?AD().map(n=>{const s2=stats(adHist(n),false),i=lvOf(s2.pts),nx=LV[i+1];return {n,pts:s2.pts,i,pl:s2.vis.length,pc:nx?Math.round((s2.pts-LV[i][0])/(nx[0]-LV[i][0])*100):100,tit:RANK.filter(r=>i+1>=r[0]).pop()[1]}}).sort((a,b)=>b.pts-a.pts):[];
+ const alead=al.length>1&&al[0].pts>al[1].pts?al[0].n:null;
+ const adHtml=al.length?`<div class="kidlv">${al.map(o=>`<button type="button" class="klv ad" data-lva="${esc(o.n)}" aria-label="${esc(o.n)}: přehled úrovní"><div class="kbig">${o.i+1}</div><div class="ktx"><b>${esc(o.n)}${o.n===alead?' <span class="klead">vede</span>':''}</b><span>${esc(o.tit)} · ${o.pts.toLocaleString('cs')} b. · ${mist(o.pl)}</span><div class="bar"><i style="width:${o.pc}%"></i></div></div></button>`).join('')}</div>`:'';
+ $('#kidlv').innerHTML=adHtml+(kl.length?`<div class="kidlv">${kl.map(o=>`<button type="button" class="klv" data-lvk="${esc(o.k.n)}" aria-label="${esc(o.k.n)}: přehled úrovní"><div class="kbig">${o.i+1}</div><div class="ktx"><b>${esc(o.k.n)}${o.k.n===lead?' <span class="klead">vede</span>':''}</b><span>${esc(o.tit)} · ${o.pts.toLocaleString('cs')} b. · ${mist(o.pl)}</span><div class="bar"><i style="width:${o.pc}%"></i></div></div></button>`).join('')}</div>`:'');
  // souhrny sbalených sekcí
  $('#sbs-mapa').textContent=`Kraje ${st.kr.size}/14 · okresy ${st.ok.size}/76`;
  $('#sbs-zn').textContent=st.zn===1?'1 známka':st.zn>=2&&st.zn<=4?st.zn+' známky':st.zn+' známek';
@@ -89,6 +95,7 @@ const znRow=(r,i)=>{const p=r.p&&byId[r.p],KN=S.profile.kids.filter(k=>k.n).map(
  ${p&&mark&&!r.own&&!r.vis?`<div class="hedit"><label><span>Kdy</span>${dateWidget(r.d,r.dy,`data-zi="${i}"`)}</label>
  ${S.profile.kids.length?`<label><span>S kým</span><select class="znw" data-zi="${i}"><option value="fam"${r.w==='fam'?' selected':''}>S dětmi</option><option value="me"${r.w==='me'?' selected':''}>Bez dětí</option></select></label>`:''}
  ${r.w==='fam'&&KN.length>1?`<div class="hkw"><span>Které děti</span><div class="hkids">${KN.map(n=>`<button type="button" class="hkid" data-zk="${i}" data-kn="${esc(n)}" aria-pressed="${!r.kk||r.kk.includes(n)}">${esc(n)}</button>`).join('')}</div></div>`:''}
+ ${AD().length>1?`<div class="hkw"><span>Kdo z dospělých</span><div class="hkids">${AD().map(n=>`<button type="button" class="hkid ad" data-za="${i}" data-kn="${esc(n)}" aria-pressed="${!r.ka||r.ka.includes(n)}">${esc(n)}</button>`).join('')}</div></div>`:''}
  <label><span>Hodnocení</span><select class="znr5" data-zi="${i}">${[5,4,3,2,1].map(n=>`<option value="${n}"${r.r===n?' selected':''}>${'★'.repeat(n)+'☆'.repeat(5-n)}</option>`).join('')}</select></label></div>`:''}</div>`};
 const znDraw=()=>{const box=$('#znres');if(!ZNP.length){box.innerHTML='';return}const ok=ZNP.filter(r=>!r.own).length;
  box.innerHTML=`<div class="znrev"><p class="sub" style="margin:0 0 6px"><b>Zkontrolujte a doplňte</b>, pak uložte. U starších návštěv stačí vybrat rok.</p>${ZNP.map(znRow).join('')}<div class="row" style="margin-top:10px"><div><button type="button" class="go" style="margin:0" id="znsave"${ok?'':' disabled'}>Uložit ${ok===1?'1 známku':ok>=2&&ok<=4?ok+' známky':ok+' známek'}</button></div><div><button type="button" class="small" id="zncancel">Zrušit</button></div></div></div>`};
@@ -97,8 +104,9 @@ $('#znres').addEventListener('change',e=>{const t=e.target,r=ZNP[+t.dataset.zi];
  if(t.classList.contains('dwy'))Object.assign(r,dwYear(t.value));else if(t.classList.contains('dwd')&&t.value){r.d=t.value;r.dy=0}else if(t.classList.contains('znw'))r.w=t.value;else if(t.classList.contains('znr5'))r.r=+t.value;znDraw()});
 $('#znres').addEventListener('click',e=>{const x=e.target.closest('[data-znx]');if(x){ZNP.splice(+x.dataset.znx,1);znDraw();return}
  const k=e.target.closest('[data-zk]');if(k){const r=ZNP[+k.dataset.zk],all=S.profile.kids.filter(q=>q.n).map(q=>q.n),n=k.dataset.kn;let kk=r.kk||all.slice();kk=kk.includes(n)?kk.filter(z=>z!==n):kk.concat(n);if(!kk.length)return;r.kk=kk.length===all.length?undefined:kk;znDraw();return}
+ const za=e.target.closest('[data-za]');if(za){const r=ZNP[+za.dataset.za],all=AD(),n=za.dataset.kn;let l=r.ka||all.slice();l=l.includes(n)?l.filter(z=>z!==n):l.concat(n);if(!l.length)return;r.ka=l.length===all.length?undefined:l;znDraw();return}
  if(e.target.closest('#zncancel')){ZNP=[];znDraw();return}
- if(e.target.closest('#znsave')){const mark=$('#znvis').checked;let n=0,v=0;ZNP.forEach(r=>{if(r.own)return;S.znn.push(r.n);n++;if(mark&&r.p&&!r.vis){const h={p:r.p,d:r.d,w:r.w,r:r.r,again:false,de:1};if(r.dy)h.dy=1;if(r.kk)h.kk=r.kk;S.hist.push(h);S.wish=S.wish.filter(x=>x!==r.p);v++}});
+ if(e.target.closest('#znsave')){const mark=$('#znvis').checked;let n=0,v=0;ZNP.forEach(r=>{if(r.own)return;S.znn.push(r.n);n++;if(mark&&r.p&&!r.vis){const h={p:r.p,d:r.d,w:r.w,r:r.r,again:false,de:1};if(r.dy)h.dy=1;if(r.kk)h.kk=r.kk;if(r.ka)h.ka=r.ka;S.hist.push(h);S.wish=S.wish.filter(x=>x!==r.p);v++}});
   ZNP=[];save();renderSb();typeof renderHist==='function'&&renderHist();$('#znres').innerHTML=`<div class="note">Uloženo známek: <b>${n}</b> (ve sbírce celkem ${S.znn.length}).${v?` Zapsáno jako navštívené: <b>${v}</b>.`:''}</div>`}});
 $('#znadd').onclick=()=>{const ns=parseNums($('#zntxt').value);if(!ns.length)return;znQueue(ns);$('#zntxt').value=''};
 $('#znfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let t=await f.text();if(/\ufffd/.test(t)){t=new TextDecoder('windows-1250').decode(await f.arrayBuffer())}addNums(csvNums(t));e.target.value=''};
@@ -110,14 +118,15 @@ $('#pasy').addEventListener('click',e=>{const c=e.target.closest('.camb');if(c){
 const plural=(n,a,b,c)=>n===1?a:n>=2&&n<=4?b:c;
 function bdSheet(name,n,t){const i=tierOf(n,t);
  sheet(name,`<p class="sub" style="margin-top:0">Máte <b>${n}</b>.</p><table class="lvt"><thead><tr><th>Stupeň</th><th>Potřeba</th><th>Zbývá</th></tr></thead><tbody>${t.map((x,j)=>`<tr class="${j<=i?'done':j===i+1?'next':''}"><td><span class="tdot" style="background:${TCOL[j]||TCOL[4]}"></span>${t.length===5?TIERS[j]:(j+1)+'. stupeň'}</td><td>${x}</td><td>${n>=x?'splněno ✓':'ještě '+(x-n)}</td></tr>`).join('')}</tbody></table>`)}
-function lvSheet(kid){const H=kid?kidHist(kid):S.hist,st=stats(H,!kid),i=lvOf(st.pts),R=kid?RANKK:RANK;
+function lvSheet(kid,adn){const H=kid?kidHist(kid):adn?adHist(adn):S.hist,solo=kid||adn,st=stats(H,!solo),i=lvOf(st.pts),R=kid?RANKK:RANK;if(adn)kid={n:adn};
  // tempo: body získané za posledních 12 měsíců (jen výlety s datem)
- const old=H.filter(h=>!hKnown(h)||h.d<ago(365)),gain=st.pts-stats(old,!kid).pts,pm=gain/12;
+ const old=H.filter(h=>!hKnown(h)||h.d<ago(365)),gain=st.pts-stats(old,!solo).pts,pm=gain/12;
  const eta=d=>{if(d<=0||pm<=0)return '';const m=d/pm;return m<1?'do měsíce':m<12?'asi za '+Math.round(m)+' '+plural(Math.round(m),'měsíc','měsíce','měsíců'):(y=>y===1?'asi za rok':y%1?'asi za '+y.toLocaleString('cs')+' roku':'asi za '+y+' '+plural(y,'rok','roky','let'))(Math.round(m/12*2)/2)};
  const tit=n=>R.filter(r=>n>=r[0]).pop()[1],isT=n=>R.some(r=>r[0]===n);
- sheet(kid?'Úrovně: '+kid.n:'Úrovně cestovatele',`<p class="sub" style="margin-top:0">${kid?esc(kid.n)+' má':'Máte'} <b>${st.pts.toLocaleString('cs')} bodů</b>, úroveň ${i+1}. ${pm>0?'Za poslední rok '+(kid?'přibylo':'přibylo')+' '+Math.round(gain).toLocaleString('cs')+' bodů, odhad času počítá s tímto tempem.':'Odhad času se ukáže, až budou za poslední rok zapsané výlety s datem.'}</p>
+ sheet(kid?'Úrovně: '+kid.n:(AD().length>1||S.profile.kids.some(k=>k.n))?'Úrovně celé rodiny':'Úrovně cestovatele',`<p class="sub" style="margin-top:0">${kid?esc(kid.n)+' má':'Máte'} <b>${st.pts.toLocaleString('cs')} bodů</b>, úroveň ${i+1}. ${pm>0?'Za poslední rok '+(kid?'přibylo':'přibylo')+' '+Math.round(gain).toLocaleString('cs')+' bodů, odhad času počítá s tímto tempem.':'Odhad času se ukáže, až budou za poslední rok zapsané výlety s datem.'}</p>
  <p class="sub" style="font-size:13px">Body: nové místo 20, návrat 5, nový kraj 30, nový okres 15${kid?'':', turistická známka 2'}. Plné body jen za výlety naplánované v appce nebo zapsané na místě.</p>
  <table class="lvt"><thead><tr><th>Úroveň</th><th>Body</th><th>Zbývá</th></tr></thead><tbody>${LV.map((l,j)=>j<i-1?'':`<tr class="${j<=i?'done':j===i+1?'next':''}${isT(j+1)?' tit':''}"><td><b>${j+1}</b> ${isT(j+1)?'<span class="ttag">'+esc(tit(j+1))+'</span>':''}</td><td>${l[0].toLocaleString('cs')}</td><td>${st.pts>=l[0]?'✓':(l[0]-st.pts).toLocaleString('cs')+(eta(l[0]-st.pts)?'<small>'+eta(l[0]-st.pts)+'</small>':'')}</td></tr>`).join('')}</tbody></table>`)}
 document.addEventListener('click',e=>{const b=e.target.closest('#v-sbirka .bd[data-bdt]');if(b){bdSheet(b.dataset.bdn,+b.dataset.bdv,b.dataset.bdt.split(',').map(Number));return}
  const k=e.target.closest('#v-sbirka [data-lvk]');if(k){const kid=S.profile.kids.find(x=>x.n===k.dataset.lvk);if(kid)lvSheet(kid);return}
+ const a=e.target.closest('#v-sbirka [data-lva]');if(a){lvSheet(null,a.dataset.lva);return}
  if(e.target.closest('#v-sbirka #lvl'))lvSheet(null)});

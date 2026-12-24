@@ -29,7 +29,7 @@ async function unseal(text){const j=JSON.parse(text);if(j.kamdnes!=='sifra')retu
 const pwOk=(ph)=>{const pw=$('#pw').value;if(!pw&&ph){alert('Soubor obsahuje fotky z dětských pasů, proto ho appka uloží jen zašifrovaný. Zadejte heslo (aspoň 6 znaků).');$('#pw').focus();return false}if(!pw)return confirm('Soubor nebude zašifrovaný a kdokoli ho přečte (jména dětí, výlety). Pokračovat bez hesla?');if(pw.length<6){alert('Heslo by mělo mít aspoň 6 znaků.');return false}return true};
 $('#bkp').onclick=async()=>{await phLoad();if(!pwOk(Object.keys(PHC).length))return;const pw=$('#pw').value;const b=new Blob([await seal(Object.assign({},S,{fotky:PHC}),pw)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='prosteven-zaloha-'+iso(new Date())+(pw?'-sifrovana':'')+'.json';document.body.appendChild(a);a.click();a.remove()};
 // sdílení mezi telefony: sloučí historii, seznamy a sbírku (profil zůstává)
-$('#shr').onclick=async()=>{syncTrack();await phLoad();const data={kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,fotky:PHC,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,zncount:S.zncount,pass:S.pass,profile:{kids:S.profile.kids,saved:S.profile.saved}};
+$('#shr').onclick=async()=>{syncTrack();await phLoad();const data={kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,fotky:PHC,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,zncount:S.zncount,pass:S.pass,profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}};
  if(!pwOk(Object.keys(PHC).length))return;const pw=$('#pw').value;const f=new File([await seal(data,pw)],pw?'prosteven-sdileni-sifrovane.json':'prosteven-sdileni.json',{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Prostěven – naše výlety'});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
@@ -46,6 +46,8 @@ async function syncMerge(j){const T=S.tomb||(S.tomb={}),LT=S.lt||(S.lt={}),jt=j.
  S.wish=S.wish.filter(x=>!S.hist.some(h=>h.p===x));
  const uni=(a,b)=>{let n=0;(b||[]).forEach(x=>{if(!a.includes(x)){a.push(x);n++}});return n};r.z=uni(S.zn,j.zn)+uni(S.znn,j.znn);S.zncount=Math.max(+S.zncount||0,+j.zncount||0);
  for(const[kid,v]of Object.entries(j.pass||{}))for(const[p,x]of Object.entries(v||{})){const k='p:'+kid+'|'+p;if(!(S.pass[kid]&&S.pass[kid][p]!=null)||(jl[k]||0)>(LT[k]||0)){(S.pass[kid]=S.pass[kid]||{})[p]=x;if(jl[k])LT[k]=jl[k]}}
+ // dospělí: doplnit chybějící jména (nic nemažeme)
+ S.profile.ad=S.profile.ad||[];for(const a of (j.profile||{}).ad||[])if(a&&a.n&&!S.profile.ad.some(x=>x.n===a.n))S.profile.ad.push({n:String(a.n).slice(0,40)});
  for(const k of (j.profile||{}).kids||[]){if(!k.n)continue;const kk='k:'+k.n;if((T[kk]||0)>=(jl[kk]||1))continue;const l=S.profile.kids.find(x=>x.n===k.n);if(!l)S.profile.kids.push({...k});else if((jl[kk]||0)>(LT[kk]||0)){l.y=k.y;l.m=k.m;LT[kk]=jl[kk]}}
  for(const[kk,t]of Object.entries(jt))if(kk.startsWith('k:')){const n=kk.slice(2),l=S.profile.kids.find(x=>x.n===n);if(l&&(LT[kk]||0)<t)S.profile.kids.splice(S.profile.kids.indexOf(l),1);if(t>(T[kk]||0))T[kk]=t}
  kidsFix();

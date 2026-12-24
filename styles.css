@@ -536,3 +536,7 @@ button.klv{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .znr{border-top:1px solid var(--line);padding:10px 0}.znr:first-of-type{border-top:0}
 .znr .hedit{background:var(--card)}
 .hedit>*{min-width:0}.dwg{max-width:100%}.dwg>*{min-width:0;max-width:100%}
+.klv.ad{background:color-mix(in srgb,var(--pine) 12%,var(--card));border-color:color-mix(in srgb,var(--pine) 40%,var(--card))}
+.klv.ad .kbig{background:var(--pineb);color:#fff}.klv.ad .bar i{background:var(--pineb)}.klv.ad .bar{background:color-mix(in srgb,var(--pine) 18%,var(--card))}
+.hkid.ad[aria-pressed=true]{background:color-mix(in srgb,var(--pine) 16%,var(--card));border-color:var(--pine)}
+.adr{grid-template-columns:minmax(0,1fr) 44px!important}

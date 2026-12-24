@@ -92,6 +92,9 @@ const dateWidget=(d,dy,at='',lbl='Datum výletu')=>{const y=d?+String(d).slice(0
 const dwYear=y=>{y=+y;if(yearOnly(y))return {d:y+'-07-01',dy:1};const t=iso(new Date());return {d:y===YNOW()?t:y+t.slice(4),dy:0}};
 const birthMin=()=>{const y=S.profile.kids.filter(k=>k.y).map(k=>k.y);return y.length?Math.min(...y):null};
 const hFam=h=>{if(h.w)return h.w==='fam';if(!S.profile.kids.length||!hKnown(h))return false;const b=birthMin();return b==null||+String(h.d).slice(0,4)>=b};
+// dospělí v rodině (nepovinné jen jména); h.ka = kdo z dospělých na výletě byl (chybí = všichni)
+const AD=()=>(S.profile.ad||[]).filter(a=>a.n).map(a=>a.n);
+const adHas=(n,h)=>!h.ka||h.ka.includes(n);
 // h.kk = jména dětí, které na výletě byly (chybí = všechny děti)
 const kidHas=(k,h)=>hFam(h)&&(!h.kk||h.kk.includes(k.n))&&(!k.y||!hKnown(h)||String(h.d)>=k.y+'-'+String(k.m||1).padStart(2,'0'));
 kidsFix();if(!S.fam)S.fam={t:Date.now(),str:0,wk:0};

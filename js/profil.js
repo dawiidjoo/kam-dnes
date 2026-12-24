@@ -32,6 +32,12 @@ $('#kids').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)re
 $('#kids').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.profile.kids.splice(+b.dataset.del,1);save();renderKids()}});
 $('#addkid').onclick=()=>{const y=new Date().getFullYear()-5;S.profile.kids.push({n:'',y,m:0,a:5});save();renderKids()};
 renderKids();
+// dospělí: jen jména (přejmenování opraví i záznamy výletů)
+function renderAds(){const A=S.profile.ad=S.profile.ad||[];$('#ads').innerHTML=A.map((a,i)=>`<div class="kid adr"><input type="text" aria-label="Jméno" data-ai="${i}" value="${esc(a.n)}" placeholder="Jméno nebo přezdívka" maxlength="40"><button class="x" type="button" data-adel="${i}" aria-label="Odebrat">×</button></div>`).join('')}
+$('#ads').addEventListener('change',e=>{const t=e.target;if(t.dataset.ai==null)return;const a=S.profile.ad[+t.dataset.ai],o=a.n,n=t.value.trim().slice(0,40);if(n&&S.profile.ad.some((x,j)=>j!==+t.dataset.ai&&x.n===n)){alert('Toto jméno už v rodině je.');t.value=o;return}a.n=n;if(o&&n&&o!==n)S.hist.forEach(h=>{if(h.ka)h.ka=h.ka.map(x=>x===o?n:x)});save();try{renderSb()}catch(x){}});
+$('#ads').addEventListener('click',e=>{const b=e.target.closest('[data-adel]');if(!b)return;const a=S.profile.ad[+b.dataset.adel];if(a.n&&!confirm('Odebrat „'+a.n+'“? Výlety zůstanou, jen se u nich přestane rozlišovat, jestli jel(a).'))return;S.profile.ad.splice(+b.dataset.adel,1);S.hist.forEach(h=>{if(h.ka){h.ka=h.ka.filter(x=>x!==a.n);if(!h.ka.length)delete h.ka}});save();renderAds();try{renderSb()}catch(x){}});
+$('#addad').onclick=()=>{(S.profile.ad=S.profile.ad||[]).push({n:''});save();renderAds();const l=document.querySelectorAll('#ads input');l.length&&l[l.length-1].focus()};
+renderAds();
 const paceUI=()=>{$('#pacev').textContent=S.profile.pace?S.profile.pace+' min na km (vaše)':autoPace()+' min na km (odhad podle věku dětí)';$('#pace').value=S.profile.pace||autoPace()};
 $('#pace').oninput=e=>{S.profile.pace=+e.target.value;save();paceUI()};
 $('#paceauto').onclick=()=>{S.profile.pace=null;save();paceUI()};
