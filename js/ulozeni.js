@@ -13,7 +13,9 @@ function syncTrack(){S.tomb=S.tomb||{};S.lt=S.lt||{};const now=Date.now(),cur=sy
  for(const[L,c]of[['w','w'],['i','i']]){cur[c].forEach(x=>{if(!SNAP[c].has(x))S.lt[L+':'+x]=now});SNAP[c].forEach(x=>{if(!cur[c].has(x))S.tomb[L+':'+x]=now})}
  for(const k in cur.p)if(SNAP.p[k]!==cur.p[k])S.lt['p:'+k]=now;for(const k in cur.k)if(SNAP.k[k]!==cur.k[k])S.lt['k:'+k]=now;for(const k in SNAP.k)if(!(k in cur.k))S.tomb['k:'+k]=now;
  SNAP=cur}
-let VER=0;const save=()=>{VER++;try{syncTrack()}catch(e){}try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
+// DRAFT: rozpracované změny (nastavení, úprava výletu) se do telefonu zapíšou až po „Uložit“
+let DRAFT=null;
+let VER=0;const save=()=>{VER++;if(DRAFT){try{dBar()}catch(e){}return}try{syncTrack()}catch(e){}try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
 try{SNAP=syncState()}catch(e){}
 
 // šifrování zálohy a sdílení heslem (AES-GCM, klíč z hesla přes PBKDF2); bez hesla soubor nikdo nepřečte
@@ -29,7 +31,7 @@ async function unseal(text){const j=JSON.parse(text);if(j.kamdnes!=='sifra')retu
 const pwOk=(ph)=>{const pw=$('#pw').value;if(!pw&&ph){alert('Soubor obsahuje fotky z dětských pasů, proto ho appka uloží jen zašifrovaný. Zadejte heslo (aspoň 6 znaků).');$('#pw').focus();return false}if(!pw)return confirm('Soubor nebude zašifrovaný a kdokoli ho přečte (jména dětí, výlety). Pokračovat bez hesla?');if(pw.length<6){alert('Heslo by mělo mít aspoň 6 znaků.');return false}return true};
 $('#bkp').onclick=async()=>{await phLoad();if(!pwOk(Object.keys(PHC).length))return;const pw=$('#pw').value;const b=new Blob([await seal(Object.assign({},S,{fotky:PHC}),pw)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='prosteven-zaloha-'+iso(new Date())+(pw?'-sifrovana':'')+'.json';document.body.appendChild(a);a.click();a.remove()};
 // sdílení mezi telefony: sloučí historii, seznamy a sbírku (profil zůstává)
-$('#shr').onclick=async()=>{syncTrack();await phLoad();const data={kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,fotky:PHC,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,zncount:S.zncount,pass:S.pass,profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}};
+$('#shr').onclick=async()=>{syncTrack();await phLoad();const data={kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,fotky:PHC,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,znd:S.znd||{},zncount:S.zncount,pass:S.pass,profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}};
  if(!pwOk(Object.keys(PHC).length))return;const pw=$('#pw').value;const f=new File([await seal(data,pw)],pw?'prosteven-sdileni-sifrovane.json':'prosteven-sdileni.json',{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Prostěven – naše výlety'});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
@@ -44,7 +46,7 @@ async function syncMerge(j){const T=S.tomb||(S.tomb={}),LT=S.lt||(S.lt={}),jt=j.
   all.forEach(x=>{const k=L+':'+x,add=Math.max(mine.has(x)?(LT[k]||1):0,theirs.has(x)?(jl[k]||1):0),del=Math.max(T[k]||0,jt[k]||0);if(add>del){out.push(x);if(!mine.has(x))r[L]++}if(jl[k]>(LT[k]||0))LT[k]=jl[k];if(jt[k]>(T[k]||0))T[k]=jt[k]});
   S[f]=out}
  S.wish=S.wish.filter(x=>!S.hist.some(h=>h.p===x));
- const uni=(a,b)=>{let n=0;(b||[]).forEach(x=>{if(!a.includes(x)){a.push(x);n++}});return n};r.z=uni(S.zn,j.zn)+uni(S.znn,j.znn);S.zncount=Math.max(+S.zncount||0,+j.zncount||0);
+ const uni=(a,b)=>{let n=0;(b||[]).forEach(x=>{if(!a.includes(x)){a.push(x);n++}});return n};r.z=uni(S.zn,j.zn)+uni(S.znn,j.znn);S.zncount=Math.max(+S.zncount||0,+j.zncount||0);S.znd=S.znd||{};for(const[k,v]of Object.entries(j.znd||{}))if((+v||0)>(+S.znd[k]||0))S.znd[k]=+v;
  for(const[kid,v]of Object.entries(j.pass||{}))for(const[p,x]of Object.entries(v||{})){const k='p:'+kid+'|'+p;if(!(S.pass[kid]&&S.pass[kid][p]!=null)||(jl[k]||0)>(LT[k]||0)){(S.pass[kid]=S.pass[kid]||{})[p]=x;if(jl[k])LT[k]=jl[k]}}
  // dospělí: doplnit chybějící jména (nic nemažeme)
  S.profile.ad=S.profile.ad||[];for(const a of (j.profile||{}).ad||[])if(a&&a.n&&!S.profile.ad.some(x=>x.n===a.n))S.profile.ad.push({n:String(a.n).slice(0,40)});

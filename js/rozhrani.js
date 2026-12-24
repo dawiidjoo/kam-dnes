@@ -26,15 +26,27 @@ function lic(n,z=20){const D={rodina:'<circle cx="9" cy="7" r="3"/><path d="M3 2
  telefon:'<path d="M5 4h3.5l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7L16 14l4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
  prisrt:'<path d="M3 11l9-6 9 6"/><path d="M6 9.5V20M18 9.5V20"/><path d="M4 20h16"/>'};
  return `<svg class="lic" viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D[n]||''}</svg>`}
-const SGRP=[['Naše rodina',[['rodina',lic('rodina')],['domov',lic('domov')],['zajmy',lic('zajmy')],['bezpeci',lic('stit')]]],['Aplikace',[['vzhled',lic('vzhled')],['uceni',lic('uceni')],['data',lic('data')],['napoveda',lic('napoveda')],['dotaznik',lic('dotaznik')]]],['Data a soukromí',[['import',lic('import')],['zaloha',lic('zaloha')],['rodsync',lic('rodina')],['soukromi',lic('soukromi')],['@doc',lic('dokument')]]]];
+const SGRP=[['Naše rodina',[['rodina',lic('rodina')],['domov',lic('domov')],['zajmy',lic('zajmy')],['bezpeci',lic('stit')]]],['Sdílení a přenos',[['rodsync',lic('rodina')],['zaloha',lic('zaloha')],['import',lic('import')]]],['Appka',[['vzhled',lic('vzhled')],['uceni',lic('uceni')],['data',lic('data')]]],['Pomoc a soukromí',[['napoveda',lic('napoveda')],['dotaznik',lic('dotaznik')],['soukromi',lic('soukromi')],['@doc',lic('dokument')]]]];
 const slist=()=>{$('#slist').innerHTML=SGRP.map(([t,rows])=>`<h3 class="slh">${t}</h3><div class="sl">${rows.map(([g,i])=>{const d=document.getElementById('g-'+g);if(g==='@doc')return `<a class="srow sdoc" href="soukromi.html"><span class="si">${i}</span><span class="stx"><b>Zásady a podmínky</b><span>soukromí, podmínky užívání, autorská práva</span></span><span class="sch">›</span></a>`;return d?`<button type="button" class="srow" data-sg="${g}"><span class="si">${i}</span><span class="stx"><b>${esc(d.dataset.t)}</b><span>${esc(d.dataset.s)}</span></span><span class="sch">›</span></button>`:''}).join('')}</div>`).join('')};
-const sclose=()=>{document.querySelectorAll('.spage').forEach(x=>x.hidden=true);$('#slist').hidden=false;$('#v-nast .head2').hidden=false};
-const openGrp=(g,push=true)=>{const d=document.getElementById('g-'+g);if(!d)return;$('#slist').hidden=true;$('#v-nast .head2').hidden=true;document.querySelectorAll('.spage').forEach(x=>x.hidden=x!==d);d.classList.remove('enter');void d.offsetWidth;d.classList.add('enter');scrollTo({top:0});if(push)history.pushState({sg:g},'','#nast/'+g)};
+// rozpracované změny: na stránkách nastavení a při úpravě výletu se nic neuloží, dokud nedáte „Uložit“
+const DGRP=new Set(['rodina','domov','zajmy','bezpeci','vzhled','uceni']);
+const dDirty=()=>!!DRAFT&&JSON.stringify(S)!==DRAFT.snap;
+function dBar(){const b=$('#dbar');if(b)b.hidden=!dDirty();document.body.classList.toggle('hasdbar',dDirty())}
+function dStart(tag){if(DRAFT&&DRAFT.tag===tag)return;dLeave();DRAFT={tag,snap:JSON.stringify(S)};dBar()}
+function dSave(){if(!DRAFT)return;const t=DRAFT.tag;DRAFT=null;save();DRAFT={tag:t,snap:JSON.stringify(S)};dBar();toast('Změny jsou uložené.')}
+// zahodit = vrátit stav z telefonu (nic se nezapsalo) a otevřít stejné místo znovu
+function dDrop(){const t=DRAFT&&DRAFT.tag;DRAFT=null;dBar();location.hash=t==='hist'?'hist':t&&t.startsWith('g:')?'nast/'+t.slice(2):'';location.reload()}
+// odchod z rozpracované stránky: zeptat se, jestli uložit
+function dLeave(){if(!DRAFT)return true;if(!dDirty()){DRAFT=null;dBar();return true}if(confirm('Máte neuložené změny. Uložit je?\n\nOK = uložit, Zrušit = zahodit'))dSave();else{dDrop();return false}return true}
+document.addEventListener('click',e=>{if(e.target.closest('#dbar [data-ds]'))dSave();else if(e.target.closest('#dbar [data-dx]')){if(confirm('Zahodit neuložené změny?'))dDrop()}});
+addEventListener('beforeunload',e=>{if(dDirty()){e.preventDefault();e.returnValue=''}});
+const sclose=()=>{dLeave();document.querySelectorAll('.spage').forEach(x=>x.hidden=true);$('#slist').hidden=false;$('#v-nast .head2').hidden=false};
+const openGrp=(g,push=true)=>{const d=document.getElementById('g-'+g);if(!d)return;if(DGRP.has(g))dStart('g:'+g);else dLeave();$('#slist').hidden=true;$('#v-nast .head2').hidden=true;document.querySelectorAll('.spage').forEach(x=>x.hidden=x!==d);d.classList.remove('enter');void d.offsetWidth;d.classList.add('enter');scrollTo({top:0});if(push)history.pushState({sg:g},'','#nast/'+g)};
 addEventListener('popstate',e=>{if(!$('#v-nast').hidden){if(e.state&&e.state.sg)openGrp(e.state.sg,false);else sclose()}});
-const show=(v,grp)=>{if(v==='profil'){v='nast';grp=grp||'rodina'}if(grp==='potreby')grp='rodina';if(v==='data'){v='nast';grp=grp||'data'}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','nast','hist','sbirka'].forEach(x=>{const el=$('#v-'+x),on=x===v;if(on&&el.hidden){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}el.hidden=!on});document.body.dataset.view=v;if(v==='nast'&&!grp)sclose();scrollTo({top:0});if(v==='hist')renderHist();if(v==='nast'){tfUI();renderData();if(grp)openGrp(grp)}if(v==='sbirka'&&SBV!==VER){renderSb();SBV=VER}if(v==='dnes'){drawFrom();const k=VER+'|'+iso(new Date());if(RUNV!==k){run();RUNV=VER+'|'+iso(new Date())}else setTimeout(()=>{try{MAP.invalidateSize()}catch(e){}},0)}};
+const show=(v,grp)=>{if(v==='profil'){v='nast';grp=grp||'rodina'}if(grp==='potreby')grp='zajmy';if(v==='data'){v='nast';grp=grp||'data'}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','nast','hist','sbirka'].forEach(x=>{const el=$('#v-'+x),on=x===v;if(on&&el.hidden){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}el.hidden=!on});document.body.dataset.view=v;if(v==='nast'&&!grp)sclose();scrollTo({top:0});if(v==='hist')renderHist();if(v==='nast'){tfUI();renderData();if(grp)openGrp(grp)}if(v==='sbirka'&&SBV!==VER){renderSb();SBV=VER}if(v==='dnes'){drawFrom();const k=VER+'|'+iso(new Date());if(RUNV!==k){run();RUNV=VER+'|'+iso(new Date())}else setTimeout(()=>{try{MAP.invalidateSize()}catch(e){}},0)}};
 // při přepínání záložek nepřepočítáváme nic, co se od minula nezměnilo (na mobilu to sekalo)
 let SBV=-1,RUNV='';
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(DRAFT&&!dLeave())return;show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
 
 const DRAWS=new Map();
 const chips=(el,opts,get,set,multi)=>{const draw=()=>{el.innerHTML=Object.entries(opts).map(([k,v])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${multi?get().includes(k):get()===k}">${esc(v)}</button>`).join('')};draw();el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.k);draw()};if(el.closest&&el.closest('#ask'))DRAWS.set(el,draw);return draw};
@@ -187,7 +199,7 @@ window.addEventListener('online',pill);window.addEventListener('offline',pill);
 $('#pill').onclick=()=>{show('nast','data');history.replaceState(null,'','#nast')};
 // nastavení: otevřená vždy jen jedna kategorie
 {const g=document.getElementById('g-bezpeci');if(g){const b=g.querySelector('.sbody');b.innerHTML=safetyHTML();safetyWire(b)}}
-slist();$('#slist').onclick=e=>{const b=e.target.closest('[data-sg]');if(b)openGrp(b.dataset.sg)};
+slist();infoWire();$('#slist').onclick=e=>{const b=e.target.closest('[data-sg]');if(b)openGrp(b.dataset.sg)};
 document.querySelectorAll('[data-sback]').forEach(b=>b.onclick=()=>{if(history.state&&history.state.sg)history.back();else sclose()});
 // vyskakovací panel (zespodu na mobilu, uprostřed na počítači)
 let SHN=null;const sheet=(title,node)=>{const m=$('#sheet');$('#sht').textContent=title;const b=$('#shb');b.innerHTML='';if(typeof node==='string')b.innerHTML=node;else b.appendChild(node);m.hidden=false;m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');document.body.classList.add('noscroll')};
@@ -293,7 +305,7 @@ $('#upd').onclick=async()=>{
 // smazání fotek z pasů (IndexedDB) – patří ke každému mazání dat
 const phWipe=async()=>{try{(await phDb()).close()}catch(e){}PHDB=null;Object.keys(PHC).forEach(k=>delete PHC[k]);await new Promise(ok=>{try{const r=indexedDB.deleteDatabase('kamdnes-foto');r.onsuccess=r.onerror=r.onblocked=()=>ok();setTimeout(ok,3000)}catch(e){ok()}})};
 $('#wipe').onclick=()=>{if(!confirm('Smazat historii výletů, seznamy (Chceme někdy, Nezajímá nás, Dnes ne), známky, pasy včetně fotek a body?\n\nRodina, domov a nastavení zůstanou. Tip: předtím si stáhněte zálohu.'))return;
- Object.assign(S,{hist:[],wish:[],ign:[],snooze:{},zn:[],znn:[],zncount:0,pass:{},lvl:1});save();phWipe().then(()=>location.reload())};
+ Object.assign(S,{hist:[],wish:[],ign:[],snooze:{},zn:[],znn:[],znd:{},zncount:0,pass:{},lvl:1});save();phWipe().then(()=>location.reload())};
 $('#wipeall').onclick=()=>{if(!confirm('Smazat úplně všechno, včetně rodiny, adresy domova, fotek a nastavení? Appka bude jako po první instalaci.'))return;
  try{localStorage.removeItem('kamdnes.app');localStorage.removeItem('kamdnes.sync')}catch(e){}phWipe().then(()=>location.reload())};
 // Posuvné řádky i na počítači: šipky, tažení myší, klávesy (platí pro všechny .hhero/.hscroll v appce)
@@ -316,3 +328,20 @@ const hsWire=s=>{if(s.dataset.hsw)return;s.dataset.hsw=1;const w=document.create
 const hsAll=()=>document.querySelectorAll(HSEL).forEach(hsWire);
 new MutationObserver(()=>hsAll()).observe(document.body,{childList:true,subtree:true});
 addEventListener('resize',()=>document.querySelectorAll(HSEL).forEach(hsUpd));hsAll();
+
+// nápovědy: dlouhé vysvětlující texty se schovají pod ⓘ u nadpisu nebo popisku, text se otevře v okně
+function infoWire(){
+  const box=[...document.querySelectorAll('#v-nast .spage, #v-sbirka, #v-hist')];
+  box.forEach(root=>root.querySelectorAll('p.hint, p.sub, div.sub').forEach(p=>{
+    if(p.id||p.dataset.inf||p.closest('.head2,#sheet,.lvt')||p.querySelector('input,button,select,textarea,a,[id]'))return;
+    const txt=p.textContent.trim();if(txt.length<25)return;
+    let t=p.previousElementSibling,n=0;
+    while(t&&n<4&&!t.matches('label,h2,h3,summary,.check'))t=t.previousElementSibling,n++;
+    if(!t||!t.matches('label,h2,h3,summary,.check')){const c=p.closest('section,details,.card');t=c&&c.querySelector('h3,summary,h2');if(t&&t.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_PRECEDING)t=null}
+    const b=document.createElement('button');b.type='button';b.className='inf';b.textContent='i';b.setAttribute('aria-label','Nápověda');
+    const title=(t?t.textContent:'Nápověda').replace(/\s+/g,' ').trim().slice(0,60)||'Nápověda';
+    b.onclick=e=>{e.preventDefault();e.stopPropagation();sheet(title,'<p class="infp">'+p.innerHTML+'</p>')};
+    p.dataset.inf=1;p.hidden=true;
+    if(t){if(t.matches('label')&&t.querySelector('input'))t.appendChild(b);else t.appendChild(b)}else p.after(b);
+  }));
+}

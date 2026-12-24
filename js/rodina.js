@@ -30,10 +30,10 @@ async function syEnc(obj){let d=TE.encode(JSON.stringify(obj)),z=0;if(window.Com
  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:TE.encode(SYS.f)},await syKey(),d));return JSON.stringify({v:1,z,iv:b64(iv),c:b64(c)})}
 async function syDec(s){const j=JSON.parse(s);let d=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(j.iv),additionalData:TE.encode(SYS.f)},await syKey(),ub64(j.c)));if(j.z)d=await gz(d,1);return JSON.parse(TD.decode(d))}
 // co se sdílí: stejné jako „Poslat do druhého telefonu“, jen bez fotek
-const syData=()=>{syncTrack();return {kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,zncount:S.zncount,pass:S.pass,profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}}};
+const syData=()=>{syncTrack();return {kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,znd:S.znd||{},zncount:S.zncount,pass:S.pass,profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}}};
 
 let SYB=false;
-async function syncNow(){const s=SYS;if(!s||!FB()||SYB)return;if(!navigator.onLine){s.err='offline';syUI();return}SYB=true;syUI();
+async function syncNow(){const s=SYS;if(!s||!FB()||SYB||DRAFT)return;if(!navigator.onLine){s.err='offline';syUI();return}SYB=true;syUI();
  try{
   const r=await fsReq(`families/${s.f}/dev?pageSize=50`);if(!r.ok)throw new Error('Čtení se nepovedlo ('+r.status+').');const j=await r.json();let got=0,devs=0,bad=0;
   for(const d of j.documents||[]){const id=d.name.split('/').pop();if(id===s.d)continue;devs++;const F=d.fields||{},t=+((F.t||{}).integerValue||0);if((s.seen||{})[id]>=t)continue;
@@ -47,6 +47,9 @@ async function syncNow(){const s=SYS;if(!s||!FB()||SYB)return;if(!navigator.onLi
  }catch(e){s.err=e.message||String(e)}finally{SYB=false;sySave();syUI()}}
 
 function syStart(code){const p=code?syParse(code):{f:rid(16),k:rid(32)};if(!p)return false;SYS={f:p.f,k:p.k,d:rid(12)};sySave();syLoop();syncNow();return true}
+// výměna kódu: nová rodina s novým klíčem, starý kód přestane pro tento telefon platit (ostatní se připojí novým QR)
+async function syRotate(){if(!SYS)return;const o=SYS;try{await fsReq(`families/${o.f}/dev/${o.d}`,{method:'DELETE'})}catch(e){}
+ SYS={f:rid(16),k:rid(32),d:rid(12),rt:o.rt,uid:o.uid,tk:o.tk,tx:o.tx,rot:Date.now()};sySave();SYQ=true;syLoop();await syncNow()}
 async function syLeave(){if(!SYS)return;const s=SYS;try{await fsReq(`families/${s.f}/dev/${s.d}`,{method:'DELETE'})}catch(e){}SYS=null;sySave();syUI()}
 
 // průběžně: po změně (s malým zpožděním), po návratu do appky, po připojení k síti a jednou za pár minut
@@ -59,7 +62,7 @@ addEventListener('online',()=>{if(SYS){SYT=Date.now();syncNow()}});
 let SYQ=false;
 const ago2=t=>{const m=Math.round((Date.now()-t)/60e3);return m<1?'právě teď':m<60?'před '+m+' min':m<1440?'před '+Math.round(m/60)+' h':dfmt(iso(new Date(t)))};
 function syUI(){const b=$('#syb');if(!b)return;const s=SYS;
- if(!FB()){b.innerHTML='<p class="sub">Automatické sdílení se teprve připravuje. Zatím můžete výlety přenést souborem v <button type="button" class="linkb" data-goto="zaloha">Záloha a druhý telefon</button>.</p>';return}
+ if(!FB()){b.innerHTML='<p class="sub">Automatické sdílení se teprve připravuje. Zatím můžete výlety přenést souborem v <button type="button" class="linkb" data-goto="zaloha">Záloha</button>.</p>';return}
  if(!s){b.innerHTML=`<p class="sub" style="margin-top:0">Výlety, seznamy, sbírka a jména se budou samy sdílet mezi telefony v rodině, kdykoli jsou online. Do internetu odchází jen balík zašifrovaný přímo v telefonu. Bez kódu rodiny ho nikdo nepřečte, ani provozovatel appky. Fotky z pasů zůstávají jen v telefonu.</p>
   <button type="button" class="go" data-sy="new" style="width:100%">Založit rodinu</button>
   <h3>Už máte kód od partnera?</h3><p class="sub" style="font-size:14px">Naskenujte QR kód z jeho telefonu fotoaparátem, nebo sem vložte kód rodiny. Vaše výlety se spojí s jeho.</p>
@@ -67,6 +70,8 @@ function syUI(){const b=$('#syb');if(!b)return;const s=SYS;
  b.innerHTML=`<div class="note"><b>${SYB?'Synchronizuji…':s.err&&s.err!=='offline'?'Problém se synchronizací':'Propojeno'}</b><br>${s.devs!=null?'Další telefony v rodině: '+s.devs+'. ':''}${s.last?'Naposledy '+ago2(s.last)+'.':'Zatím neproběhlo.'}${s.err==='offline'?' Teď jste offline, změny se pošlou po připojení.':s.err?'<br>'+esc(s.err):''}</div>
   <div class="acts" style="margin-top:10px"><button type="button" class="small" data-sy="now">Synchronizovat teď</button><button type="button" class="small" data-sy="qr">${SYQ?'Skrýt kód':'Přidat další telefon'}</button></div>
   ${SYQ?`<div class="syqr"><p class="sub" style="font-size:14px;margin-top:0">Na druhém telefonu naskenujte QR kód fotoaparátem, nebo tam vložte kód do Nastavení → Sdílení v rodině. <b>Kód je jako klíč od domu:</b> ukazujte ho jen členům rodiny.</p><div id="syqrimg" aria-label="QR kód rodiny"></div><input type="text" readonly value="${esc(syCode())}" id="sycodeout" aria-label="Kód rodiny"><div class="acts"><button type="button" class="small" data-sy="copy">Zkopírovat kód</button>${navigator.share?'<button type="button" class="small" data-sy="share">Poslat odkaz</button>':''}</div></div>`:''}
+  ${s.rot&&Date.now()-s.rot<14*864e5?'<div class="note" style="margin-top:12px"><b>Kód rodiny byl vyměněn.</b> Ostatní telefony musí naskenovat nový QR kód (tlačítko „Přidat další telefon“). Do té doby se s nimi data nesdílejí.</div>':''}
+  <h3>Vyměnit kód rodiny</h3><p class="sub" style="font-size:14px">Když ztratíte telefon nebo kód viděl někdo cizí. Vznikne nový klíč, starý přestane platit. Data v telefonech zůstanou, ostatní členové se jen znovu připojí novým QR kódem.</p><button type="button" class="small" data-sy="rot">Vyměnit kód</button>
   <h3>Odpojit tento telefon</h3><p class="sub" style="font-size:14px">Data v telefonu zůstanou, jen se přestanou sdílet.</p><button type="button" class="small danger" data-sy="leave">Odpojit</button>`;
  if(SYQ)syQr()}
 async function syQr(){const el=$('#syqrimg');if(!el)return;if(!window.qrcode){await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='vendor/qrcode/qrcode.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)}).catch(()=>{})}
@@ -78,6 +83,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#syb [data
  if(a==='qr'){SYQ=!SYQ;syUI();return}
  if(a==='copy'){try{await navigator.clipboard.writeText(syCode());b.textContent='Zkopírováno ✓'}catch(_){const i=$('#sycodeout');i.select()}return}
  if(a==='share'){navigator.share({title:'Prostěven – naše rodina',text:'Připoj se k naší rodině v appce Prostěven:',url:syLink()}).catch(()=>{});return}
+ if(a==='rot'){if(confirm('Vyměnit kód rodiny? Starý kód přestane platit a ostatní telefony se budou muset znovu připojit novým QR kódem.'))syRotate();return}
  if(a==='leave'){if(confirm('Odpojit tento telefon od rodiny? Data v něm zůstanou.'))syLeave()}});
 // odkaz s kódem rodiny (z QR): nabídnout připojení a kód hned odstranit z adresy
 {const m=location.hash.match(/rodina=([^&]+)/);if(m){const p=syParse(decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search);

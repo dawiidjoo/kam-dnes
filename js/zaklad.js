@@ -63,7 +63,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
 const DEF={profile:{kids:[],addr:'Praha 1 – Staré Město',ll:null,saved:[],walk:5,stroller:false,needs:['w'],budget:0,ints:['zoo','farmy','dinoparky','skaly','vodopady','vyhlidky','vrcholy','rozhledny','hrady','zamky','science','hriste','sladke']},
 hist:[],
-wish:[],ign:[],snooze:{},znn:[],zn:[],zncount:0,pass:{},gps:null,
+wish:[],ign:[],snooze:{},znn:[],znd:{},zn:[],zncount:0,pass:{},gps:null,
 ask:{at:'now',hrs:6,maxt:null,tr:'car',mood:'p',mode:'any',wx:'fc',env:'auto',cats:[],from:'home',when:'today',date:'',multi:'one',znf:'any',vibe:'any',subs:[]},
 data:{last:null},v:5};
 let S;
