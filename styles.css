@@ -517,7 +517,7 @@ a.srow{text-decoration:none}
 .hn{display:grid;gap:1px;flex:1;min-width:0}.hn b{font-weight:800}.hn small{color:var(--mut);font-size:13px}.hst{color:var(--sun);letter-spacing:1px}
 .hed{white-space:nowrap;min-height:40px}
 .hedit{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:end;margin-top:10px;padding:12px;border-radius:14px;background:var(--soft)}
-.hedit label>span,.hkw>span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.hedit label>span:not(.dwg),.hkw>span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
 .hedit .hkids{margin-top:0}
 #v-hist .two>.sbx{margin:0;padding:0}
 /* odznaky a úrovně jako tlačítka + tabulka postupu */
@@ -531,3 +531,8 @@ button.klv{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .lvt tr.tit td{border-top:2px solid var(--line)}
 .ttag{display:inline-block;font:800 12px Nunito,sans-serif;background:var(--pineb);color:#fff;border-radius:999px;padding:2px 8px;margin-left:4px}
 .tdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.dwg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center}.dwg .dwy{width:auto;min-width:88px}.dwg .dwd{width:100%;min-width:0;box-sizing:border-box}.dwg small{font-size:12.5px}
+.znrev{margin-top:12px;padding:12px;border:1.5px solid var(--sun);border-radius:16px;background:color-mix(in srgb,var(--sun) 8%,var(--card))}
+.znr{border-top:1px solid var(--line);padding:10px 0}.znr:first-of-type{border-top:0}
+.znr .hedit{background:var(--card)}
+.hedit>*{min-width:0}.dwg{max-width:100%}.dwg>*{min-width:0;max-width:100%}

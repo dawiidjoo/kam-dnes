@@ -81,6 +81,15 @@ const kidAge=k=>{const n=new Date();let a=n.getFullYear()-k.y;if(k.m&&n.getMonth
 const kidsFix=()=>{const n=new Date();S.profile.kids.forEach(k=>{if(k.y==null&&k.a!=null&&!isNaN(+k.a)){k.y=n.getFullYear()-(+k.a);k.m=n.getMonth()+1}if(k.y!=null)k.a=kidAge(k)})};
 // návštěvy: s kým (fam = s rodinou, me = bez dětí) a zda známe datum; staré záznamy se odvodí z data a narození dětí
 const hKnown=h=>!(h.src&&!h.de);
+// datum návštěvy: u letošních a loňských výletů celé datum, u starších stačí rok (h.dy=1, h.d = YYYY-07-01)
+const YNOW=()=>new Date().getFullYear(),yearOnly=y=>+y<YNOW()-1;
+const hDate=h=>!hKnown(h)?'datum neznámé':h.dy?'rok '+String(h.d).slice(0,4):dfmt(h.d);
+// výběr roku + (u posledních 2 let) přesné datum; cls = prefix tříd, at = data atributy
+const dateWidget=(d,dy,at='',lbl='Datum výletu')=>{const y=d?+String(d).slice(0,4):YNOW(),Y=YNOW(),ys=[];for(let x=Y;x>=1970;x--)ys.push(x);
+ const exact=!yearOnly(y)||(d&&!dy);
+ return `<span class="dwg"><select class="dwy" ${at} aria-label="Rok">${ys.map(x=>`<option${x===y?' selected':''}>${x}</option>`).join('')}</select>${exact?`<input type="date" class="dwd" ${at} value="${d&&!dy?esc(d):''}" max="${iso(new Date())}" aria-label="${lbl}">`:'<small class="sub">stačí rok</small>'}</span>`};
+// po změně roku: starší roky jen rok, novější předvyplní den (letos dnešek, loni stejný den)
+const dwYear=y=>{y=+y;if(yearOnly(y))return {d:y+'-07-01',dy:1};const t=iso(new Date());return {d:y===YNOW()?t:y+t.slice(4),dy:0}};
 const birthMin=()=>{const y=S.profile.kids.filter(k=>k.y).map(k=>k.y);return y.length?Math.min(...y):null};
 const hFam=h=>{if(h.w)return h.w==='fam';if(!S.profile.kids.length||!hKnown(h))return false;const b=birthMin();return b==null||+String(h.d).slice(0,4)>=b};
 // h.kk = jména dětí, které na výletě byly (chybí = všechny děti)
