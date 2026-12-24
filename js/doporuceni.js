@@ -174,6 +174,7 @@ function drawMap(fit){
  RES.forEach((r,i)=>{L.marker([r.p.lat,r.p.lon],{icon:pinIcon(i+1,SEL===r.p.id),zIndexOffset:SEL===r.p.id?1000:0}).bindTooltip(esc(r.p.n)).on('click',()=>pick(r.p.id,true)).addTo(LAY)});
  if(fit&&pts.length>1){MAPFIT=pts;MAP.fitBounds(pts,{padding:[40,40],maxZoom:NEAR?15:11})}
  $('#mapnote').textContent='';
+ try{hmStrip()}catch(e){}
 }
 // klik na název: ukáže místo na mapě (mapu případně zapne)
 function onMap(id){const p=byId[id];if(!p)return;
@@ -184,7 +185,7 @@ function onMap(id){const p=byId[id];if(!p)return;
  $('#map').scrollIntoView({block:'start',behavior:'smooth'});
  setTimeout(()=>{MAP.invalidateSize();MAP.setView([p.lat,p.lon],Math.max(MAP.getZoom(),14));
   const lay=inRes?LAY:QL;lay.eachLayer(m=>{if(m.getLatLng&&m.getTooltip&&m.getTooltip()){const ll=m.getLatLng();if(Math.abs(ll.lat-p.lat)<1e-7&&Math.abs(ll.lng-p.lon)<1e-7)m.openTooltip()}})},inRes?250:300)}
-function pick(id,scroll){SEL=SEL===id?null:id;drawMap(false);document.querySelectorAll('.item').forEach(el=>el.classList.toggle('on',el.dataset.id===SEL));if(scroll&&SEL){const el=document.querySelector('.item[data-id="'+SEL+'"]');el&&el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+function pick(id,scroll){SEL=SEL===id?null:id;drawMap(false);if(SEL){const hc=document.querySelector('.hmc[data-hmsel="'+SEL+'"]');hc&&hc.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}document.querySelectorAll('.item').forEach(el=>el.classList.toggle('on',el.dataset.id===SEL));if(scroll&&SEL){const el=document.querySelector('.item[data-id="'+SEL+'"]');el&&el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
 
 const reach=p=>{const tr=S.ask.tr;if(!p.cur)return '';if(tr==='car')return p.dp<=0.2?'parkoviště přímo u místa':'od parkoviště '+km1(p.dp)+' km';if(tr==='pt')return 'od zastávky '+km1(p.ds)+' km';return ''};
 let WXE=null,WXT='',WXTM=null;
