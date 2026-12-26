@@ -9,9 +9,14 @@ const SHEL=(()=>{const f=DATA.pristresky||[],L=[];for(let i=0;i+1<f.length;i+=2)
 const nearShel=(ll,n=3,max=5)=>{const R=[];for(const q of SHEL){if(Math.abs(q[0]-ll[0])>0.05||Math.abs(q[1]-ll[1])>0.08)continue;const d=dist(ll[0],ll[1],q[0],q[1]);if(d<=max)R.push([q,d])}return R.sort((a,b)=>a[1]-b[1]).slice(0,n)};
 const likes=q=>IK().length<3||q.t.some((k,i)=>(i===0||k!=='restaurace')&&IK().includes(k));
 // jak daleko má smysl jet/jít, když začne pršet: autem ~12 km, na kole ~4 km, vlakem/busem a pěšky jen kousek pěšky
-// déšť: nejdéle asi 20 minut rodinného času (pěšky podle tempa dětí, na kole 15 km/h, autem po silnici)
+// déšť: nejdéle asi 20 minut (pěšky podle nastaveného tempa, na kole 15 km/h, autem po silnici)
 const walkKm=min=>min/(1.3*PACE());
 const rainMax=()=>S.ask.tr==='car'?(20-3)*45/60/1.35:S.ask.tr==='bike'?20*15/60/1.3:walkKm(20);
+// kam se dá opravdu schovat: paláce, zámky a kostely bez otevírací doby, vstupného či webu bývají jen fasáda (úřady, byty, zamčeno)
+const ROOFUNSURE=new Set(['zamky','kostely','pamatniky','mesta']);
+const roofOk=p=>!!p.in&&(!!p.oh||p.price!=null||!!p.pf||!!p.web||!p.t.some(k=>ROOFUNSURE.has(k)));
+// úkryt právě teď: jen místa se známou otevírací dobou, která jsou otevřená ještě aspoň 30 minut
+const shelterNow=(p,d)=>{if(!roofOk(p)||!p.oh)return false;const o=ohDay(p.oh,d);if(!o||!o.open)return false;const c=closeAt(o.txt||''),n=d.getHours()*60+d.getMinutes();return o.txt==='nonstop'||c==null||c-n>=30};
 const rainHow=d=>{const wm=Math.max(2,Math.round(d*1.3*PACE()));if(d<0.3)return 'hned vedle, '+mDist(d);if(wm<=15||(S.ask.tr!=='car'&&S.ask.tr!=='bike'))return mDist(d)+', pěšky asi '+wm+' min';return S.ask.tr==='car'?km1(d)+' km, autem asi '+carMin(d)+' min':km1(d)+' km, na kole asi '+Math.round(d*1.3/15*60+2)+' min'};
 const carMin=km=>Math.round(km*1.35/45*60+3);
 const mDist=d=>d<1?Math.max(50,Math.round(d*20)*50)+' m':km1(d)+' km';
@@ -21,18 +26,19 @@ function safetyHTML(){return `<div class="sos">${SOS.map(([n,t,x])=>`<button typ
 <p class="sub" style="font-size:13.5px">Když nevíte, kam volat, volejte 112. Funguje i v síti jiného operátora, když ten váš nemá signál. Volejte z místa, mluvte klidně a nezavěšujte první.</p>
 <div class="sosloc"><button type="button" class="small" data-sosloc>${lic('pin',16)} Kde přesně jsem (pro záchranáře)</button><div data-soslocv></div></div>
 <details class="sosd"><summary>Úraz a první pomoc</summary><p>Zajistěte bezpečí sebe i ostatních, pak volejte 155. Operátor vás provede první pomocí krok za krokem. Krvácení stlačte čistou látkou. Raněného zbytečně nepřesouvejte, zakryjte ho a zahřejte.</p></details>
-<details class="sosd"><summary>Ztratilo se dítě</summary><p>Ráno si dítě vyfoťte, ať víte, co mělo na sobě. Dohodněte se, kde se sejdete, když se ztratíte, a napište dítěti vaše číslo na ruku nebo na náramek. Když se ztratí, jeden zůstane na místě, kde jste ho viděli naposled, a druhý hledá. Po 10 až 15 minutách bez úspěchu volejte 158.</p></details>
+<details class="sosd"><summary>Jdete sami</summary><p>Řekněte někomu, kam jdete a kdy se vrátíte, a po návratu se mu ozvěte. Mějte nabitý telefon a na hory i na odlehlá místa noste píšťalku a svítilnu. Když se zraníte, zůstaňte na místě, volejte 112 a nadiktujte svou polohu.</p></details>
+<details class="sosd konly"><summary>Ztratilo se dítě</summary><p>Ráno si dítě vyfoťte, ať víte, co mělo na sobě. Dohodněte se, kde se sejdete, když se ztratíte, a napište dítěti vaše číslo na ruku nebo na náramek. Když se ztratí, jeden zůstane na místě, kde jste ho viděli naposled, a druhý hledá. Po 10 až 15 minutách bez úspěchu volejte 158.</p></details>
 <details class="sosd"><summary>Bouřka venku</summary><p>Slezte z vrcholu, rozhledny a hřebene a vylezte z vody. Neschovávejte se pod osamělým stromem, pod skalním převisem ani u stožárů. V lese zůstaňte mezi nižšími stromy, dál od nejvyšších. Na otevřeném prostoru se skrčte s nohama u sebe. Auto se zavřenými dveřmi je bezpečný úkryt.</p></details>
-<details class="sosd"><summary>Klíště, zmije, vosy</summary><p>Po výletu prohlédněte sebe i děti. Klíště vytáhněte co nejdřív pinzetou a místo hlídejte, jestli se do několika týdnů neobjeví červený kruh. Po uštknutí zmijí zůstaňte v klidu, končetinu znehybněte a volejte 155. Ránu nenařezávejte ani nevysávejte. Při bodnutí do pusy nebo krku a při alergii volejte 155 hned.</p></details>
-<details class="sosd"><summary>Horko, zima, bez signálu</summary><p>V horku pijte často, děti hlavně. Pomůže čepice a stín v poledne. V zimě hlídejte, jestli děti nemají mokré rukavice a studené ruce. Mapy si stáhněte do telefonu předem (Mapy.com → offline mapy) a nabijte si telefon nebo vezměte powerbanku.</p></details>`}
+<details class="sosd"><summary>Klíště, zmije, vosy</summary><p>Po výletu prohlédněte sebe i ostatní. Klíště vytáhněte co nejdřív pinzetou a místo hlídejte, jestli se do několika týdnů neobjeví červený kruh. Po uštknutí zmijí zůstaňte v klidu, končetinu znehybněte a volejte 155. Ránu nenařezávejte ani nevysávejte. Při bodnutí do pusy nebo krku a při alergii volejte 155 hned.</p></details>
+<details class="sosd"><summary>Horko, zima, bez signálu</summary><p>V horku pijte často, hlavně děti a starší lidé. Pomůže čepice a stín v poledne. V zimě hlídejte mokré rukavice a studené ruce, hlavně u dětí. Mapy si stáhněte do telefonu předem (Mapy.com → offline mapy) a nabijte si telefon nebo vezměte powerbanku.</p></details>`}
 async function rainSheet(){const box=document.createElement('div');box.innerHTML='<p class="sub">Zjišťuji polohu…</p>';sheet('Začalo pršet',box);
  let ll=null,fromGps=true;try{const g=S.gps&&Date.now()-S.gps.t<6e5?[S.gps.ll[0],S.gps.ll[1]]:await getGPS();ll=[g[0],g[1]];if(!(S.gps&&Date.now()-S.gps.t<6e5))S.gps={ll,acc:g[2]||0,t:Date.now()};save()}catch(e){ll=start().ll;fromGps=false}
- const sh=nearShel(ll,3,walkKm(20)),dn=day(),ins=[];for(const q of P){if(!q.in||S.ign.includes(q.id)||!likes(q))continue;if(Math.abs(q.lat-ll[0])>0.2||Math.abs(q.lon-ll[1])>0.3)continue;if(q.oh){const o=ohDay(q.oh,dn);if(o&&!o.open)continue}if(q.mon&&dn.getDay()===1)continue;const d=dist(ll[0],ll[1],q.lat,q.lon);if(d<=rainMax())ins.push([q,d])}
+ const sh=nearShel(ll,3,walkKm(20)),dn=day(),ins=[];const now=new Date();for(const q of P){if(!q.in||S.ign.includes(q.id)||!likes(q))continue;if(Math.abs(q.lat-ll[0])>0.2||Math.abs(q.lon-ll[1])>0.3)continue;if(!shelterNow(q,now))continue;const d=dist(ll[0],ll[1],q.lat,q.lon);if(d<=rainMax())ins.push([q,d])}
  ins.sort((a,b)=>(a[1]-(a[0].t.some(k=>IK().includes(k))?2:0))-(b[1]-(b[0].t.some(k=>IK().includes(k))?2:0)));
  const walk=(q)=>`https://mapy.com/fnc/v1/route?mapset=outdoor&start=${ll[1]},${ll[0]}&end=${q[1]},${q[0]}&routeType=foot_hiking`;
  box.innerHTML=`${fromGps?'':'<p class="note">Polohu se nepodařilo zjistit, počítám od místa, odkud vyrážíte.</p>'}
  <h3 class="rh">${lic('prisrt',18)} Nejbližší přístřešky</h3>${sh.length?`<div class="rl">${sh.map(([q,d])=>`<a class="ri" href="${walk(q)}" target="_blank" rel="noopener"><b>Přístřešek</b><span>${mDist(d)}, pěšky asi ${Math.max(2,Math.round(d*1.3*PACE()))} min · cesta v Mapy.com</span></a>`).join('')}</div>`:`<p class="sub">${SHEL.length?'Do 20 minut chůze žádný přístřešek nevím.':'Přístřešky se načtou s příští aktualizací dat.'}</p>`}
- <h3 class="rh">${lic('domov',18)} Pod střechou poblíž</h3>${ins.length?`<div class="rl">${ins.slice(0,5).map(([q,d])=>`<button type="button" class="ri" data-show="${q.id}"><b>${esc(q.n)}</b><span>${esc(SUB[q.t[0]])} · ${rainHow(d)}</span></button>`).join('')}</div>`:`<p class="sub">${S.ask.tr==='car'?'V dojezdu':'V docházkové vzdálenosti'} nic otevřeného pod střechou nevím.${S.ask.tr==='car'?'':' Zkuste přístřešek nebo nejbližší zastávku.'}</p>`}
+ <h3 class="rh">${lic('domov',18)} Pod střechou poblíž</h3>${ins.length?`<div class="rl">${ins.slice(0,5).map(([q,d])=>`<button type="button" class="ri" data-show="${q.id}"><b>${esc(q.n)}</b><span>${esc(SUB[q.t[0]])} · ${rainHow(d)}</span></button>`).join('')}</div>`:`<p class="sub">${S.ask.tr==='car'?'V dojezdu':'V docházkové vzdálenosti'} nic, co je teď jistě otevřené, nevím.${S.ask.tr==='car'?'':' Zkuste přístřešek nebo nejbližší zastávku.'}</p>`}${ins.length?'<p class="sub" style="font-size:13px">Jen místa se známou otevírací dobou, která jsou teď otevřená.</p>':''}
  <p class="sub" style="font-size:13px">Při bouřce platí jiné rady než při dešti, najdete je v části Pomoc a bezpečí.</p>`;
  box.onclick=e=>{const b=e.target.closest('[data-show]');if(b){showOne(b.dataset.show)}}}
 function safetyWire(root){root.addEventListener('click',async e=>{const c=root.querySelector('.sosc');const sb=e.target.closest('[data-sos]');if(sb){c.innerHTML=`<p>Opravdu volat <b>${sb.dataset.sos}</b> (${sb.dataset.sost})?</p><div class="sosca"><a class="sosgo" href="tel:${sb.dataset.sos}">${lic('telefon',18)} Volat ${sb.dataset.sos}</a><button type="button" class="small" data-sosx>Zrušit</button></div>`;c.hidden=false;c.scrollIntoView({block:'nearest',behavior:'smooth'});return}
@@ -76,6 +82,30 @@ if(S.v<5){S.profile.ints=[...new Set(S.profile.ints)].filter(k=>k in SUB);S.v=5}
 // kdo jede: s dětmi / bez dětí (vlastní zájmy pro výlety dospělých)
 if(!S.profile.intsA)S.profile.intsA=[];if(!S.ask.who)S.ask.who='kids';
 const ADULT=()=>S.ask.who==='adults';
+// s kým uživatel nejčastěji jezdí: solo / pair / kids / party (S.profile.grp z průvodce, jinak odhad z profilu)
+const HASK=()=>S.profile.kids.length>0;
+const GRPN={solo:'Sám / sama',pair:'Ve dvou',kids:'S dětmi',party:'S partou'},GRPS={solo:'sólo',pair:'ve dvou',party:'s partou'};
+const GRP=()=>S.profile.grp&&(S.profile.grp!=='kids'||HASK())?S.profile.grp:HASK()?'kids':(S.profile.ad||[]).filter(a=>a.n).length>1?'pair':'solo';
+// výchozí zájmy bez dětí a druhy míst, které se lidem bez dětí nenabízí k výběru
+const INTSA=['skaly','vodopady','vyhlidky','vrcholy','rozhledny','hrady','zriceniny','zamky','mesta','jeskyne','muzea','technika','naucne','pivovary','sladke'];
+const KIDCAT=new Set(['herny','divadla','pohstezky','pohadky']);
+const catOpts=(c,sel=[])=>Object.fromEntries(Object.entries(CAT[c][1]).filter(([k])=>HASK()||!KIDCAT.has(k)||sel.includes(k)));
+// zázemí na výběr: přebalovák a hřiště jen s dětmi (nebo když už jsou zvolené)
+const needOpts=()=>Object.fromEntries(Object.entries(NEED).filter(([k,v])=>HASK()||!/Přebalovák|Hřiště/.test(v)||S.profile.needs.includes(k)));
+// bez dětí v profilu platí vždy režim „bez dětí“; zájmy se převezmou, ať se výběr neztratí
+const whoFix=()=>{const pr=S.profile;if(!HASK()&&S.ask.who!=='adults'){S.ask.who='adults';if(pr.intsA.length<3)pr.intsA=[...pr.ints]}
+ if(HASK()&&S.ask.who==='kids'&&pr.ints.length<3&&pr.intsA.length>=3)pr.ints=[...pr.intsA];
+ if(HASK()&&pr.walk>15)pr.walk=15};
+// nejdelší chůze za den: při výletu rodičů bez dětí aspoň 15 km, jinak přesně podle nastavení
+const WALKMAX=()=>HASK()&&ADULT()?Math.max(S.profile.walk,15):S.profile.walk;
+// ceny v datech jsou za 2 dospělé a 2 děti (= 3 dospělí); bez dětí se ukazuje cena na osobu
+const priceOf=p=>ADULT()&&p.price?Math.round(p.price/30)*10:p.price;
+const priceTxt=p=>'asi '+priceOf(p)+' Kč'+(ADULT()?' na osobu':'');
+// stupně vstupného: hodnota je vždy v ceně pro rodinu, bez dětí je popisek na osobu
+const BUDG=()=>HASK()?[[0,'Nerozhoduje'],[1000,'Do 1 000 Kč'],[500,'Do 500 Kč'],[-1,'Jen zdarma']]:[[0,'Nerozhoduje'],[900,'Do 300 Kč'],[450,'Do 150 Kč'],[-1,'Jen zdarma']];
+const budFix=()=>{const m=HASK()?{900:1000,450:500}:{1000:900,500:450};if(m[S.profile.budget])S.profile.budget=m[S.profile.budget]};
+// prvky jen pro lidi s dětmi (třída konly) se bez dětí v profilu schovají
+const kidsUI=()=>document.body&&document.body.classList.toggle('nokids',!HASK());
 // děti: ukládá se rok (a měsíc) narození, věk se dopočítá sám, takže údaje nestárnou
 const kidAge=k=>{const n=new Date();let a=n.getFullYear()-k.y;if(k.m&&n.getMonth()+1<k.m)a--;return Math.max(0,a)};
 const kidsFix=()=>{const n=new Date();S.profile.kids.forEach(k=>{if(k.y==null&&k.a!=null&&!isNaN(+k.a)){k.y=n.getFullYear()-(+k.a);k.m=n.getMonth()+1}if(k.y!=null)k.a=kidAge(k)})};
@@ -92,12 +122,12 @@ const dateWidget=(d,dy,at='',lbl='Datum výletu')=>{const y=d?+String(d).slice(0
 const dwYear=y=>{y=+y;if(yearOnly(y))return {d:y+'-07-01',dy:1};const t=iso(new Date());return {d:y===YNOW()?t:y+t.slice(4),dy:0}};
 const birthMin=()=>{const y=S.profile.kids.filter(k=>k.y).map(k=>k.y);return y.length?Math.min(...y):null};
 const hFam=h=>{if(h.w)return h.w==='fam';if(!S.profile.kids.length||!hKnown(h))return false;const b=birthMin();return b==null||+String(h.d).slice(0,4)>=b};
-// dospělí v rodině (nepovinné jen jména); h.ka = kdo z dospělých na výletě byl (chybí = všichni)
+// dospělí v profilu (nepovinné jen jména); h.ka = kdo z dospělých na výletě byl (chybí = všichni)
 const AD=()=>(S.profile.ad||[]).filter(a=>a.n).map(a=>a.n);
 const adHas=(n,h)=>!h.ka||h.ka.includes(n);
 // h.kk = jména dětí, které na výletě byly (chybí = všechny děti)
 const kidHas=(k,h)=>hFam(h)&&(!h.kk||h.kk.includes(k.n))&&(!k.y||!hKnown(h)||String(h.d)>=k.y+'-'+String(k.m||1).padStart(2,'0'));
-kidsFix();if(!S.fam)S.fam={t:Date.now(),str:0,wk:0};
+kidsFix();whoFix();budFix();kidsUI();if(!S.fam)S.fam={t:Date.now(),str:0,wk:0};
 // doporučení appky vs. vlastní výlet: doporučení berou jen základ (kdo, doprava, odkud, max. cesta), zbytek zadání patří vlastnímu výletu
 const PLANK=['when','date','at','hrs','cats','subs','vibe','mood','mode','wx','env','multi','znf'];
 const clo=x=>JSON.parse(JSON.stringify(x));

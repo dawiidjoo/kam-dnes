@@ -15,7 +15,7 @@ $('#wadd').onclick=()=>{const v=pid($('#wp'));if(!v){alert('Vyberte místo ze se
 let HLIM=50;const HEDIT=new Set();
 function renderHist(){
  const uniq=new Set(S.hist.map(h=>h.p)).size;
- $('#stats').innerHTML=`<div><b>${S.hist.length}</b><span>${S.hist.length===1?'výlet':S.hist.length>1&&S.hist.length<5?'výlety':'výletů'}</span></div><div><b>${uniq}</b><span>${uniq===1?'místo':uniq>1&&uniq<5?'místa':'míst'}</span></div><div><b>${S.wish.length}</b><span>chceme někdy</span></div>`;
+ $('#stats').innerHTML=`<div><b>${S.hist.length}</b><span>${S.hist.length===1?'výlet':S.hist.length>1&&S.hist.length<5?'výlety':'výletů'}</span></div><div><b>${uniq}</b><span>${uniq===1?'místo':uniq>1&&uniq<5?'místa':'míst'}</span></div><div><b>${S.wish.length}</b><span>na později</span></div>`;
  // filtry navštívených
  const yrs=[...new Set(S.hist.filter(hKnown).map(h=>String(h.d).slice(0,4)))].sort().reverse(),fy=$('#hfy'),fc=$('#hfc'),vy=fy.value,vc=fc.value;
  fy.innerHTML='<option value="">Kdykoli</option>'+yrs.map(y=>`<option${y===vy?' selected':''}>${y}</option>`).join('')+(S.hist.some(h=>!hKnown(h))?`<option value="nd"${vy==='nd'?' selected':''}>Bez data</option>`:'');
@@ -30,13 +30,13 @@ function renderHist(){
  $('#hbulk').innerHTML=filt&&H.length&&S.profile.kids.length?`Vyfiltrovaným (${H.length}) nastavit: <button type="button" class="linkb" data-hball="fam">s dětmi</button> · <button type="button" class="linkb" data-hball="me">bez dětí</button>`:'';
  // řádek výletu: krátký přehled, úpravy až po klepnutí na „Upravit“
  const row=({h,i})=>{const p=byId[h.p],kn=hKnown(h),fm=hFam(h),ed=HEDIT.has(i),kk=fm&&KN().length>1&&h.kk?' ('+h.kk.join(', ')+')':'',ka=AD().length>1&&h.ka?' · '+h.ka.join(', '):'';
-  return `<div class="hrow${ed?' on':''}"><div class="hline"><span class="hn"><b>${esc(p.n)}</b><small>${hDate(h)} · ${fm?'s dětmi'+esc(kk):'bez dětí'}${esc(ka)}${h.w?'':' (odhad)'} · <span class="hst" aria-label="hodnocení ${+h.r||0} z 5">${'★'.repeat(+h.r||0)}</span>${h.again?' · znovu':''}${h.src?' · z importu '+esc(h.src):''}</small></span><button type="button" class="linkb hed" data-hed="${i}" aria-expanded="${ed}">${ed?'Zavřít':'Upravit'}</button></div>${ed?`<div class="hedit">
+  return `<div class="hrow${ed?' on':''}"><div class="hline"><span class="hn"><b>${esc(p.n)}</b><small>${hDate(h)} · ${HASK()||fm?(fm?'s dětmi'+esc(kk):'bez dětí')+esc(ka)+(h.w?'':' (odhad)')+' · ':ka?esc(ka.slice(3))+' · ':''}<span class="hst" aria-label="hodnocení ${+h.r||0} z 5">${'★'.repeat(+h.r||0)}</span>${h.again?' · stojí za návrat':''}${h.src?' · z importu '+esc(h.src):''}</small></span><button type="button" class="linkb hed" data-hed="${i}" aria-expanded="${ed}">${ed?'Zavřít':'Upravit'}</button></div>${ed?`<div class="hedit">
   <label><span>Kdy</span>${dateWidget(kn?h.d:'',h.dy,`data-hi="${i}"`)}</label>
-  <label><span>S kým</span><select class="hwho" data-hi="${i}" aria-label="S kým"><option value="fam"${fm?' selected':''}>S dětmi</option><option value="me"${fm?'':' selected'}>Bez dětí</option></select></label>
+  ${HASK()?`<label><span>S kým</span><select class="hwho" data-hi="${i}" aria-label="S kým"><option value="fam"${fm?' selected':''}>S dětmi</option><option value="me"${fm?'':' selected'}>Bez dětí</option></select></label>`:''}
   ${fm&&KN().length>1?`<div class="hkw"><span>Které děti</span><div class="hkids" role="group" aria-label="Které děti byly">${KN().map(n=>`<button type="button" class="hkid" data-hk="${i}" data-kn="${esc(n)}" aria-pressed="${!h.kk||h.kk.includes(n)}">${esc(n)}</button>`).join('')}</div></div>`:''}
-  ${AD().length>1?`<div class="hkw"><span>Kdo z dospělých</span><div class="hkids" role="group" aria-label="Kdo z dospělých jel">${AD().map(n=>`<button type="button" class="hkid ad" data-ha="${i}" data-kn="${esc(n)}" aria-pressed="${adHas(n,h)}">${esc(n)}</button>`).join('')}</div></div>`:''}
+  ${AD().length>1?`<div class="hkw"><span>${HASK()?'Kdo z dospělých':'Kdo jel'}</span><div class="hkids" role="group" aria-label="Kdo z dospělých jel">${AD().map(n=>`<button type="button" class="hkid ad" data-ha="${i}" data-kn="${esc(n)}" aria-pressed="${adHas(n,h)}">${esc(n)}</button>`).join('')}</div></div>`:''}
   <label><span>Hodnocení</span><select class="hrate" data-hi="${i}" aria-label="Hodnocení">${[5,4,3,2,1].map(n=>`<option value="${n}"${+h.r===n?' selected':''}>${'★'.repeat(n)+'☆'.repeat(5-n)}</option>`).join('')}</select></label>
-  <label class="check hag"><input type="checkbox" class="hagain" data-hi="${i}"${h.again?' checked':''}> Chceme znovu</label>
+  <label class="check hag"><input type="checkbox" class="hagain" data-hi="${i}"${h.again?' checked':''}> Stojí za návrat</label>
   <button class="small danger" type="button" data-hdel="${i}">Smazat výlet</button></div>`:''}</div>`};
  // bez filtru: výlety rozdělené do sbalených skupin podle druhu místa; s filtrem: jeden seznam výsledků
  if(!filt&&H.length>12){const G={};H.forEach(x=>{const c=SUBCAT[byId[x.h.p].t[0]]||'jine';(G[c]=G[c]||[]).push(x)});
@@ -45,7 +45,7 @@ function renderHist(){
  $('#hmore').innerHTML=H.length>HLIM?`<button type="button" class="small nearmore" data-hmore>Zobrazit další (${H.length-HLIM})</button>`:'';}
  $('#ignn').textContent=S.ign.length?S.ign.length+(S.ign.length===1?' místo':S.ign.length<5?' místa':' míst'):'zatím nic';
  $('#sbs-wish').textContent=S.wish.length?mist(S.wish.length):'zatím prázdné';
- $('#ign').innerHTML=S.ign.length?S.ign.map(id=>byId[id]?`<div class="kid" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><b>${esc(byId[id].n)}</b><br><span class="sub" style="font-size:13px">${byId[id].t.map(k=>SUB[k]).join(', ')} · ${esc(byId[id].okres)}</span></span><button class="small" type="button" data-unign="${id}">Vrátit</button></div>`:'').join(''):'<p class="sub">Zatím nic. U doporučení klepněte na „Nezajímá nás“ a místo se přestane nabízet.</p>';
+ $('#ign').innerHTML=S.ign.length?S.ign.map(id=>byId[id]?`<div class="kid" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><b>${esc(byId[id].n)}</b><br><span class="sub" style="font-size:13px">${byId[id].t.map(k=>SUB[k]).join(', ')} · ${esc(byId[id].okres)}</span></span><button class="small" type="button" data-unign="${id}">Vrátit</button></div>`:'').join(''):'<p class="sub">Zatím nic. U doporučení klepněte na „Nezajímá“ a místo se přestane nabízet.</p>';
  $('#wish').innerHTML=S.wish.map(id=>byId[id]?`<div class="kid" style="grid-template-columns:minmax(0,1fr) 44px;align-items:center"><span><b>${esc(byId[id].n)}</b></span><button class="x" type="button" data-wdel="${id}" aria-label="Odebrat">×</button></div>`:'').join('')||'<p class="sub">Seznam je prázdný.</p>';
  $('#hw').value=S.profile.kids.length&&!ADULT()?'fam':'me';
 }
@@ -54,7 +54,7 @@ const KN=()=>S.profile.kids.filter(k=>k.n).map(k=>k.n);
 // které děti na výletě byly: klepnutím přepnout; aspoň jedno musí zůstat, všechny = bez omezení
 // kdo z dospělých jel: stejně jako u dětí, aspoň jeden musí zůstat
 const togNames=(cur,all,n)=>{let l=cur?cur.filter(x=>all.includes(x)):all.slice();l=l.includes(n)?l.filter(x=>x!==n):l.concat(n);return l};
-$('#htb').addEventListener('click',e=>{const b=e.target.closest('[data-ha]');if(!b)return;const h=S.hist[+b.dataset.ha];if(!h)return;const all=AD(),l=togNames(h.ka,all,b.dataset.kn);if(!l.length){toast('Aspoň jeden dospělý tam být musel.');return}if(l.length===all.length)delete h.ka;else h.ka=l;hChanged()});
+$('#htb').addEventListener('click',e=>{const b=e.target.closest('[data-ha]');if(!b)return;const h=S.hist[+b.dataset.ha];if(!h)return;const all=AD(),l=togNames(h.ka,all,b.dataset.kn);if(!l.length){toast('Aspoň jeden člověk tam být musel.');return}if(l.length===all.length)delete h.ka;else h.ka=l;hChanged()});
 $('#htb').addEventListener('click',e=>{const b=e.target.closest('[data-hk]');if(!b)return;const h=S.hist[+b.dataset.hk];if(!h)return;const all=KN(),n=b.dataset.kn;let kk=h.kk?h.kk.filter(x=>all.includes(x)):all.slice();kk=kk.includes(n)?kk.filter(x=>x!==n):kk.concat(n);if(!kk.length){toast('Aspoň jedno dítě tam být muselo. Výlet bez dětí nastavíte výše.');return}if(kk.length===all.length)delete h.kk;else h.kk=kk;hChanged()});
 $('#htb').addEventListener('click',e=>{const ed=e.target.closest('[data-hed]');if(ed){const i=+ed.dataset.hed;if(HEDIT.has(i))HEDIT.delete(i);else{HEDIT.add(i);dStart('hist')}renderHist();return}const b=e.target.closest('[data-hdel]');if(b){const p=byId[(S.hist[+b.dataset.hdel]||{}).p];if(!confirm('Smazat výlet'+(p?' „'+p.n+'“':'')+'?'))return;S.hist.splice(+b.dataset.hdel,1);HEDIT.clear();hChanged()}});
 $('#htb').addEventListener('change',e=>{const t=e.target,h=S.hist[+t.dataset.hi];if(!h)return;
@@ -65,7 +65,7 @@ $('#hbulk').addEventListener('click',e=>{const b=e.target.closest('[data-hball]'
  S.hist.forEach(h=>{const p=byId[h.p];if(!p)return;if(q&&!norm(p.n).includes(q))return;if(fw&&(fw==='fam')!==hFam(h))return;if(fy==='nd'?hKnown(h):fy&&(!hKnown(h)||!String(h.d).startsWith(fy)))return;if(fc&&SUBCAT[p.t[0]]!==fc)return;h.w=b.dataset.hball;n++});
  hChanged();toast(`Nastaveno u ${n} výletů.`)});
 $('#ign').addEventListener('click',e=>{const b=e.target.closest('[data-unign]');if(b){S.ign=S.ign.filter(x=>x!==b.dataset.unign);save();renderHist()}});
-$('#wish').addEventListener('click',e=>{const b=e.target.closest('[data-wdel]');if(b){if(!confirm('Odebrat ze seznamu Chceme někdy?'))return;tog(S.wish,b.dataset.wdel);renderHist()}});
+$('#wish').addEventListener('click',e=>{const b=e.target.closest('[data-wdel]');if(b){if(!confirm('Odebrat ze seznamu Na později?'))return;tog(S.wish,b.dataset.wdel);renderHist()}});
 
 // import
 const STOP=new Set(['hrad','hrady','zamek','zoo','park','muzeum','praha','skaly','skalni','mesto','lazne','jeskyne','stezka','rozhledna','statni','restaurace','pivovar','centrum','science','national','castle','the']);
@@ -98,7 +98,7 @@ function applyImport(files){
   else if(!S.wish.includes(p.id)&&!S.hist.some(h=>h.p===p.id))S.wish.push(p.id);
   ok.push([it.name,p.n,it.k])}
  save();renderHist();
- $('#impres').innerHTML=`<div class="note"><b>Spárováno ${ok.length} z ${ok.length+miss.length} míst.</b> ${ok.map(([a,b,k])=>esc(a)+' → '+esc(b)+' ('+(k==='hist'?'navštívené':'chceme někdy')+')').join('; ')}.</div>`+(miss.length?`<div class="note">Nenalezeno v databázi: ${miss.map(esc).join(', ')}. Plná verze s tisíci míst z OpenStreetMap by jich spárovala víc, zbytek půjde přiřadit ručně.</div>`:'');
+ $('#impres').innerHTML=`<div class="note"><b>Spárováno ${ok.length} z ${ok.length+miss.length} míst.</b> ${ok.map(([a,b,k])=>esc(a)+' → '+esc(b)+' ('+(k==='hist'?'navštívené':'na později')+')').join('; ')}.</div>`+(miss.length?`<div class="note">Nenalezeno v databázi: ${miss.map(esc).join(', ')}. Plná verze s tisíci míst z OpenStreetMap by jich spárovala víc, zbytek půjde přiřadit ručně.</div>`:'');
 }
 $('#imp').onchange=async e=>{const fs=[...e.target.files];const data=await Promise.all(fs.map(async f=>[f.name,await f.text()]));applyImport(data);e.target.value=''};
 

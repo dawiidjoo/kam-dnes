@@ -8,7 +8,7 @@ const SHELL = ['./', 'index.html', 'styles.css', 'js/start.js', 'js/katalog.js',
   'vendor/fonts/nunito-latin-900-normal.woff2', 'vendor/fonts/nunito-latin-ext-900-normal.woff2',
   'vendor/fonts/nunito-sans-latin-400-normal.woff2', 'vendor/fonts/nunito-sans-latin-ext-400-normal.woff2',
   'vendor/fonts/nunito-sans-latin-700-normal.woff2', 'vendor/fonts/nunito-sans-latin-ext-700-normal.woff2',
-  'data/places.json'];
+  'data/places.json', 'data/foto-credits.json'];
 const TILES = 'kamdnes-tiles', MAXTILES = 3000, PHOTOS = 'kamdnes-photos', MAXPHOTOS = 500;
 
 self.addEventListener('install', e => {

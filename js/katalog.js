@@ -26,3 +26,10 @@ const BUSY=new Set(['zoo','atrakce','koupaliste','safari','dinoparky','science',
 const MULTI={one:'Jedno místo',two:'Klidně dvě',loop:'Pěší okruh'};
 const NEED={w:'WC',b:'Přebalovák',h:'Hřiště',o:'Občerstvení',d:'Pes s sebou',k:'Bezbariérový přístup',f:'Piknik nebo ohniště',v:'Pitná voda',s:'Přístřešek'};
 const ADDR={'Praha 4 – Chodov':[50.031,14.491],'Praha 6 – Dejvice':[50.100,14.392],'Praha 9 – Letňany':[50.133,14.51],'Praha 5 – Stodůlky':[50.046,14.33],'Praha 10 – Strašnice':[50.073,14.49],'Praha 8 – Kobylisy':[50.125,14.45],'Praha 1 – Staré Město':[50.087,14.421],'Brno':[49.195,16.608],'Plzeň':[49.747,13.378],'Ostrava':[49.835,18.282],'Liberec':[50.767,15.056],'Hradec Králové':[50.209,15.832],'Pardubice':[50.038,15.779],'Olomouc':[49.594,17.251],'České Budějovice':[48.975,14.474],'Sázava':[49.872,14.897],'Beroun':[49.964,14.072],'Jihlava':[49.396,15.59]};
+// autoři a licence fotek (data/foto-credits.json: id místa → [autor, licence]); fotka bez dohledaného autora či licence se nezobrazí
+let CRED=null;
+const credFree=l=>/^(CC0|Public domain|PD|Copyrighted free use|No restrictions)/i.test(l||'');
+const credOk=c=>!!(c&&c[1]&&(credFree(c[1])||(c[0]&&!/^(admin|own work|own|vlastní|vlastní dílo|unknown|neznámý)(?!\p{L})/iu.test(c[0])&&!/would appreciate|no machine-readable/i.test(c[0]))));
+function credApply(data,j){if(!j||!j.m)return;CRED=j.m;for(const p of data.places||[])if(p.img&&!credOk(CRED[p.id]))delete p.img}
+// odkaz na text licence podle jejího krátkého názvu
+const licUrl=l=>{const m=/^CC (BY(?:-SA)?) (\d\.\d)(?: ([a-z]{2}))?$/i.exec(l||'');return m?`https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/${m[3]?m[3].toLowerCase()+'/':''}`:/^CC0/.test(l||'')?'https://creativecommons.org/publicdomain/zero/1.0/':''};

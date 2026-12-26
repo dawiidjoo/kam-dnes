@@ -6,7 +6,9 @@ let DATA;
 (async()=>{
  const load=f=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src='js/'+f;s.async=false;s.onload=ok;s.onerror=()=>ko(new Error(f));document.body.appendChild(s)});
  await load(KD_FILES[0]);
+ const cr=fetch('data/foto-credits.json').then(r=>r.ok?r.json():null).catch(()=>null);
  try{DATA=await (await fetch('data/places.json')).json()}catch(e){
   console.error(e);const el=document.getElementById('res');if(el)el.innerHTML='<div class="card empty">Data se nepodařilo načíst. Zkuste to znovu, až budete online.</div>';return}
+ credApply(DATA,await cr);
  for(const f of KD_FILES.slice(1))await load(f);
 })().catch(e=>console.error(e));

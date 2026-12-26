@@ -13,7 +13,9 @@ service cloud.firestore {
         && request.resource.data.u == request.auth.uid
         && request.resource.data.d is string && request.resource.data.d.size() < 900000
         && request.resource.data.t is int && request.resource.data.v is int;
-      allow delete: if request.auth != null && resource.data.u == request.auth.uid;
+      // smazat jde vlastní záznam, nebo záznam telefonu, který se rok neozval (uklidí ho ostatní telefony rodiny)
+      allow delete: if request.auth != null && fam.size() == 22
+        && (resource.data.u == request.auth.uid || resource.data.t < request.time.toMillis() - 31536000000);
     }
   }
 }

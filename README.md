@@ -1,7 +1,7 @@
-# Prostěven – rodinné výlety po Česku
+# Prostěven – výlety po Česku
 
 Webová aplikace (PWA), která se nainstaluje do telefonu a funguje offline.
-Doporučuje výlety podle času, dopravy, nálady, počasí a profilu rodiny.
+Doporučuje výlety podle času, dopravy, nálady, počasí a toho, s kým jezdíte.
 Všechno běží v zařízení, bez AI a bez placených služeb.
 
 ## Jak to funguje
@@ -38,4 +38,4 @@ node scripts/build-places.mjs        # stáhne místa z Overpass API (trvá des�
 ```
 
 Data © přispěvatelé OpenStreetMap, licence ODbL. Mapová knihovna Leaflet (BSD-2).
-Písmo Nunito a Nunito Sans (SIL OFL).
+Písma Baloo 2, Nunito a Nunito Sans (SIL OFL). QR kódy: qrcode-generator (MIT).

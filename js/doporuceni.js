@@ -23,6 +23,8 @@ let IGC={},LIKE={},KLIKE={};const igCount=()=>{IGC={};S.ign.forEach(id=>{const p
  // učení z hodnocení: průměrná známka podobných míst (3 = neutrální)
  KLIKE={};if(S.profile.kidLearn!==false&&LRN('kids'))for(const my of Object.values(S.pass||{}))for(const[id,v]of Object.entries(my)){const p=byId[id];if(!p||!v)continue;p.t.forEach(k=>{const o=KLIKE[k]||(KLIKE[k]={s:0,n:0});o.s+=[0,1,.3,-1][v];o.n++})}
  LIKE={};if(LRN('rate'))S.hist.forEach(h=>{const p=byId[h.p];if(!p||!h.r)return;p.t.forEach(k=>{const o=LIKE[k]||(LIKE[k]={s:0,n:0});o.s+=(+h.r-3);o.n++})})};
+// druhy míst, kde se vstup obvykle platí (cenu v datech většinou nemáme)
+const TYPPAID=new Set(['muzea','zamky','hrady','zoo','safari','akvaria','technika','science','atrakce','dinoparky','plavby','lyze','herny','hvezdarny','skanzeny','jeskyne','zeleznice','bobovky','lanovky','koruny','koupaliste','divadla','hry']);
 function score(p,ll,closedOut){
  const pr=S.profile,a=S.ask;
  if(S.ign.includes(p.id))return null;
@@ -35,14 +37,16 @@ function score(p,ll,closedOut){
  const avail=a.hrs*60;
  const xw=walkTot(p)*(PACE()-15);
  if(2*t+p.stay*0.7+xw>avail)return null;
- // bez zvolené kategorie platí zájmy z nastavení: druhy míst, které nebaví, se nenabízí (kromě seznamu Chceme někdy);
+ // bez zvolené kategorie platí zájmy z nastavení: druhy míst, které nebaví, se nenabízí (kromě seznamu Na později);
  // restaurace jako vedlejší druh nestačí (pivovar s restaurací je pořád pivovar)
  if(!a.cats.length&&IK().length>=3&&!p.t.some((k,i)=>(i===0||k!=='restaurace')&&IK().includes(k))&&!S.wish.includes(p.id))return null;
  // zvolená skupina bez konkrétního výběru = jen to ze skupiny, co vás baví (když ze skupiny nebaví nic, celá skupina)
  if(a.cats.length&&!a.cats.some(c=>{const sel=a.subs.filter(k=>SUBCAT[k]===c);if(sel.length)return p.t.some(k=>sel.includes(k));const ik=IK().filter(k=>SUBCAT[k]===c);return ik.length?p.t.some((k,i)=>(i===0||k!=='restaurace')&&ik.includes(k)):p.t.some(k=>SUBCAT[k]===c)}))return null;
  if(a.subs.length&&p.t.some(k=>a.subs.includes(k)))why0='to, co hledáte: '+p.t.filter(k=>a.subs.includes(k)).map(k=>SUB[k].toLowerCase()).join(', ');
- const wt=walkTot(p),WALK=ADULT()?Math.max(pr.walk,15):pr.walk;if(wt>WALK*1.3)return null;
- if(pr.budget===-1&&((p.price!==0&&p.price!=null)||p.pf))return null;
+ const wt=walkTot(p)+(a.tr==='walk'?2*t/PACE():0),WALK=WALKMAX();if(wt>WALK*1.3)return null;
+ // vstupné: známá cena nad limit = nenabízet; „Jen zdarma“ vyřadí i druhy míst, kde se obvykle platí a cenu neznáme
+ if(pr.budget===-1&&((p.price!==0&&p.price!=null)||p.pf||(p.price==null&&TYPPAID.has(p.t[0]))))return null;
+ if(pr.budget>0&&p.price!=null&&p.price>pr.budget)return null;
  if(a.znf==='new'&&!(p.zn&&!hasZn(p)))return null;
  if((a.vibe==='out'||a.vibe==='gem')&&p.urb)return null;
  if(a.vibe==='gem'&&p.fame===2)return null;
@@ -51,13 +55,13 @@ function score(p,ll,closedOut){
  const add=(v,txt)=>{s+=v;if(txt)why.push([v,txt])};
  if(why0)add(10,why0);
  {const ss=sunsetMin(day());if(p.t.includes('hvezdarny')&&arr>=ss)add(8,'po setmění ideální');else if(!p.in&&arr>ss-20)add(-25,'na místě už bude tma (slunce zapadá v '+hm(ss)+')');else if(!p.in&&arr+Math.min(p.stay,120)>ss+15)add(-8,'brzy se setmí, venku jen chvíli')}
- if(a.maxt!=null&&t>a.maxt)add(-15,'cesta o '+fmt(t-a.maxt)+' delší, než jste chtěli');
+ if(a.maxt!=null&&t>a.maxt)add(-15,'cesta o '+fmt(t-a.maxt)+' delší než váš limit');
  if(2*t+p.stay+xw>avail)add(-8,'návštěva bude zkrácená');
- if(S.wish.includes(p.id))add(20,'máte na seznamu Chceme někdy');
+ if(S.wish.includes(p.id))add(20,'máte na seznamu Na později');
  // spolehlivost: o místech s málo údaji víme málo, ať nepřebíjejí ověřená
  if(p.q!=null&&!p.cur)add([-12,-5,2,6][Math.min(3,p.q)],p.q>=3?'dobře popsané místo':p.q===0?'o místě víme málo':null);
  else if(p.cur)add(5,null);
- // smajlíky z dětských pasů: slabší vliv než hodnocení rodičů, jen při výletu s dětmi a když to rodina nevypnula
+ // smajlíky z dětských pasů: slabší vliv než hodnocení rodičů, jen při výletu s dětmi a když to uživatel nevypnul
  if(!ADULT()&&S.profile.kidLearn!==false&&LRN('kids')){const ks=p.t.filter(k=>KLIKE[k]&&KLIKE[k].n>=2);if(ks.length){const v=Math.max(-8,Math.min(6,Math.round(ks.reduce((x,k)=>x+KLIKE[k].s/KLIKE[k].n,0)/ks.length*6)));const kk=ks.map(k=>SUB[k].toLowerCase()).join(', ');if(v>=2)add(v,'dětem se podobná místa líbila ('+kk+')');else if(v<=-2)add(v,'děti podobná místa moc nebavila ('+kk+')')}}
  {const ls=p.t.filter(k=>LIKE[k]&&LIKE[k].n>=2).map(k=>LIKE[k].s/LIKE[k].n);if(ls.length){const v=Math.max(-15,Math.min(12,Math.round(ls.reduce((x,y)=>x+y,0)/ls.length*6)));const kk=p.t.filter(k=>LIKE[k]&&LIKE[k].n>=2).map(k=>SUB[k].toLowerCase()).join(', ');if(v>=3)add(v,'podobná místa hodnotíte dobře ('+kk+')');else if(v<=-3)add(v,'podobná místa vás moc nebavila ('+kk+')')}}
  const ik=LRN('ign')?p.t.filter(k=>(IGC[k]||0)>=2&&!IK().includes(k)):[];
@@ -74,15 +78,17 @@ function score(p,ll,closedOut){
  if(p.climb>=150&&young<6)add(-8,'stoupání '+p.climb+' m');
  if(pr.stroller&&!ADULT()&&!p.st)add(-20,'s kočárkem obtížné');
  if(ADULT()&&p.t.every(k=>KIDONLY.has(k))&&!IK().some(k=>p.t.includes(k)))add(-18,'spíš pro děti');
- const miss=p.cur?pr.needs.filter(n=>!p.fac.includes(n)):[],ok=pr.needs.filter(n=>p.fac.includes(n));
+ // potřeby: u míst s údaji o vybavení chybějící věc výrazně ubírá, u míst bez údajů jen trochu (nevíme)
+ const fk=p.cur||!!p.fac,miss=fk?pr.needs.filter(n=>!p.fac.includes(n)):[],unk=fk?0:pr.needs.length,ok=pr.needs.filter(n=>p.fac.includes(n));
+ if(unk)add(-3*unk,null);
  if(ok.length)add(4*ok.length,'je tu '+ok.map(n=>NEED[n].toLowerCase()).join(', '));
  if(miss.length)add(-10*miss.length,'chybí '+miss.map(n=>NEED[n].toLowerCase()).join(', '));
- if(pr.budget>0&&p.price!=null&&p.price>pr.budget)add(-15,'vstupné nad rozpočet');
+ if(pr.budget>0&&p.price==null&&TYPPAID.has(p.t[0]))add(-6,'vstupné neznáme, ověřte cenu');
  else if(p.price===0)add(5,'zdarma');
  const W=WXE||a.wx;
- if(a.env==='auto'){if(W==='rain')p.in?add(22,'je pod střechou, nevadí déšť'):add(-25,'venku v dešti');else if(W==='sun'&&!p.in)add(8,'za sluníčka venku')}
+ if(a.env==='auto'){if(W==='rain')roofOk(p)?add(22,'je pod střechou, nevadí déšť'):add(-25,p.in?'nevíme, jestli se dá dovnitř':'venku v dešti');else if(W==='sun'&&!p.in)add(8,'za sluníčka venku')}
  else if(a.env==='out'){p.in?add(-18,'hlavně uvnitř'):add(16,'venku, jak chcete');if(W==='rain'&&!p.in)add(0,'prší, pláštěnky s sebou')}
- else if(a.env==='in'){p.in?add(16,'pod střechou, jak chcete'):add(-20,'hlavně venku')}
+ else if(a.env==='in'){roofOk(p)?add(16,'pod střechou, jak chcete'):add(-20,'hlavně venku')}
  const wkend=[0,6].includes(day().getDay());
  if(a.vibe==='out'){if(p.fame===2)add(wkend?-12:-6,wkend?'o víkendu tu bývá plno':'oblíbené, může tu být víc lidí');else add(8,'mimo město')}
  else if(a.vibe==='gem'){p.fame===0?add(22,'méně známé místo, spíš klid'):add(-6,null);if(wkend&&p.t.some(k=>BUSY.has(k)))add(-10,'o víkendu tu bývá živo')}
@@ -101,9 +107,9 @@ function score(p,ll,closedOut){
  const v=S.hist.filter(h=>h.p===p.id).sort((x,y)=>y.d.localeCompare(x.d));
  const last=v[0],days=last?(Date.now()-new Date(last.d+'T12:00').getTime())/864e5:null;
  const avg=v.length?v.reduce((x,h)=>x+ +h.r,0)/v.length:0,good=v.length&&avg>=4&&v.some(h=>h.again);
- if(a.mode==='new'){v.length?add(-35,'už jste tu byli'):add(25,'tady jste ještě nebyli')}
- else if(a.mode==='old'){if(!v.length)add(-25,null);else if(good&&days>60)add(30,'osvědčené: hodnotili jste '+avg.toFixed(1).replace('.',',')+' z 5');else if(good)add(5,'byli jste tu nedávno');else add(-20,'minule se moc nelíbilo')}
- else{if(!v.length)add(12,'novinka');else if(good&&days>60)add(12,'osvědčené místo');else if(days<60)add(-10,'byli jste tu nedávno');else if(!good)add(-15,'minule se moc nelíbilo')}
+ if(a.mode==='new'){v.length?add(-35,'už navštíveno'):add(25,'tady ještě nemáte návštěvu')}
+ else if(a.mode==='old'){if(!v.length)add(-25,null);else if(good&&days>60)add(30,'osvědčené: vaše hodnocení '+avg.toFixed(1).replace('.',',')+' z 5');else if(good)add(5,'navštíveno nedávno');else add(-20,'minule se moc nelíbilo')}
+ else{if(!v.length)add(12,'novinka');else if(good&&days>60)add(12,'osvědčené místo');else if(days<60)add(-10,'navštíveno nedávno');else if(!good)add(-15,'minule se moc nelíbilo')}
  return {p,s:Math.round(s),t,why,visited:v.length};
 }
 // skoro stejná místa (Berounský medvěd a Medvědárium, hrad a jeho vyhlídka): nekombinovat, nenabízet dvakrát
@@ -122,7 +128,7 @@ function combo(r,pool,ll){
   const back=foot?0:tFrom(ll,q.p),tot=r.t+r.p.stay*0.8+tab*(foot?2:1)+q.p.stay*0.8+(foot?r.t:back);
   if(tot>avail)continue;
   const wsum=walkTot(r.p)+(foot?2*wk+walkTot(q.p)*0.5:walkTot(q.p));
-  if(wsum>S.profile.walk*1.3)continue;
+  if(wsum>WALKMAX()*1.3)continue;
   const qf=q.p.t.some(k=>SUBCAT[k]==='jidlo'),sc=q.s+(qf&&!food?12:0)+(foot?25:0)-tab/3;
   if(!best||sc>best.sc)best={q,tab,tot,sc,foot,wk,food:qf&&!food}}
  return best;
@@ -130,8 +136,8 @@ function combo(r,pool,ll){
 
 // pěší okruh: výchozí místo (u auta/zastávky) + 1–3 místa v okolí, zpět na start
 function loop(r,pool){
- const pr=S.profile,ages=pr.kids.map(k=>+k.a).filter(x=>!isNaN(x)),young=ages.length?Math.min(...ages):99;
- const pace=PACE(),maxL=Math.max(1.5,pr.walk),R=Math.min(3,maxL/3),avail=S.ask.hrs*60;
+ // kdo ujde přes 15 km, tomu se hledají zastávky i dál od startu
+ const pace=PACE(),maxL=Math.max(1.5,WALKMAX()),R=Math.min(maxL>15?8:3,maxL/3),avail=S.ask.hrs*60;
  // do okruhu jen místa na krátkou zastávku (zoo ani aquapark se cestou neprojdou) a ne dvojníci
  const nb=[];for(const q of pool){if(nb.length>=7)break;if(q.p.id===r.p.id||dist(r.p.lat,r.p.lon,q.p.lat,q.p.lon)>R)continue;if(q.p.stay>150||q.p.t.some(k=>LONG.has(k))||twin(r.p,q.p)||nb.some(x=>twin(x.p,q.p)))continue;nb.push(q)}
  if(!nb.length)return null;
@@ -165,10 +171,10 @@ const pinIcon=(txt,on,cls)=>L.divIcon({className:'',html:`<div class="mpin ${cls
 const CVAR=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function drawMap(fit){
  const st=NEAR?NEAR.st:start();LAY.clearLayers();const pts=[st.ll];
- if(NEAR){L.circle(st.ll,{radius:NEAR.r*1000,color:'#2f5d50',weight:2,fillOpacity:.05,interactive:false}).addTo(LAY);const d=NEAR.r/111;pts.push([st.ll[0]-d,st.ll[1]-d*1.5],[st.ll[0]+d,st.ll[1]+d*1.5])}
+ if(NEAR){L.circle(st.ll,{radius:NEAR.r*1000,color:'#0a7d88',weight:2,fillOpacity:.05,interactive:false}).addTo(LAY);const d=NEAR.r/111;pts.push([st.ll[0]-d,st.ll[1]-d*1.5],[st.ll[0]+d,st.ll[1]+d*1.5])}
  const many=RES.length>8;RES.forEach((r,i)=>{if((NEAR||many&&i>=6)&&SEL!==r.p.id){if(!many||i<12)pts.push([r.p.lat,r.p.lon]);return}const on=SEL===r.p.id;L.polyline([st.ll,[r.p.lat,r.p.lon]],{color:CVAR('--sun'),weight:on?4:2,opacity:SEL&&!on?.25:.8,dashArray:on?null:'6 6'}).addTo(LAY);
-  if(r.l){const pts2=[[r.p.lat,r.p.lon],...r.l.ord.map(q=>[q.p.lat,q.p.lon]),[r.p.lat,r.p.lon]];L.polyline(pts2,{color:'#2f5d50',weight:on?4:2,opacity:SEL&&!on?.25:.85,dashArray:on?null:'4 6'}).addTo(LAY);if(on)r.l.ord.forEach(q=>{L.marker([q.p.lat,q.p.lon],{icon:pinIcon('+',false,'sm')}).bindTooltip(esc(q.p.n)).addTo(LAY);pts.push([q.p.lat,q.p.lon])})}
-  if(on&&r.c){const q=r.c.q.p;L.polyline([[r.p.lat,r.p.lon],[q.lat,q.lon],st.ll],{color:'#2f5d50',weight:4}).addTo(LAY);L.marker([q.lat,q.lon],{icon:pinIcon('+',false,'sm')}).bindTooltip(esc(q.n)).addTo(LAY);pts.push([q.lat,q.lon])}
+  if(r.l){const pts2=[[r.p.lat,r.p.lon],...r.l.ord.map(q=>[q.p.lat,q.p.lon]),[r.p.lat,r.p.lon]];L.polyline(pts2,{color:'#0a7d88',weight:on?4:2,opacity:SEL&&!on?.25:.85,dashArray:on?null:'4 6'}).addTo(LAY);if(on)r.l.ord.forEach(q=>{L.marker([q.p.lat,q.p.lon],{icon:pinIcon('+',false,'sm')}).bindTooltip(esc(q.p.n)).addTo(LAY);pts.push([q.p.lat,q.p.lon])})}
+  if(on&&r.c){const q=r.c.q.p;L.polyline([[r.p.lat,r.p.lon],[q.lat,q.lon],st.ll],{color:'#0a7d88',weight:4}).addTo(LAY);L.marker([q.lat,q.lon],{icon:pinIcon('+',false,'sm')}).bindTooltip(esc(q.n)).addTo(LAY);pts.push([q.lat,q.lon])}
   pts.push([r.p.lat,r.p.lon])});
  L.marker(st.ll,{icon:pinIcon('',false,'home'),zIndexOffset:500}).bindTooltip(esc(st.n),{permanent:true,direction:'right',className:'mtip'}).addTo(LAY);
  RES.forEach((r,i)=>{L.marker([r.p.lat,r.p.lon],{icon:pinIcon(i+1,SEL===r.p.id),zIndexOffset:SEL===r.p.id?1000:0}).bindTooltip(esc(r.p.n)).on('click',()=>pick(r.p.id,true)).addTo(LAY)});

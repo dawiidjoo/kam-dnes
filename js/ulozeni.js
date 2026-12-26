@@ -15,7 +15,7 @@ function syncTrack(){S.tomb=S.tomb||{};S.lt=S.lt||{};const now=Date.now(),cur=sy
  SNAP=cur}
 // DRAFT: rozpracované změny (nastavení, úprava výletu) se do telefonu zapíšou až po „Uložit“
 let DRAFT=null;
-let VER=0;const save=()=>{VER++;if(DRAFT){try{dBar()}catch(e){}return}try{syncTrack()}catch(e){}try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
+let VER=0;const save=()=>{VER++;kidsUI();if(DRAFT){try{dBar()}catch(e){}return}try{syncTrack()}catch(e){}try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
 try{SNAP=syncState()}catch(e){}
 
 // šifrování zálohy a sdílení heslem (AES-GCM, klíč z hesla přes PBKDF2); bez hesla soubor nikdo nepřečte
@@ -28,12 +28,12 @@ async function seal(obj,pw){if(!pw)return JSON.stringify(obj);const salt=crypto.
 async function unseal(text){const j=JSON.parse(text);if(j.kamdnes!=='sifra')return j;const pw=$('#pw').value;
  if(!pw){alert('Soubor je zašifrovaný. Zadejte heslo do pole „Heslo k souborům“ a vyberte soubor znovu.');throw 'nopw'}
  try{return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(j.iv)},await kdf(pw,ub64(j.salt),j.it),ub64(j.data))))}catch(e){alert('Heslo nesedí, soubor se nepodařilo otevřít.');throw 'badpw'}}
-const pwOk=(ph)=>{const pw=$('#pw').value;if(!pw&&ph){alert('Soubor obsahuje fotky z dětských pasů, proto ho appka uloží jen zašifrovaný. Zadejte heslo (aspoň 6 znaků).');$('#pw').focus();return false}if(!pw)return confirm('Soubor nebude zašifrovaný a kdokoli ho přečte (jména dětí, výlety). Pokračovat bez hesla?');if(pw.length<6){alert('Heslo by mělo mít aspoň 6 znaků.');return false}return true};
+const pwOk=(ph)=>{const pw=$('#pw').value;if(!pw&&ph){alert('Soubor obsahuje fotky z dětských pasů, proto ho appka uloží jen zašifrovaný. Zadejte heslo (aspoň 6 znaků).');$('#pw').focus();return false}if(!pw)return confirm('Soubor nebude zašifrovaný a kdokoli ho přečte (jména, výlety). Pokračovat bez hesla?');if(pw.length<6){alert('Heslo by mělo mít aspoň 6 znaků.');return false}return true};
 $('#bkp').onclick=async()=>{await phLoad();if(!pwOk(Object.keys(PHC).length))return;const pw=$('#pw').value;const b=new Blob([await seal(Object.assign({},S,{fotky:PHC}),pw)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='prosteven-zaloha-'+iso(new Date())+(pw?'-sifrovana':'')+'.json';document.body.appendChild(a);a.click();a.remove()};
 // sdílení mezi telefony: sloučí historii, seznamy a sbírku (profil zůstává)
 $('#shr').onclick=async()=>{syncTrack();await phLoad();const data={kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,fotky:PHC,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,znd:S.znd||{},zncount:S.zncount,pass:S.pass,profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}};
  if(!pwOk(Object.keys(PHC).length))return;const pw=$('#pw').value;const f=new File([await seal(data,pw)],pw?'prosteven-sdileni-sifrovane.json':'prosteven-sdileni.json',{type:'application/json'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Prostěven – naše výlety'});return}catch(e){if(e.name==='AbortError')return}}
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Prostěven – výlety'});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
 // sloučení souboru z druhého telefonu: novější změna vyhrává, smazání se přenáší
 async function syncMerge(j){const T=S.tomb||(S.tomb={}),LT=S.lt||(S.lt={}),jt=j.tomb||{},jl=j.lt||{},r={h:0,hd:0,w:0,i:0,z:0,f:0};
@@ -59,7 +59,7 @@ async function syncMerge(j){const T=S.tomb||(S.tomb={}),LT=S.lt||(S.lt={}),jt=j.
 $('#mrg').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=await unseal(await f.text())}catch(x){if(x==='nopw'||x==='badpw'){e.target.value='';return}j=null}
  if(!j||!(j.kamdnes==='merge'||j.hist)){alert('Soubor není ze sdílení appky Prostěven.');return}
  syncTrack();const r=await syncMerge(j);const nh=r.h,nw=r.w,ni=r.i,nz=r.z,nf=r.f;
- save();e.target.value='';$('#mrgres').innerHTML=`<div class="note"><b>Sloučeno.</b> Výlety: ${nh} nových nebo upravených${r.hd?', '+r.hd+' smazaných':''}, Chceme někdy: ${nw}, nezajímá nás: ${ni}, známky: ${nz}${nf?', fotky: '+nf:''}.</div>`;try{renderHist()}catch(_){}try{renderSb()}catch(_){}};
+ save();e.target.value='';$('#mrgres').innerHTML=`<div class="note"><b>Sloučeno.</b> Výlety: ${nh} nových nebo upravených${r.hd?', '+r.hd+' smazaných':''}, na později: ${nw}, nezajímá: ${ni}, známky: ${nz}${nf?', fotky: '+nf:''}.</div>`;try{renderHist()}catch(_){}try{renderSb()}catch(_){}};
 $('#rst').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=await unseal(await f.text())}catch(x){e.target.value='';if(x!=='nopw'&&x!=='badpw')alert('Soubor není záloha appky Prostěven.');return}try{if(!j.profile)throw 0;const ft=j.fotky||{};delete j.fotky;S=Object.assign(JSON.parse(JSON.stringify(DEF)),j);save();for(const[k,v]of Object.entries(ft)){if(typeof v==='string'&&v.startsWith('data:image/'))try{await phTx('readwrite',o=>o.put(v,k))}catch(_){}}location.reload()}catch(_){alert('Soubor není záloha z Prostěven.')}};
 
 // fotky v dětském pasu: zmenšené, jen v telefonu (IndexedDB), klíč dítě|místo

@@ -1,4 +1,4 @@
-// Prostěven – profil rodiny, uložená místa, učení
+// Prostěven – profil (kdo jezdí), uložená místa, učení
 // Klasický skript: sdílí globální rozsah s ostatními soubory v js/, načítá se v pořadí podle js/start.js.
 // profil
 
@@ -10,7 +10,7 @@ $('#homegps').onclick=async()=>{const hv=$('#addrv');if(hv._m){hv._m.remove();hv
 const savedWhere=s=>{const ll=s.ll||llOf(s);return s.ll&&!s.ob?whereTxt(ll).split(' · ')[0].replace(/^poblíž /,'u obce ')||'vlastní bod na mapě':(s.a||'')};
 function renderSaved(){const SV=$('#saved');SV.innerHTML=S.profile.saved.map((s,i)=>`<button type="button" class="svc" data-sedit="${i}">${lic('pin',20)}<span><b>${esc(s.n||'Bez názvu')}</b><small>${esc(savedWhere(s))}${s.ll&&!s.ob?' · přesně na mapě':''}</small></span><em>Upravit</em></button>`).join('')||'<p class="sub">Zatím žádné.</p>'}
 function savedSheet(i){const o=S.profile.saved[i];if(!o)return;const d=document.createElement('div');
- d.innerHTML=`<label class="f" for="svn">Název</label><input type="text" id="svn" value="${esc(o.n)}" placeholder="např. Chata, Babička">
+ d.innerHTML=`<label class="f" for="svn">Název</label><input type="text" id="svn" value="${esc(o.n)}" placeholder="např. Chata, Práce">
  <label class="f" for="sva">Kde to je (obec nebo čtvrť)</label><span class="opw"><input type="text" id="sva" value="${esc(o.ob||!o.ll?o.a||'':'')}" placeholder="Začněte psát obec…" autocomplete="off"></span>
  <button type="button" class="small" data-svgps style="margin-top:10px">${lic('kompas',16)} Jsem teď tady, uložit tuhle polohu</button>
  <div id="svmap" style="margin-top:12px"></div>
@@ -27,24 +27,30 @@ $('#addsaved').onclick=()=>{S.profile.saved.push({n:'',a:'',ll:null});save();ren
 renderSaved();
 const MES=['měsíc','leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
 const letTxt=a=>a===0?'do 1 roku':a===1?'1 rok':a<5?a+' roky':a+' let';
-function renderKids(){const Y=new Date().getFullYear();$('#kids').innerHTML=(S.profile.kids.length?'<p class="sub" style="font-size:13px;margin:0 0 8px">Rok narození stačí, věk si appka dopočítá sama a každý rok posune. Měsíc je nepovinný.</p>':'')+S.profile.kids.map((k,i)=>`<div class="kid"><input type="text" aria-label="Jméno" data-i="${i}" data-f="n" value="${esc(k.n)}" placeholder="Jméno"><input type="number" aria-label="Rok narození" min="${Y-25}" max="${Y}" data-i="${i}" data-f="y" value="${esc(k.y)}" placeholder="rok"><select aria-label="Měsíc narození" data-i="${i}" data-f="m">${MES.map((x,j)=>`<option value="${j}"${(k.m||0)===j?' selected':''}>${j?x:'–'}</option>`).join('')}</select><button class="x" type="button" data-del="${i}" aria-label="Odebrat">×</button><span class="kage">${k.y?letTxt(kidAge(k)):''}</span></div>`).join('')||'<p class="sub">Zatím bez dětí, doporučení pak nehlídá věk.</p>'}
+function renderKids(){const Y=new Date().getFullYear();$('#kids').innerHTML=(S.profile.kids.length?'<p class="sub" style="font-size:13px;margin:0 0 8px">Rok narození stačí, věk si appka dopočítá sama a každý rok posune. Měsíc je nepovinný.</p>':'')+S.profile.kids.map((k,i)=>`<div class="kid"><input type="text" aria-label="Jméno" data-i="${i}" data-f="n" value="${esc(k.n)}" placeholder="Jméno"><input type="number" aria-label="Rok narození" min="${Y-25}" max="${Y}" data-i="${i}" data-f="y" value="${esc(k.y)}" placeholder="rok"><select aria-label="Měsíc narození" data-i="${i}" data-f="m">${MES.map((x,j)=>`<option value="${j}"${(k.m||0)===j?' selected':''}>${j?x:'–'}</option>`).join('')}</select><button class="x" type="button" data-del="${i}" aria-label="Odebrat">×</button><span class="kage">${k.y?letTxt(kidAge(k)):''}</span></div>`).join('')||'<p class="sub">Nepovinné. S dětmi appka hlídá věk, kočárek a délku chůze a každé dítě dostane svůj pas.</p>';profUI()}
+// texty a rozsahy, které záleží na tom, jestli jsou v profilu děti
+function profUI(){kidsUI();budFix();const b=$('#budget');b.innerHTML=BUDG().map(([k,v])=>`<option value="${k}">${v}</option>`).join('');b.value=S.profile.budget;$('#budgetl').textContent=HASK()?'Vstupné pro celou rodinu':'Vstupné na osobu';
+ const w=$('#walk');w.max=HASK()?15:30;w.value=S.profile.walk;$('#walkv').textContent=S.profile.walk+' km';$('#paceauto').textContent=HASK()?'Zpět podle věku':'Zpět na běžné';if(!HASK())EDW='adults';edwUI();needsDraw()}
+const kidsChanged=()=>{whoFix();save();renderKids();drawAsk();paceUI();grpDraw();syUI()};
 $('#kids').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;const k=S.profile.kids[t.dataset.i],f=t.dataset.f,Y=new Date().getFullYear();if(f==='n')k.n=t.value;else{const v=+t.value;if(f==='y'){if(!(v>=Y-25&&v<=Y))return;k.y=v}else k.m=v||0;k.a=kidAge(k);const ag=t.parentNode.querySelector('.kage');if(ag)ag.textContent=letTxt(k.a)}S.fam.t=Date.now();save();if(!S.profile.pace)paceUI()});
-$('#kids').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.profile.kids.splice(+b.dataset.del,1);save();renderKids()}});
-$('#addkid').onclick=()=>{const y=new Date().getFullYear()-5;S.profile.kids.push({n:'',y,m:0,a:5});save();renderKids()};
+$('#kids').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.profile.kids.splice(+b.dataset.del,1);kidsChanged()}});
+$('#addkid').onclick=()=>{const y=new Date().getFullYear()-5;S.profile.kids.push({n:'',y,m:0,a:5});if(S.profile.kids.length===1){S.ask.who='kids';EDW='kids'}kidsChanged()};
 renderKids();
 // dospělí: jen jména (přejmenování opraví i záznamy výletů)
 function renderAds(){const A=S.profile.ad=S.profile.ad||[];$('#ads').innerHTML=A.map((a,i)=>`<div class="kid adr"><input type="text" aria-label="Jméno" data-ai="${i}" value="${esc(a.n)}" placeholder="Jméno nebo přezdívka" maxlength="40"><button class="x" type="button" data-adel="${i}" aria-label="Odebrat">×</button></div>`).join('')}
-$('#ads').addEventListener('change',e=>{const t=e.target;if(t.dataset.ai==null)return;const a=S.profile.ad[+t.dataset.ai],o=a.n,n=t.value.trim().slice(0,40);if(n&&S.profile.ad.some((x,j)=>j!==+t.dataset.ai&&x.n===n)){alert('Toto jméno už v rodině je.');t.value=o;return}a.n=n;if(o&&n&&o!==n)S.hist.forEach(h=>{if(h.ka)h.ka=h.ka.map(x=>x===o?n:x)});save();try{renderSb()}catch(x){}});
+$('#ads').addEventListener('change',e=>{const t=e.target;if(t.dataset.ai==null)return;const a=S.profile.ad[+t.dataset.ai],o=a.n,n=t.value.trim().slice(0,40);if(n&&S.profile.ad.some((x,j)=>j!==+t.dataset.ai&&x.n===n)){alert('Toto jméno už v seznamu je.');t.value=o;return}a.n=n;if(o&&n&&o!==n)S.hist.forEach(h=>{if(h.ka)h.ka=h.ka.map(x=>x===o?n:x)});save();try{renderSb()}catch(x){}});
 $('#ads').addEventListener('click',e=>{const b=e.target.closest('[data-adel]');if(!b)return;const a=S.profile.ad[+b.dataset.adel];if(a.n&&!confirm('Odebrat „'+a.n+'“? Výlety zůstanou, jen se u nich přestane rozlišovat, jestli jel(a).'))return;S.profile.ad.splice(+b.dataset.adel,1);S.hist.forEach(h=>{if(h.ka){h.ka=h.ka.filter(x=>x!==a.n);if(!h.ka.length)delete h.ka}});save();renderAds();try{renderSb()}catch(x){}});
 $('#addad').onclick=()=>{(S.profile.ad=S.profile.ad||[]).push({n:''});save();renderAds();const l=document.querySelectorAll('#ads input');l.length&&l[l.length-1].focus()};
 renderAds();
-const paceUI=()=>{$('#pacev').textContent=S.profile.pace?S.profile.pace+' min na km (vaše)':autoPace()+' min na km (odhad podle věku dětí)';$('#pace').value=S.profile.pace||autoPace()};
+// s kým nejčastěji: bez dětí v profilu nejde zvolit „S dětmi“, místo toho se rovnou přidá dítě
+const grpDraw=chips($('#grp'),GRPN,()=>GRP(),k=>{S.profile.grp=k;if(k==='kids'){if(!HASK()){$('#addkid').click();return}S.ask.who='kids'}else S.ask.who='adults';whoFix();save();drawAsk();profUI()});
+const paceUI=()=>{$('#pacev').textContent=S.profile.pace?S.profile.pace+' min na km (vaše)':autoPace()+' min na km ('+(HASK()?'odhad podle věku dětí':'běžné tempo')+')';$('#pace').value=S.profile.pace||autoPace()};
 $('#pace').oninput=e=>{S.profile.pace=+e.target.value;save();paceUI()};
 $('#paceauto').onclick=()=>{S.profile.pace=null;save();paceUI()};
 $('#pacecal').onclick=()=>{const km=parseFloat(String($('#pckm').value).replace(',','.')),mn=+$('#pcmin').value;if(!(km>0&&mn>0)){alert('Zadejte kilometry a minuty.');return}S.profile.pace=Math.max(10,Math.min(45,Math.round(mn/km)));save();paceUI()};
 paceUI();
 const tfUI=()=>{tfCalc();const L=Object.entries(TF).filter(([k,v])=>v.n).map(([k,v])=>`${TR[k]}: ${v.f>=1.03?'o '+Math.round((v.f-1)*100)+' % déle':v.f<=0.97?'o '+Math.round((1-v.f)*100)+' % rychleji':'stejně'} než základní odhad (${v.n}× zapsáno)`);
- $('#tfv').innerHTML=L.length?'Čas cesty podle vašich výletů: '+L.join('; ')+`. <button class="small" type="button" id="tfreset">Zapomenout</button>`:'Až u výletu kliknete „Byli jsme tu“, můžete zapsat, jak dlouho jste jeli. Appka pak čas cesty upraví podle vás.'};
+ $('#tfv').innerHTML=L.length?'Čas cesty podle vašich výletů: '+L.join('; ')+`. <button class="small" type="button" id="tfreset">Zapomenout</button>`:'Až u výletu klepnete na „Zapsat návštěvu“, můžete doplnit, jak dlouho cesta trvala. Appka pak čas cesty upraví podle vás.'};
 $('#tfv').addEventListener('click',e=>{if(e.target.id==='tfreset'){S.hist.forEach(h=>{delete h.tt});save();tfUI()}});
 tfUI();
 const walk=$('#walk');walk.value=S.profile.walk;const wl=()=>{$('#walkv').textContent=walk.value+' km'};wl();
