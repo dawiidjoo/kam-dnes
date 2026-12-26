@@ -104,8 +104,15 @@ $('#imp').onchange=async e=>{const fs=[...e.target.files];const data=await Promi
 
 chips($('#znf'),{any:'Je mi to jedno',new:'Jen kde ještě nemám známku'},()=>S.ask.znf,k=>{S.ask.znf=k;save()});
 drawFrom();pill();
-let DEFER=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;$('#inst').hidden=false});
-$('#inst').onclick=async()=>{if(!DEFER)return;DEFER.prompt();await DEFER.userChoice;DEFER=null;$('#inst').hidden=true};
+// instalace: když ji prohlížeč umí nabídnout sám (událost zachytí start.js), otevře se jeho okno, jinak krátký návod
+const instHow=()=>{const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1;
+ return ios?['Klepněte na tlačítko Sdílet (čtvereček se šipkou nahoru). V novějším Safari může být schované pod třemi tečkami.','V nabídce sjeďte níž a zvolte „Přidat na plochu“.','Potvrďte „Přidat“. Ikona Prostěven se objeví na ploše.']
+  :/Android/.test(u)?['Otevřete nabídku prohlížeče (tři tečky nebo čárky u adresy).','Zvolte „Přidat na plochu“ nebo „Nainstalovat aplikaci“.','Potvrďte instalaci. Ikona Prostěven se objeví na ploše.']
+  :['V Chromu nebo Edgi klikněte na ikonu instalace vpravo v adresním řádku, nebo ji najdete v nabídce prohlížeče (tři tečky).','V Safari na Macu zvolte Soubor → Přidat do Docku.','Potvrďte instalaci. Jiné prohlížeče na počítači instalaci umět nemusí.']};
+async function instGo(){const d=window.KD_INST;if(d){window.KD_INST=null;$('#inst').hidden=true;try{await d.prompt();await d.userChoice}catch(e){}return}
+ sheet('Nainstalovat appku',`<ol class="insts">${instHow().map(x=>`<li>${x}</li>`).join('')}</ol><p class="sub" style="font-size:13px">Pokud prohlížeč instalaci nenabízí, appku už možná nainstalovanou máte, nebo jste odkaz otevřeli uvnitř jiné aplikace (třeba Facebooku). Pak otevřete prosteven.cz přímo v Chromu nebo Safari.</p>`)}
+$('#inst').onclick=instGo;$('#inst').hidden=!window.KD_INST||isApp();
+window.addEventListener('appinstalled',()=>{window.KD_INST=null;$('#inst').hidden=true;toast('Appka je nainstalovaná, ikonu najdete na ploše.')});
 
 document.querySelectorAll('.msi[data-lic]').forEach(x=>x.innerHTML=lic(x.dataset.lic,20));
 $('#hfb').onclick=()=>{const x=$('#hfx'),o=x.hidden;x.hidden=!o;$('#hfb').setAttribute('aria-expanded',o);$('#hfb').classList.toggle('on',o)};

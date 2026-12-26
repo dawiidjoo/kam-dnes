@@ -368,18 +368,18 @@ body.v2[data-view=dnes] .hero{padding-bottom:0}
 .hbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 2px 12px}
 .hbar .hsum{margin:0}
 .hseg{flex:none}.hseg button{min-height:34px;padding:5px 14px;font-size:14px}
-body.v2map #home .hway,body.v2map #home .hhero,body.v2map #home .hdots,body.v2map #home .hrow,body.v2map #home .hall,body.v2map #home .empty{display:none}
+body.v2map #home .hhero,body.v2map #home .hdots,body.v2map #home2,body.v2map #home .empty{display:none}
 body.v2map:not(.v2all) #v-dnes .grid{display:block}
 body.v2map #v-dnes #ask,body.v2map #v-dnes #res,body.v2map #v-dnes #qres{display:none}
 body.v2map #map{height:calc(100vh - 380px);min-height:300px}
 /* drobné animace */
 @keyframes hin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#home .hcard{animation:hin .35s ease-out both}
-#home .hscroll .hcard:nth-child(2){animation-delay:.05s}#home .hscroll .hcard:nth-child(3){animation-delay:.1s}#home .hscroll .hcard:nth-child(4){animation-delay:.15s}
-#home .hcard:active{transform:scale(.98);transition:transform .1s}
+#home .hcard,#home2 .hcard{animation:hin .35s ease-out both}
+#home2 .hcard:nth-child(2){animation-delay:.05s}#home2 .hcard:nth-child(3){animation-delay:.1s}#home2 .hcard:nth-child(4){animation-delay:.15s}
+#home .hcard:active,#home2 .hcard:active{transform:scale(.98);transition:transform .1s}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
 .pop{animation:pop .35s ease-out}
-@media (prefers-reduced-motion:reduce){#home .hcard,.pop,.beenok.fresh{animation:none}}
+@media (prefers-reduced-motion:reduce){#home .hcard,#home2 .hcard,.pop,.beenok.fresh{animation:none}}
 .stars button.small{font:700 14px "Nunito Sans",sans-serif;color:var(--pine);border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;min-height:38px;min-width:0}
 .ttq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mut)}
 .ttq .ttb{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
@@ -630,7 +630,11 @@ body.v2map .hmstrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x man
 .qhelp{display:inline-grid;place-items:center;width:28px;height:28px;min-height:0;padding:0;margin:0 0 0 8px;border-radius:50%;border:1.5px solid var(--pine);background:transparent;color:var(--pine);font:800 15px/1 Nunito,sans-serif;cursor:pointer;box-shadow:none}.qhelp[aria-expanded=true]{background:var(--pine);color:var(--card)}
 .ihelp{background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 #isyb #isyqr{max-width:240px;margin:10px auto;background:#fff;border-radius:12px;padding:6px}#isyb #isyqr svg{display:block;width:100%;height:auto}
-/* V okolí: úplný seznam míst */
+/* Vyberte si sami: úplný seznam míst pod tipy */
+#v-okoli{margin:0 0 18px;scroll-margin-top:12px}.okh{display:flex;align-items:center;justify-content:space-between;gap:12px}.okh h2{margin:0}.okp{margin:4px 0 12px;font-size:14px}#okbody{margin-top:12px}
+body.v2map #v-okoli,body.v2plan #v-okoli{display:none}
+/* původní obrazovka: formulář a výsledky nahoře, procházení pod nimi */
+body:not(.v2) #v-dnes:not([hidden]){display:flex;flex-direction:column}body:not(.v2) #v-okoli{order:2}
 #omap{height:300px}
 .okbox{display:grid;gap:12px;margin-bottom:12px}.okfr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .okob{position:relative}.okob input,#okq{width:100%}
@@ -638,5 +642,10 @@ body.v2map .hmstrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x man
 .oksubs:empty{display:none}
 .okbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:14px 0 10px}.okbar h3{margin:0}
 .okr{grid-template-columns:10px minmax(0,1fr);column-gap:10px}.okr .okd{width:10px;height:10px;border-radius:50%;margin-top:7px;grid-row:1/3}.okr b{overflow-wrap:anywhere}
-.okgo{display:flex;align-items:center;gap:12px;text-align:start}.okgo span{display:grid;gap:2px}.okgo small{font-weight:600;font-size:14px;color:var(--mut)}
 @media(max-width:600px){#okrad,#okcat{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#okrad button,#okcat button{flex:0 0 auto}}
+
+/* rok narození: celé číslo se vejde i v prohlížeči na počítači */
+.kid input[type=number]{padding-inline:8px;text-align:center;appearance:textfield;-moz-appearance:textfield}.kid input[type=number]::-webkit-inner-spin-button,.kid input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* návod k instalaci */
+.insts{margin:0;padding-left:22px;display:grid;gap:10px}

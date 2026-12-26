@@ -1,5 +1,5 @@
-// Úplný seznam míst pro „V okolí“: všechno, co je v OpenStreetMap k druhům míst z appky, bez filtru kvality.
-// Doporučení berou dál jen data/places.json; sem jdou místa, která v places.json nejsou (appka oba seznamy spojí).
+// Úplný seznam míst pro „Vyberte si sami“ a pro tipy: všechno, co je v OpenStreetMap k druhům míst z appky, bez filtru kvality.
+// Známější místa s údaji jsou v data/places.json; sem jdou ostatní místa, která v places.json nejsou (appka oba seznamy spojí).
 // Výstup: data/vse/<skupina>.json, jeden soubor na hlavní skupinu (celá ČR, takže z dotazu není poznat poloha uživatele).
 import fs from 'node:fs';
 import path from 'node:path';

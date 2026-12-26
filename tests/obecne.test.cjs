@@ -65,3 +65,11 @@ test('kdo ujde víc, dostane delší pěší okruh',async()=>{
  const r=JSON.parse(x(`(()=>{const L=w=>{S.profile.walk=w;S.ask.hrs=10;S.ask.maxt=90;S.ask.multi='loop';igCount();const ll=start().ll,a=P.map(p=>score(p,ll,[])).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,120);return Math.max(0,...a.slice(0,40).map(r=>(loop(r,a)||{L:0}).L))};return JSON.stringify([L(10),L(25)])})()`));
  assert.ok(r[0]<=10,'limit 10 km platí: '+r);assert.ok(r[1]>r[0]&&r[1]<=25,'delší okruh: '+r);
 });
+
+test('instalace: řádek v Nastavení ukáže návod nebo okno prohlížeče, v nainstalované appce není',async()=>{
+ const {doc,x,w,err}=await boot(base());const b=()=>doc.querySelector('#slist [data-instgo]');
+ assert.ok(b());b().click();assert.strictEqual(doc.querySelectorAll('#shb .insts li').length,3);x('shclose()');
+ let n=0;w.KD_INST={prompt:()=>{n++},userChoice:Promise.resolve()};b().click();await sl(50);assert.strictEqual(n,1);assert.ok(doc.querySelector('#sheet').hidden);
+ w.matchMedia=()=>({matches:true,addEventListener(){}});x('slist()');assert.strictEqual(b(),null);assert.deepStrictEqual(err,[]);
+ assert.match(fs.readFileSync(A+'js/start.js','utf8').split('(async()=>{')[0],/beforeinstallprompt/,'událost se zachytí před stahováním dat');
+});

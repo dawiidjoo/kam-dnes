@@ -3,6 +3,8 @@
 // v obsluze událostí pak cokoli.
 const KD_FILES=["katalog.js", "zaklad.js", "ulozeni.js", "rozhrani.js", "doporuceni.js", "vysledky.js", "profil.js", "sbirka.js", "mista.js", "okoli.js", "rodina.js", "spusteni.js", "pocitadlo.js"];
 let DATA;
+// nabídku instalace pošle prohlížeč brzy, často dřív, než se stáhnou data míst: zachytit ji hned a tlačítko ukázat
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.KD_INST=e;const b=document.getElementById('inst');if(b)b.hidden=false});
 (async()=>{
  const load=f=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src='js/'+f;s.async=false;s.onload=ok;s.onerror=()=>ko(new Error(f));document.body.appendChild(s)});
  await load(KD_FILES[0]);

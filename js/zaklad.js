@@ -63,7 +63,7 @@ const P=DATA.places.filter(p=>p.t&&p.t.length&&p.t.every(k=>k in SUB)||(p.t=p.t.
  .filter(p=>p.src==='curated'||p.wiki||p.zn||!GENERIC.test(p.n.trim()));
 P.forEach(p=>{p.cur=p.src==='curated';if(!p.d)p.d='';if(p.q==null)p.q=p.cur?3:1});
 const byId=Object.fromEntries(P.map(p=>[p.id,p]));
-// místo z úplného seznamu (V okolí): má jen název, polohu a druh; zbytek (uvnitř, okruh, věk…) se vezme podle druhu
+// místo z úplného seznamu (data/vse): má jen název, polohu a druh; zbytek (uvnitř, okruh, věk…) se vezme podle druhu
 const XTYP={};P.forEach(p=>{const k=p.t[0];if(!p.cur&&!XTYP[k])XTYP[k]={in:p.in,w:p.w,st:p.st,age:p.age,m:p.m}});
 function xpDress(p){if(p.stay==null)p.stay=60;const o=onsite(p);p.stay=Math.round((o[0]+o[1])/2+(p.w||0)*15);p.urb=p.okres==='Praha'||CITY.some(([a,b,r])=>dist(a,b,p.lat,p.lon)<r);p.fame=p.f!=null?p.f:p.wiki?1:0;return p}
 const xpMake=o=>xpDress({...DFLT,in:false,w:.5,st:true,age:0,m:'p',...XTYP[o.t[0]],...o,oh:o.oh||undefined,cur:false,q:1,x:1,un:o.n?0:1});

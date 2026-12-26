@@ -25,6 +25,12 @@ let IGC={},LIKE={},KLIKE={};const igCount=()=>{IGC={};S.ign.forEach(id=>{const p
  LIKE={};if(LRN('rate'))S.hist.forEach(h=>{const p=byId[h.p];if(!p||!h.r)return;p.t.forEach(k=>{const o=LIKE[k]||(LIKE[k]={s:0,n:0});o.s+=(+h.r-3);o.n++})})};
 // druhy míst, kde se vstup obvykle platí (cenu v datech většinou nemáme)
 const TYPPAID=new Set(['muzea','zamky','hrady','zoo','safari','akvaria','technika','science','atrakce','dinoparky','plavby','lyze','herny','hvezdarny','skanzeny','jeskyne','zeleznice','bobovky','lanovky','koruny','koupaliste','divadla','hry']);
+// drobná místa: samotná moc nejsou cíl výletu, proto jdou v tipech za ostatní (výběr konkrétního druhu je ukáže všechna stejně)
+const MINOR=new Set(['hriste','pamatniky','prameny','stromy','kostely','restaurace']);
+// místo z úplného seznamu známe jen podle názvu, polohy a druhu: čím méně údajů, tím níž; [srážka, poznámka na kartě]
+const thin=p=>{if(!p.x&&!p.lo)return null;const n=(p.oh?1:0)+(p.web?1:0),small=p.t.every(k=>MINOR.has(k))||GENERIC.test(String(p.un?'':p.n).trim());
+ const [v,txt]=p.un?[14,'místo bez názvu, známe jen druh a polohu']:n===0?[12,ohNeed(p)?'málo údajů, ověřte hlavně otevírací dobu':'málo údajů, ověřte podrobnosti před cestou']:!p.oh&&ohNeed(p)?[7,'otevírací dobu neznáme, ověřte ji']:[3,null];
+ return {v,txt,small:small?10:0}};
 function score(p,ll,closedOut){
  const pr=S.profile,a=S.ask;
  if(S.ign.includes(p.id))return null;
@@ -61,6 +67,7 @@ function score(p,ll,closedOut){
  // spolehlivost: o místech s málo údaji víme málo, ať nepřebíjejí ověřená
  if(p.q!=null&&!p.cur)add([-12,-5,2,6][Math.min(3,p.q)],p.q>=3?'dobře popsané místo':p.q===0?'o místě víme málo':null);
  else if(p.cur)add(5,null);
+ const th=thin(p);if(th){add(-th.v,th.txt);if(th.small)add(-th.small,null)}
  // smajlíky z dětských pasů: slabší vliv než hodnocení rodičů, jen při výletu s dětmi a když to uživatel nevypnul
  if(!ADULT()&&S.profile.kidLearn!==false&&LRN('kids')){const ks=p.t.filter(k=>KLIKE[k]&&KLIKE[k].n>=2);if(ks.length){const v=Math.max(-8,Math.min(6,Math.round(ks.reduce((x,k)=>x+KLIKE[k].s/KLIKE[k].n,0)/ks.length*6)));const kk=ks.map(k=>SUB[k].toLowerCase()).join(', ');if(v>=2)add(v,'dětem se podobná místa líbila ('+kk+')');else if(v<=-2)add(v,'děti podobná místa moc nebavila ('+kk+')')}}
  {const ls=p.t.filter(k=>LIKE[k]&&LIKE[k].n>=2).map(k=>LIKE[k].s/LIKE[k].n);if(ls.length){const v=Math.max(-15,Math.min(12,Math.round(ls.reduce((x,y)=>x+y,0)/ls.length*6)));const kk=p.t.filter(k=>LIKE[k]&&LIKE[k].n>=2).map(k=>SUB[k].toLowerCase()).join(', ');if(v>=3)add(v,'podobná místa hodnotíte dobře ('+kk+')');else if(v<=-3)add(v,'podobná místa vás moc nebavila ('+kk+')')}}
@@ -110,12 +117,21 @@ function score(p,ll,closedOut){
  if(a.mode==='new'){v.length?add(-35,'už navštíveno'):add(25,'tady ještě nemáte návštěvu')}
  else if(a.mode==='old'){if(!v.length)add(-25,null);else if(good&&days>60)add(30,'osvědčené: vaše hodnocení '+avg.toFixed(1).replace('.',',')+' z 5');else if(good)add(5,'navštíveno nedávno');else add(-20,'minule se moc nelíbilo')}
  else{if(!v.length)add(12,'novinka');else if(good&&days>60)add(12,'osvědčené místo');else if(days<60)add(-10,'navštíveno nedávno');else if(!good)add(-15,'minule se moc nelíbilo')}
- return {p,s:Math.round(s),t,why,visited:v.length};
+ return {p,s:Math.round(s),t,why,visited:v.length,pen:th?th.v+th.small:0};
 }
 // skoro stejná místa (Berounský medvěd a Medvědárium, hrad a jeho vyhlídka): nekombinovat, nenabízet dvakrát
-const GEN=new Set('rozhledna rozhledny hrad hradu zamek zamku zricenina zriceniny muzeum muzea kostel kostela kaple klaster rybnik rybniky prirodni pamatka rezervace vyhlidka vyhlidky stezka stezky naucna naucne svateho svate svatych panny marie park parku skala skaly skalni vrch kopec horni dolni velky velka maly mala stary stara novy nova jezero udoli potok zoopark pivovar restaurace farma minizoo'.split(' '));
-const nw=n=>norm(n).split(' ').filter(w=>w.length>=5&&!GEN.has(w)).map(w=>w.slice(0,5));
-const twin=(a,b)=>{const d=dist(a.lat,a.lon,b.lat,b.lon);if(d<0.25)return true;if(d>3)return false;const x=nw(a.n),y=nw(b.n);return x.some(w=>y.includes(w))};
+const GEN=new Set('rozhledna rozhledny hrad hradu zamek zamku zricenina zriceniny muzeum muzea kostel kostela kaple klaster rybnik rybniky prirodni pamatka rezervace vyhlidka vyhlidky stezka stezky naucna naucne svateho svate svatych panny marie park parku skala skaly skalni vrch kopec horni dolni velky velka maly mala stary stara novy nova jezero udoli potok zoopark pivovar restaurace farma minizoo kavarna cukrarna cafe coffee pekarna pizzeria pizza hospoda hostinec bistro vinarna cajovna zmrzlina hriste detske koupaliste studanka pramen socha pomnik kapli krizek galerie obora'.split(' '));
+const nw=p=>p.un?[]:p.nw||(p.nw=norm(p.n).split(' ').filter(w=>w.length>=5&&!GEN.has(w)).map(w=>w.slice(0,5)));
+const isFood=p=>SUBCAT[p.t[0]]==='jidlo';
+// kavárna vedle hradu není dvojník, dojde se na ni pěšky; podnik je dvojník, jen když má hned vedle i podobný název
+const twin=(a,b)=>{if(Math.abs(a.lat-b.lat)>.03)return false;const d=dist(a.lat,a.lon,b.lat,b.lon);if(d>3)return false;const f=isFood(a)||isFood(b);if(f&&d>=.25)return false;if(!f&&d<.25)return true;const x=nw(a),y=nw(b);return x.some(w=>y.includes(w))};
+// seznam bez dvojníků (z dvojice zůstane lepší = dřívější). Porovnává jen se sousedy v mřížce a s místy, která mají
+// společné slovo v názvu, ať to jde rychle i s tisíci míst
+function noTwins(list){const G=new Map(),W=new Map(),out=[],put=(M,k,p)=>{const c=M.get(k);c?c.push(p):M.set(k,[p])};
+ for(const r of list){const p=r.p,i=Math.floor(p.lat/.003),j=Math.floor(p.lon/.004),w=nw(p);let hit=w.some(x=>(W.get(x)||[]).some(q=>twin(q,p)));
+  if(!isFood(p))for(let a=i-1;a<=i+1&&!hit;a++)for(let b=j-1;b<=j+1&&!hit;b++)hit=(G.get(a*1e5+b)||[]).some(q=>twin(q,p));
+  if(hit)continue;if(!isFood(p))put(G,i*1e5+j,p);w.forEach(x=>put(W,x,p));out.push(r)}
+ return out}
 const LONG=new Set(['zoo','safari','atrakce','koupaliste','science','dinoparky','akvaria','lyze']);
 // kombinace dvou míst
 function combo(r,pool,ll){
@@ -170,6 +186,7 @@ const LAY=L.layerGroup().addTo(MAP);
 const pinIcon=(txt,on,cls)=>L.divIcon({className:'',html:`<div class="mpin ${cls||''} ${on?'on':''}">${txt}</div>`,iconSize:[34,34],iconAnchor:[17,17]});
 const CVAR=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function drawMap(fit){
+ RES.forEach(r=>{named(r.p);if(r.l)r.l.ord.forEach(q=>named(q.p));if(r.c)named(r.c.q.p)});
  const st=start();LAY.clearLayers();const pts=[st.ll];
  const many=RES.length>8;RES.forEach((r,i)=>{if(many&&i>=6&&SEL!==r.p.id){if(!many||i<12)pts.push([r.p.lat,r.p.lon]);return}const on=SEL===r.p.id;L.polyline([st.ll,[r.p.lat,r.p.lon]],{color:CVAR('--sun'),weight:on?4:2,opacity:SEL&&!on?.25:.8,dashArray:on?null:'6 6'}).addTo(LAY);
   if(r.l){const pts2=[[r.p.lat,r.p.lon],...r.l.ord.map(q=>[q.p.lat,q.p.lon]),[r.p.lat,r.p.lon]];L.polyline(pts2,{color:'#0a7d88',weight:on?4:2,opacity:SEL&&!on?.25:.85,dashArray:on?null:'4 6'}).addTo(LAY);if(on)r.l.ord.forEach(q=>{L.marker([q.p.lat,q.p.lon],{icon:pinIcon('+',false,'sm')}).bindTooltip(esc(q.p.n)).addTo(LAY);pts.push([q.p.lat,q.p.lon])})}
