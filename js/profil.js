@@ -38,12 +38,15 @@ $('#addkid').onclick=()=>{const y=new Date().getFullYear()-5;S.profile.kids.push
 renderKids();
 // dospělí: jen jména (přejmenování opraví i záznamy výletů)
 function renderAds(){const A=S.profile.ad=S.profile.ad||[];$('#ads').innerHTML=A.map((a,i)=>`<div class="kid adr"><input type="text" aria-label="Jméno" data-ai="${i}" value="${esc(a.n)}" placeholder="Jméno nebo přezdívka" maxlength="40"><button class="x" type="button" data-adel="${i}" aria-label="Odebrat">×</button></div>`).join('')}
-$('#ads').addEventListener('change',e=>{const t=e.target;if(t.dataset.ai==null)return;const a=S.profile.ad[+t.dataset.ai],o=a.n,n=t.value.trim().slice(0,40);if(n&&S.profile.ad.some((x,j)=>j!==+t.dataset.ai&&x.n===n)){alert('Toto jméno už v seznamu je.');t.value=o;return}a.n=n;if(o&&n&&o!==n)S.hist.forEach(h=>{if(h.ka)h.ka=h.ka.map(x=>x===o?n:x)});save();try{renderSb()}catch(x){}});
-$('#ads').addEventListener('click',e=>{const b=e.target.closest('[data-adel]');if(!b)return;const a=S.profile.ad[+b.dataset.adel];if(a.n&&!confirm('Odebrat „'+a.n+'“? Výlety zůstanou, jen se u nich přestane rozlišovat, jestli jel(a).'))return;S.profile.ad.splice(+b.dataset.adel,1);S.hist.forEach(h=>{if(h.ka){h.ka=h.ka.filter(x=>x!==a.n);if(!h.ka.length)delete h.ka}});save();renderAds();try{renderSb()}catch(x){}});
+// přejmenování a odebrání dospělého i v záznamech výletů (používá i průvodce); false = jméno už má někdo jiný
+function adRename(i,v){const A=S.profile.ad,a=A[i],o=a.n,n=String(v).trim().slice(0,40);if(n&&A.some((x,j)=>j!==i&&x.n===n))return false;a.n=n;if(o&&n&&o!==n)S.hist.forEach(h=>{if(h.ka)h.ka=h.ka.map(x=>x===o?n:x)});return true}
+function adRemove(i){const [a]=S.profile.ad.splice(i,1);S.hist.forEach(h=>{if(h.ka){h.ka=h.ka.filter(x=>x!==a.n);if(!h.ka.length)delete h.ka}})}
+$('#ads').addEventListener('change',e=>{const t=e.target;if(t.dataset.ai==null)return;const i=+t.dataset.ai;if(!adRename(i,t.value)){alert('Toto jméno už v seznamu je.');t.value=S.profile.ad[i].n;return}save();try{renderSb()}catch(x){}});
+$('#ads').addEventListener('click',e=>{const b=e.target.closest('[data-adel]');if(!b)return;const a=S.profile.ad[+b.dataset.adel];if(a.n&&!confirm('Odebrat „'+a.n+'“? Výlety zůstanou, jen se u nich přestane rozlišovat, jestli jel(a).'))return;adRemove(+b.dataset.adel);save();renderAds();try{renderSb()}catch(x){}});
 $('#addad').onclick=()=>{(S.profile.ad=S.profile.ad||[]).push({n:''});save();renderAds();const l=document.querySelectorAll('#ads input');l.length&&l[l.length-1].focus()};
 renderAds();
-// s kým nejčastěji: bez dětí v profilu nejde zvolit „S dětmi“, místo toho se rovnou přidá dítě
-const grpDraw=chips($('#grp'),GRPN,()=>GRP(),k=>{S.profile.grp=k;if(k==='kids'){if(!HASK()){$('#addkid').click();return}S.ask.who='kids'}else S.ask.who='adults';whoFix();save();drawAsk();profUI()});
+// s kým nejčastěji: skupina s dětmi v profilu = výlety s dětmi, sám = bez dětí
+const grpDraw=chips($('#grp'),GRPN,()=>GRP(),k=>{S.profile.grp=k;S.ask.who=k==='party'&&HASK()?'kids':'adults';whoFix();save();drawAsk();profUI()});
 const paceUI=()=>{$('#pacev').textContent=S.profile.pace?S.profile.pace+' min na km (vaše)':autoPace()+' min na km ('+(HASK()?'odhad podle věku dětí':'běžné tempo')+')';$('#pace').value=S.profile.pace||autoPace()};
 $('#pace').oninput=e=>{S.profile.pace=+e.target.value;save();paceUI()};
 $('#paceauto').onclick=()=>{S.profile.pace=null;save();paceUI()};

@@ -63,11 +63,18 @@ const P=DATA.places.filter(p=>p.t&&p.t.length&&p.t.every(k=>k in SUB)||(p.t=p.t.
  .filter(p=>p.src==='curated'||p.wiki||p.zn||!GENERIC.test(p.n.trim()));
 P.forEach(p=>{p.cur=p.src==='curated';if(!p.d)p.d='';if(p.q==null)p.q=p.cur?3:1});
 const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+// místo z úplného seznamu (V okolí): má jen název, polohu a druh; zbytek (uvnitř, okruh, věk…) se vezme podle druhu
+const XTYP={};P.forEach(p=>{const k=p.t[0];if(!p.cur&&!XTYP[k])XTYP[k]={in:p.in,w:p.w,st:p.st,age:p.age,m:p.m}});
+function xpDress(p){if(p.stay==null)p.stay=60;const o=onsite(p);p.stay=Math.round((o[0]+o[1])/2+(p.w||0)*15);p.urb=p.okres==='Praha'||CITY.some(([a,b,r])=>dist(a,b,p.lat,p.lon)<r);p.fame=p.f!=null?p.f:p.wiki?1:0;return p}
+const xpMake=o=>xpDress({...DFLT,in:false,w:.5,st:true,age:0,m:'p',...XTYP[o.t[0]],...o,oh:o.oh||undefined,cur:false,q:1,x:1,un:o.n?0:1});
+// místa z úplného seznamu, která má uživatel zapsaná (výlet, na později, nezajímá, pas), se uloží k profilu, ať je appka zná hned po spuštění
+const xpKeep=()=>{const X=S.xp||{},N={};[...S.hist.map(h=>h.p),...S.wish,...S.ign,...Object.values(S.pass||{}).flatMap(o=>Object.keys(o||{}))].forEach(id=>{const p=byId[id];if(p&&p.x)N[id]={n:p.un?'':p.n,lat:p.lat,lon:p.lon,t:p.t,okres:p.okres,kraj:p.kraj,...(p.oh?{oh:p.oh}:{}),...(p.web?{web:p.web}:{})};else if(!p&&X[id])N[id]=X[id]});S.xp=N};
+const xpLoad=X=>{for(const[id,o]of Object.entries(X||{}))if(!byId[id]&&o&&Array.isArray(o.t)&&o.t.length&&o.t.every(k=>k in SUB)&&isFinite(o.lat)&&isFinite(o.lon))byId[id]=xpMake({...o,id,n:String(o.n||'')})};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
-const DEF={profile:{kids:[],addr:'Praha 1 – Staré Město',ll:null,saved:[],walk:5,stroller:false,needs:['w'],budget:0,ints:['zoo','farmy','dinoparky','skaly','vodopady','vyhlidky','vrcholy','rozhledny','hrady','zamky','science','hriste','sladke']},
+const DEF={profile:{kids:[],addr:'Praha 1 – Staré Město',ll:null,saved:[],walk:5,stroller:false,needs:['w'],budget:0,ints:[]},
 hist:[],
 wish:[],ign:[],snooze:{},znn:[],znd:{},zn:[],zncount:0,pass:{},gps:null,
 ask:{at:'now',hrs:6,maxt:null,tr:'car',mood:'p',mode:'any',wx:'fc',env:'auto',cats:[],from:'home',when:'today',date:'',multi:'one',znf:'any',vibe:'any',subs:[]},
@@ -82,12 +89,18 @@ if(S.v<5){S.profile.ints=[...new Set(S.profile.ints)].filter(k=>k in SUB);S.v=5}
 // kdo jede: s dětmi / bez dětí (vlastní zájmy pro výlety dospělých)
 if(!S.profile.intsA)S.profile.intsA=[];if(!S.ask.who)S.ask.who='kids';
 const ADULT=()=>S.ask.who==='adults';
-// s kým uživatel nejčastěji jezdí: solo / pair / kids / party (S.profile.grp z průvodce, jinak odhad z profilu)
+// s kým uživatel nejčastěji jezdí: solo / party (S.profile.grp z průvodce, jinak odhad z profilu); děti pozná appka podle profilu (HASK)
 const HASK=()=>S.profile.kids.length>0;
-const GRPN={solo:'Sám / sama',pair:'Ve dvou',kids:'S dětmi',party:'S partou'},GRPS={solo:'sólo',pair:'ve dvou',party:'s partou'};
-const GRP=()=>S.profile.grp&&(S.profile.grp!=='kids'||HASK())?S.profile.grp:HASK()?'kids':(S.profile.ad||[]).filter(a=>a.n).length>1?'pair':'solo';
-// výchozí zájmy bez dětí a druhy míst, které se lidem bez dětí nenabízí k výběru
+const GRPN={solo:'Sám / sama',party:'Skupina'},GRPS={solo:'sólo',party:'ve skupině'};
+// starší profily měly ještě „Ve dvou“ a „S dětmi“, obojí je teď skupina
+if(['pair','kids'].includes(S.profile.grp))S.profile.grp='party';
+const GRP=()=>S.profile.grp||(HASK()||(S.profile.ad||[]).filter(a=>a.n).length>1?'party':'solo');
+// bez vybraných zájmů appka doporučuje všechny druhy míst. Dřív se při přeskočení průvodce vyplnil tento výběr sám;
+// kdo ho má beze změny a průvodce nedokončil, žádné zájmy nevybral
+const OLDINTS=['zoo','farmy','dinoparky','skaly','vodopady','vyhlidky','vrcholy','rozhledny','hrady','zamky','science','hriste','sladke'];
 const INTSA=['skaly','vodopady','vyhlidky','vrcholy','rozhledny','hrady','zriceniny','zamky','mesta','jeskyne','muzea','technika','naucne','pivovary','sladke'];
+{const pr=S.profile;if(S.intro&&!S.onb&&String(pr.ints)===String(OLDINTS)&&String(pr.intsA)===String(INTSA)){pr.ints=[];pr.intsA=[]}}
+// druhy míst, které se lidem bez dětí nenabízí k výběru
 const KIDCAT=new Set(['herny','divadla','pohstezky','pohadky']);
 const catOpts=(c,sel=[])=>Object.fromEntries(Object.entries(CAT[c][1]).filter(([k])=>HASK()||!KIDCAT.has(k)||sel.includes(k)));
 // zázemí na výběr: přebalovák a hřiště jen s dětmi (nebo když už jsou zvolené)
@@ -96,8 +109,8 @@ const needOpts=()=>Object.fromEntries(Object.entries(NEED).filter(([k,v])=>HASK(
 const whoFix=()=>{const pr=S.profile;if(!HASK()&&S.ask.who!=='adults'){S.ask.who='adults';if(pr.intsA.length<3)pr.intsA=[...pr.ints]}
  if(HASK()&&S.ask.who==='kids'&&pr.ints.length<3&&pr.intsA.length>=3)pr.ints=[...pr.intsA];
  if(HASK()&&pr.walk>15)pr.walk=15};
-// nejdelší chůze za den: při výletu rodičů bez dětí aspoň 15 km, jinak přesně podle nastavení
-const WALKMAX=()=>HASK()&&ADULT()?Math.max(S.profile.walk,15):S.profile.walk;
+// nejdelší chůze za den: při výletu rodičů bez dětí aspoň 15 km, jinak (i u lidí, co jezdí hlavně sami) přesně podle nastavení
+const WALKMAX=()=>HASK()&&ADULT()&&GRP()!=='solo'?Math.max(S.profile.walk,15):S.profile.walk;
 // ceny v datech jsou za 2 dospělé a 2 děti (= 3 dospělí); bez dětí se ukazuje cena na osobu
 const priceOf=p=>ADULT()&&p.price?Math.round(p.price/30)*10:p.price;
 const priceTxt=p=>'asi '+priceOf(p)+' Kč'+(ADULT()?' na osobu':'');

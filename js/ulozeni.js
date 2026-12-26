@@ -15,7 +15,7 @@ function syncTrack(){S.tomb=S.tomb||{};S.lt=S.lt||{};const now=Date.now(),cur=sy
  SNAP=cur}
 // DRAFT: rozpracované změny (nastavení, úprava výletu) se do telefonu zapíšou až po „Uložit“
 let DRAFT=null;
-let VER=0;const save=()=>{VER++;kidsUI();if(DRAFT){try{dBar()}catch(e){}return}try{syncTrack()}catch(e){}try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
+let VER=0;const save=()=>{VER++;kidsUI();if(DRAFT){try{dBar()}catch(e){}return}try{xpKeep()}catch(e){}try{syncTrack()}catch(e){}try{lvlCheck&&lvlCheck()}catch(e){}try{localStorage.setItem('kamdnes.app',JSON.stringify(S))}catch(e){}};
 try{SNAP=syncState()}catch(e){}
 
 // šifrování zálohy a sdílení heslem (AES-GCM, klíč z hesla přes PBKDF2); bez hesla soubor nikdo nepřečte
@@ -31,12 +31,12 @@ async function unseal(text){const j=JSON.parse(text);if(j.kamdnes!=='sifra')retu
 const pwOk=(ph)=>{const pw=$('#pw').value;if(!pw&&ph){alert('Soubor obsahuje fotky z dětských pasů, proto ho appka uloží jen zašifrovaný. Zadejte heslo (aspoň 6 znaků).');$('#pw').focus();return false}if(!pw)return confirm('Soubor nebude zašifrovaný a kdokoli ho přečte (jména, výlety). Pokračovat bez hesla?');if(pw.length<6){alert('Heslo by mělo mít aspoň 6 znaků.');return false}return true};
 $('#bkp').onclick=async()=>{await phLoad();if(!pwOk(Object.keys(PHC).length))return;const pw=$('#pw').value;const b=new Blob([await seal(Object.assign({},S,{fotky:PHC}),pw)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='prosteven-zaloha-'+iso(new Date())+(pw?'-sifrovana':'')+'.json';document.body.appendChild(a);a.click();a.remove()};
 // sdílení mezi telefony: sloučí historii, seznamy a sbírku (profil zůstává)
-$('#shr').onclick=async()=>{syncTrack();await phLoad();const data={kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,fotky:PHC,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,znd:S.znd||{},zncount:S.zncount,pass:S.pass,profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}};
+$('#shr').onclick=async()=>{syncTrack();await phLoad();const data={kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,fotky:PHC,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,znd:S.znd||{},zncount:S.zncount,pass:S.pass,xp:S.xp||{},profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}};
  if(!pwOk(Object.keys(PHC).length))return;const pw=$('#pw').value;const f=new File([await seal(data,pw)],pw?'prosteven-sdileni-sifrovane.json':'prosteven-sdileni.json',{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Prostěven – výlety'});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
 // sloučení souboru z druhého telefonu: novější změna vyhrává, smazání se přenáší
-async function syncMerge(j){const T=S.tomb||(S.tomb={}),LT=S.lt||(S.lt={}),jt=j.tomb||{},jl=j.lt||{},r={h:0,hd:0,w:0,i:0,z:0,f:0};
+async function syncMerge(j){const T=S.tomb||(S.tomb={}),LT=S.lt||(S.lt={}),jt=j.tomb||{},jl=j.lt||{},r={h:0,hd:0,w:0,i:0,z:0,f:0};xpLoad(j.xp);
  const loc=new Map(S.hist.map(h=>[h.id,h]));
  for(const h0 of j.hist||[]){const h={...h0};if(!h.id)h.id=hid(h);const del=T['h:'+h.id]||0;if(del&&del>=(h.u||0))continue;const l=loc.get(h.id);
   if(!l){S.hist.push(h);loc.set(h.id,h);r.h++}else if((h.u||0)>(l.u||0)){Object.assign(l,h);for(const k of Object.keys(l))if(!(k in h))delete l[k];r.h++}}

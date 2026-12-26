@@ -25,24 +25,6 @@ const base=(pr={},o={})=>({intro:1,onbNo:1,ui:{noFromAsk:1},v:5,profile:{kids:[]
 const kid={n:'Ema',y:2022,m:0};
 const vis=el=>{for(let e=el;e&&e.nodeType===1;e=e.parentElement)if(e.hidden||(e.classList.contains('konly')&&el.ownerDocument.body.classList.contains('nokids')))return false;return true};
 
-test('nový člověk projde průvodcem jako sólo: žádná otázka na děti, kočárek ani partnera',async()=>{
- const {doc,S,w}=await boot();await sl(500);
- const q=s=>doc.querySelector('#intro '+s),txt=()=>doc.querySelector('#intro').textContent,ev=(e,t)=>e.dispatchEvent(new w.Event(t,{bubbles:true}));
- q('[data-wgo]').click();assert.match(txt(),/S kým nejčastěji vyrážíte/);
- q('[data-inext]').click();assert.match(txt(),/Vyberte, s kým/);
- q('[data-grp=solo]').click();assert.ok(!/Partner|dítě/.test(txt()));
- q('#iad0').value='Petr';ev(q('#iad0'),'change');q('[data-inext]').click();
- S().profile.ll=[50.03,14.49];S().profile.lsOk=1;q('[data-inext]').click();
- S().ask.maxt=60;q('[data-inext]').click();
- assert.match(txt(),/10 km/);assert.ok(!/věku dětí/.test(txt()));assert.strictEqual(q('#iwalk').max,'30');q('[data-inext]').click();
- assert.ok(!/kočár|rodin|přebal/i.test(txt()));assert.match(txt(),/na osobu/);q('[data-inext]').click();
- assert.ok(!/Dětské herny|pro děti|Pohádk/.test(txt()));
- ['hrady','vrcholy','skaly'].forEach(k=>q('[data-int='+k+']').click());q('[data-inext]').click();
- q('[data-idone]').click();await sl(900);
- assert.strictEqual(S().ask.who,'adults');assert.strictEqual(S().profile.grp,'solo');assert.deepStrictEqual([...S().profile.intsA],['hrady','vrcholy','skaly']);
- doc.querySelector('[data-hrec]').click();await sl(900);assert.match(doc.querySelector('.hsum').textContent,/sólo/);assert.ok(doc.querySelectorAll('.hcard').length>2,'má tipy');
-});
-
 test('bez dětí v profilu není nikde vidět nic o rodině a dětech',async()=>{
  const y=2026;
  const {doc,x,err}=await boot(base({},{hist:[{p:'karlstejn',d:y+'-01-02',r:5}]}));
@@ -58,7 +40,7 @@ test('dosavadní rodina: děti, zájmy, chůze i vstupné zůstanou beze změny'
  const {doc,S,x}=await boot(st);
  assert.ok(!doc.body.classList.contains('nokids'));assert.strictEqual(S().ask.who,'kids');
  assert.deepStrictEqual([...S().profile.ints],st.profile.ints);assert.strictEqual(S().profile.budget,1000);assert.strictEqual(S().profile.walk,4);assert.strictEqual(S().profile.stroller,true);
- assert.strictEqual(x("GRP()"),'kids');assert.match(doc.querySelector('.hsum').textContent,/s dětmi/);
+ assert.strictEqual(x("GRP()"),'party');assert.match(doc.querySelector('.hsum').textContent,/s dětmi/);
  assert.strictEqual(x("priceTxt({price:1200})"),'asi 1200 Kč');assert.strictEqual(doc.querySelector('#budget').value,'1000');
 });
 
@@ -76,13 +58,6 @@ test('přidání a odebrání dítěte přepne celou appku a nic nesmaže',async
  assert.strictEqual(S().ask.who,'kids');assert.ok(!doc.body.classList.contains('nokids'));assert.strictEqual(S().profile.walk,15);
  doc.querySelector('#kids [data-del]').click();
  assert.strictEqual(S().ask.who,'adults');assert.ok(doc.body.classList.contains('nokids'));assert.strictEqual(S().profile.ad[0].n,'Petr');assert.ok(S().profile.intsA.length>=3);
-});
-
-test('znovu spuštěný průvodce nesmaže třetího dospělého ani děti',async()=>{
- const {doc,S}=await boot(base({kids:[kid],ad:[{n:'Petr'},{n:'Jana'},{n:'Karel'}]}));
- doc.querySelector('#introagain').click();const q=s=>doc.querySelector('#intro '+s);
- q('[data-grp=solo]').click();q('[data-inext]').click();
- assert.deepStrictEqual([...S().profile.ad].map(a=>a.n),['Petr','Jana','Karel']);assert.strictEqual(S().profile.kids.length,1);
 });
 
 test('kdo ujde víc, dostane delší pěší okruh',async()=>{

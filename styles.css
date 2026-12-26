@@ -345,7 +345,9 @@ body.v2[data-view=dnes] h1.brand{font-size:42px}
 body.v2[data-view=dnes] .herow p{margin-top:12px;color:var(--ink);font-size:16px;line-height:1.4;max-width:44ch}
 .herow p b{font:700 21px/1.2 "Baloo 2",Nunito,sans-serif;display:block}
 .herow .hbtn{flex:none}
-@media(max-width:600px){body.v2:not(.v2plan)[data-view=dnes] .hbox{margin-top:-56px}}
+@media(max-width:600px){body.v2:not(.v2plan)[data-view=dnes] .hbox{margin-top:-56px}
+ /* oznámení nad hlavní kartou: karta je vytažená nahoru, ať je nepřekryje */
+ body.v2:not(.v2plan)[data-view=dnes] :is(#cntnote,#onbhint:not(:has(+#cntnote))){margin-bottom:72px}}
 body.v2.v2plan[data-view=dnes] .herow{padding-bottom:34px}
 body.v2.v2plan[data-view=dnes] .herow p,body.v2.v2plan[data-view=dnes] .hills{display:none}
 body.v2[data-view=dnes] .hero{padding-bottom:0}
@@ -620,3 +622,21 @@ body.v2map .hmstrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x man
 .hfrom.warn{color:var(--neg);font-weight:700}
 .fask{display:grid;gap:8px}.fask .srow{border:1.5px solid var(--line);border-radius:14px;background:var(--card);width:100%}.fask .srow.on{border-color:var(--pine)}
 .welcome li>b{flex:none}
+
+/* průvodce: dospělí, děti, nápověda v otazníku, QR kód */
+.iad{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:8px;margin-top:8px;align-items:center}.iad input{margin:0}
+.ikid.k3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;padding-bottom:10px;border-bottom:1px solid var(--line)}.ikid.k3 input{grid-column:1/-1}
+.fh{display:flex;align-items:center;margin-top:14px}.fh .f{margin:0!important;font-weight:700;font-size:15px}
+.qhelp{display:inline-grid;place-items:center;width:28px;height:28px;min-height:0;padding:0;margin:0 0 0 8px;border-radius:50%;border:1.5px solid var(--pine);background:transparent;color:var(--pine);font:800 15px/1 Nunito,sans-serif;cursor:pointer;box-shadow:none}.qhelp[aria-expanded=true]{background:var(--pine);color:var(--card)}
+.ihelp{background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+#isyb #isyqr{max-width:240px;margin:10px auto;background:#fff;border-radius:12px;padding:6px}#isyb #isyqr svg{display:block;width:100%;height:auto}
+/* V okolí: úplný seznam míst */
+#omap{height:300px}
+.okbox{display:grid;gap:12px;margin-bottom:12px}.okfr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.okob{position:relative}.okob input,#okq{width:100%}
+.okch small{font-weight:600;opacity:.7}
+.oksubs:empty{display:none}
+.okbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:14px 0 10px}.okbar h3{margin:0}
+.okr{grid-template-columns:10px minmax(0,1fr);column-gap:10px}.okr .okd{width:10px;height:10px;border-radius:50%;margin-top:7px;grid-row:1/3}.okr b{overflow-wrap:anywhere}
+.okgo{display:flex;align-items:center;gap:12px;text-align:start}.okgo span{display:grid;gap:2px}.okgo small{font-weight:600;font-size:14px;color:var(--mut)}
+@media(max-width:600px){#okrad,#okcat{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#okrad button,#okcat button{flex:0 0 auto}}

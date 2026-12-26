@@ -45,7 +45,7 @@ addEventListener('beforeunload',e=>{if(dDirty()){e.preventDefault();e.returnValu
 const sclose=()=>{if(!dLeave('nast'))return;document.querySelectorAll('.spage').forEach(x=>x.hidden=true);$('#slist').hidden=false;$('#v-nast .head2').hidden=false};
 const openGrp=(g,push=true)=>{const d=document.getElementById('g-'+g);if(!d)return;if(DGRP.has(g))dStart('g:'+g,'nast/'+g);else if(!dLeave('nast/'+g))return;$('#slist').hidden=true;$('#v-nast .head2').hidden=true;document.querySelectorAll('.spage').forEach(x=>x.hidden=x!==d);d.classList.remove('enter');void d.offsetWidth;d.classList.add('enter');scrollTo({top:0});if(push)history.pushState({sg:g},'','#nast/'+g)};
 addEventListener('popstate',e=>{if(!$('#v-nast').hidden){if(e.state&&e.state.sg)openGrp(e.state.sg,false);else sclose()}});
-const show=(v,grp)=>{if(v==='profil'){v='nast';grp=grp||'rodina'}if(grp==='potreby')grp='zajmy';if(v==='data'){v='nast';grp=grp||'data'}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','nast','hist','sbirka'].forEach(x=>{const el=$('#v-'+x),on=x===v;if(on&&el.hidden){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}el.hidden=!on});document.body.dataset.view=v;if(v==='nast'&&!grp)sclose();scrollTo({top:0});if(v==='hist')renderHist();if(v==='nast'){tfUI();renderData();if(grp)openGrp(grp)}if(v==='sbirka'&&SBV!==VER){renderSb();SBV=VER}if(v==='dnes'){drawFrom();const k=VER+'|'+iso(new Date());if(RUNV!==k){run();RUNV=VER+'|'+iso(new Date())}else setTimeout(()=>{try{MAP.invalidateSize()}catch(e){}},0)}};
+const show=(v,grp)=>{if(v==='profil'){v='nast';grp=grp||'rodina'}if(grp==='potreby')grp='zajmy';if(v==='data'){v='nast';grp=grp||'data'}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['dnes','okoli','nast','hist','sbirka'].forEach(x=>{const el=$('#v-'+x),on=x===v;if(on&&el.hidden){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}el.hidden=!on});document.body.dataset.view=v;if(v==='nast'&&!grp)sclose();scrollTo({top:0});if(v==='hist')renderHist();if(v==='okoli')okShow();if(v==='nast'){tfUI();renderData();if(grp)openGrp(grp)}if(v==='sbirka'&&SBV!==VER){renderSb();SBV=VER}if(v==='dnes'){drawFrom();const k=VER+'|'+iso(new Date());if(RUNV!==k){run();RUNV=VER+'|'+iso(new Date())}else setTimeout(()=>{try{MAP.invalidateSize()}catch(e){}},0)}};
 // při přepínání záložek nepřepočítáváme nic, co se od minula nezměnilo (na mobilu to sekalo)
 let SBV=-1,RUNV='';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(DRAFT&&!dLeave(b.dataset.v))return;show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
@@ -144,6 +144,7 @@ const ONSITE={hrady:[60,120],zriceniny:[30,60],zamky:[60,120],mesta:[60,180],ska
 const onsite=p=>ONSITE[p.t[0]]||[Math.round(p.stay*0.5),p.stay];
 // pro plánování: střed času na místě + chůze tam a zpět dospělým tempem (dětské tempo se přičítá zvlášť)
 P.forEach(p=>{const o=onsite(p);p.stay=Math.round((o[0]+o[1])/2+(p.w||0)*15)});
+xpLoad(S.xp);
 P.forEach(p=>{p.urb=p.okres==='Praha'||CITY.some(([a,b,r])=>dist(a,b,p.lat,p.lon)<r);p.fame=p.cur?(FAME2.has(p.id)?2:FAME0.has(p.id)?0:1):(p.f!=null?p.f:p.wiki?1:0)});
 const travel=(km,tr,p)=>{
  if(tr==='car')return p.dp==null?null:km*1.3/70*60+10;
@@ -158,7 +159,7 @@ const dock=p=>S.ask.tr==='pt'?(p.ds??1):S.ask.tr==='car'?(p.dp??0):0;
 const walkTot=p=>2*dock(p)+p.w;
 // tempo chůze v min/km: vlastní nastavení, jinak odhad podle nejmladšího dítěte
 const autoPace=()=>{const a=S.profile.kids.map(k=>+k.a).filter(x=>!isNaN(x)),y=a.length?Math.min(...a):99;return y<4?30:y<6?24:y<9?19:y<12?17:15};
-const PACE=()=>!HASK()?S.profile.pace||15:ADULT()?Math.min(15,S.profile.pace||15):(S.profile.pace||autoPace());
+const PACE=()=>!HASK()||ADULT()&&GRP()==='solo'?S.profile.pace||15:ADULT()?Math.min(15,S.profile.pace||15):(S.profile.pace||autoPace());
 
 // offline data
 // otevírací doba z OpenStreetMap (běžné zápisy; co nepřečteme, bereme jako neznámé)
@@ -279,12 +280,13 @@ function homeRender(){if(V2()&&S.planOn){HOMEALL=true;HOMEMAP=false}homeMode();d
  const young=Math.min(99,...S.profile.kids.map(k=>+k.a).filter(x=>!isNaN(x)));
  const been=new Set(S.hist.map(h=>h.p)),has=(r,ks)=>r.p.t.some(k=>ks.includes(k));
  const SEAS=mo===12?['Letos v adventu',r=>has(r,['zamky','hrady','mesta','skanzeny','sladke'])]:mo<=2?['Zimní radovánky',r=>has(r,['lyze','bobovky','herny','akvaria','science'])]:mo<=5?['Jaro: čas mláďat',r=>has(r,['farmy','mazlicci','obory','zoo'])]:mo<=8?['Léto u vody',r=>has(r,['koupaliste','voda','plavby'])]:['Podzim v barvách',r=>has(r,['lesy','vyhlidky','rozhledny','obory'])];
- const rows=[W==='rain'?row('Na deštivý den',r=>roofOk(r.p)):'',row(...SEAS),row('Kousek od domova',r=>r.t<=25),S.hist.length>=3?row('Zatím nenavštívené',r=>!been.has(r.p.id)&&(r.p.fame||0)>=1):'',S.wish.length?row('Na později',r=>S.wish.includes(r.p.id)):'',W==='rain'?'':row('Pod střechou',r=>r.p.in),row('Skryté klenoty, spíš klid',r=>r.p.fame===0&&(r.p.q||0)>=2),!ADULT()&&young<6?row('Pro nejmenší',r=>!r.p.age&&r.p.t.some(k=>KIDONLY.has(k)||['zoo','farmy'].includes(k))):'',row('Zdarma',r=>r.p.price===0),row('Na celý den',r=>r.p.stay>=180),row('Něco jiného než obvykle',r=>!IK().some(k=>r.p.t.includes(k)))].join('');
+ const rows=[W==='rain'?row('Na deštivý den',r=>roofOk(r.p)):'',row(...SEAS),row('Kousek od domova',r=>r.t<=25),S.hist.length>=3?row('Zatím nenavštívené',r=>!been.has(r.p.id)&&(r.p.fame||0)>=1):'',S.wish.length?row('Na později',r=>S.wish.includes(r.p.id)):'',W==='rain'?'':row('Pod střechou',r=>r.p.in),row('Skryté klenoty, spíš klid',r=>r.p.fame===0&&(r.p.q||0)>=2),!ADULT()&&young<6?row('Pro nejmenší',r=>!r.p.age&&r.p.t.some(k=>KIDONLY.has(k)||['zoo','farmy'].includes(k))):'',row('Zdarma',r=>r.p.price===0),row('Na celý den',r=>r.p.stay>=180),row('Něco jiného než obvykle',r=>IK().length>=3&&!IK().some(k=>r.p.t.includes(k)))].join('');
  $('#hgreet').innerHTML=`<b>${hi}</b> ${esc(wx?wx[0].toUpperCase()+wx.slice(1)+' · '+tip:tip[0].toUpperCase()+tip.slice(1))}`;
  $('#home').innerHTML=`<div class="hbox"><button type="button" class="hplanb" data-hplan>${lic('vlajka',20)}<span><b>Naplánovat vlastní výlet</b><small>kdy, kolik času, na co máte chuť</small></span></button></div>
  ${famAsk()}<section class="hrec"><div class="hbar"><div class="hsumw"><p class="hsum"><span class="hsk">Doporučujeme</span> ${esc(sum)} <button type="button" class="linkb" data-hbase>Změnit</button></p></div><div class="chips seg hseg"><button type="button" data-hv="tips" aria-pressed="${!HOMEMAP}">Tipy</button><button type="button" data-hv="map" aria-pressed="${HOMEMAP}">Mapa</button></div></div>${hFrom()}
  ${ok.length?`<div class="hhero">${ok.slice(0,3).map(r=>hcard(r,true)).join('')}</div><div class="hdots">${ok.slice(0,3).map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:`<div class="card empty">Pro tento základ nic nevychází. <button type="button" class="linkb" data-hbase>Změnit základ</button></div>`}</section>
  ${rows}
+ <button type="button" class="hall okgo" data-okgo>${lic('pin',22)}<span><b>Všechna místa v okolí</b><small>kavárny, výhledy, parky, jeskyně… bez ohledu na vaše zájmy</small></span></button>
  <section class="hway"><h3>Na cestě</h3><div class="hwayb"><button type="button" data-hrain>${lic('destnik',20)}<b>Začalo pršet</b><span>kam se schovat</span></button><button type="button" data-hsos>${lic('stit',20)}<b>Pomoc a bezpečí</b><span>čísla, poloha, rady</span></button></div></section>
  <button type="button" class="hall" data-hall>${HOMEALL?'Skrýt seznam a mapu':`Všechny tipy (${all.length}) a mapa`}</button>`;
  const hero=$('#home .hhero');if(hero)hero.onscroll=()=>{const i=Math.round(hero.scrollLeft/(hero.firstElementChild.offsetWidth+12));$('#home .hdots').querySelectorAll('i').forEach((d,j)=>d.classList.toggle('on',i===j))}}
@@ -295,6 +297,7 @@ $('#home').addEventListener('click',async e=>{
   else if(k==='wkup'){const y=Math.min(...pr.kids.filter(x=>x.y).map(kidAge));pr.walk=WREC(y);F.wk=now;walk.value=pr.walk;wl()}else if(k==='wkno')F.wk=now;
   else if(k==='ok')F.t=now;else if(k==='edit'){F.t=now;save();show('nast','rodina');return}
   save();if(k==='strno'||k==='wkup')run();else homeRender();return}
+ if(e.target.closest('[data-okgo]')){show('okoli');history.replaceState(null,'','#okoli');return}
  if(e.target.closest('[data-hrain]')){rainSheet();return}
  if(e.target.closest('[data-hsos]')){const d=document.createElement('div');d.innerHTML=safetyHTML();safetyWire(d);sheet('Pomoc a bezpečí',d);return}
  const hp=e.target.closest('[data-hplan],[data-hbase],[data-hedit]');if(hp){const base=hp.hasAttribute('data-hbase');
@@ -317,7 +320,7 @@ const mapUI=()=>{const off=!!(S.ui&&S.ui.mapOff);document.querySelector('.mapbox
 $('#maptog').onclick=()=>{S.ui=S.ui||{};S.ui.mapOff=!S.ui.mapOff;save();mapUI();if(!S.ui.mapOff)setTimeout(()=>MAP.invalidateSize(),50)};
 function renderData(){
  const n=age(),c=META.counts||{};
- $('#dstat').innerHTML=`<div class="stats"><div><b>${META.generated?dfmt(META.generated):'?'}</b><span>stáří dat: ${n} dní</span></div><div><b>${(META.total||P.length).toLocaleString('cs')}</b><span>míst v zařízení</span></div><div><b>${navigator.onLine?'Online':'Offline'}</b><span>stav připojení</span></div></div>`+
+ $('#dstat').innerHTML=`<div class="stats"><div><b>${META.generated?dfmt(META.generated):'?'}</b><span>stáří dat: ${n} dní</span></div><div><b>${(META.total||P.length).toLocaleString('cs')}</b><span>míst pro tipy</span></div>${META.vse?`<div><b>${((META.total||P.length)+META.vse.total).toLocaleString('cs')}</b><span>míst celkem (V okolí)</span></div>`:''}<div><b>${navigator.onLine?'Online':'Offline'}</b><span>stav připojení</span></div></div>`+
  `<div class="note">Data se stahují z OpenStreetMap jednou měsíčně automaticky na serveru. Appka si nová data vezme, když je online, nebo po klepnutí na tlačítko níže. Všechno zdarma.</div>`;
  $('#pkg').innerHTML=Object.entries(CAT).map(([g,[gn,sub]])=>`<tr><td><b>${gn}</b><br><span class="sub" style="font-size:13px">${Object.entries(sub).map(([k,v])=>esc(v)+' '+(c[k]||0)).join(' · ')}</span></td><td>${Object.keys(sub).reduce((x,k)=>x+(c[k]||0),0).toLocaleString('cs')}</td></tr>`).join('')+`<tr><td colspan="2" class="sub" style="font-size:13px">${esc(META.source||'')}</td></tr>`;
 }

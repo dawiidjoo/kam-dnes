@@ -2,6 +2,6 @@
   "name": "kam-dnes",
   "private": true,
   "description": "Prostěven – výlety po Česku (statická PWA)",
-  "scripts": { "test": "node --test --test-concurrency=1 tests/smoke.test.cjs tests/sync.test.cjs tests/pravo.test.cjs tests/obecne.test.cjs" },
+  "scripts": { "test": "node --test --test-concurrency=1 tests/smoke.test.cjs tests/sync.test.cjs tests/pravo.test.cjs tests/obecne.test.cjs tests/pruvodce.test.cjs tests/pocitadlo.test.cjs tests/okoli.test.cjs" },
   "devDependencies": { "jsdom": "^24.1.3" }
 }

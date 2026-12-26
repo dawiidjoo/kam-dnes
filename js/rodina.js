@@ -30,7 +30,7 @@ async function syEnc(obj){let d=TE.encode(JSON.stringify(obj)),z=0;if(window.Com
  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:TE.encode(SYS.f)},await syKey(),d));return JSON.stringify({v:1,z,iv:b64(iv),c:b64(c)})}
 async function syDec(s){const j=JSON.parse(s);let d=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(j.iv),additionalData:TE.encode(SYS.f)},await syKey(),ub64(j.c)));if(j.z)d=await gz(d,1);return JSON.parse(TD.decode(d))}
 // co se sdílí: stejné jako „Poslat do druhého telefonu“, jen bez fotek
-const syData=()=>{syncTrack();return {kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,znd:S.znd||{},zncount:S.zncount,pass:S.pass,profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}}};
+const syData=()=>{syncTrack();return {kamdnes:'merge',v:2,tomb:S.tomb,lt:S.lt,hist:S.hist,wish:S.wish,ign:S.ign,zn:S.zn,znn:S.znn,znd:S.znd||{},zncount:S.zncount,pass:S.pass,xp:S.xp||{},profile:{ad:S.profile.ad||[],kids:S.profile.kids,saved:S.profile.saved}}};
 
 // smazání tohoto telefonu ze serveru: zašifrovaný záznam i anonymní účet Firebase; true = na serveru nic nezůstalo
 let SYB=false,SYX=false;const SYERR='Zašifrovaný záznam na serveru se teď nepodařilo smazat, nejspíš jste offline. Zkuste to raději znovu, až budete online.\n\nPokračovat i tak? Záznam pak na serveru zůstane a bez kódu sdílení ho nepůjde dohledat.';
@@ -84,14 +84,14 @@ function syUI(){const b=$('#syb');if(!b)return;const s=SYS;
   <h3>Vyměnit kód sdílení</h3><p class="sub" style="font-size:14px">Když ztratíte telefon nebo kód viděl někdo cizí. Vznikne nový klíč, starý přestane platit. Data v telefonech zůstanou, ostatní členové se jen znovu připojí novým QR kódem.</p><button type="button" class="small" data-sy="rot">Vyměnit kód</button>
   <h3>Odpojit tento telefon</h3><p class="sub" style="font-size:14px">Data v telefonu zůstanou, jen se přestanou sdílet. Zašifrovaný záznam tohoto telefonu se smaže ze serveru.</p><button type="button" class="small danger" data-sy="leave">Odpojit</button>`;
  if(SYQ)syQr()}
-async function syQr(){const el=$('#syqrimg');if(!el)return;if(!window.qrcode){await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='vendor/qrcode/qrcode.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)}).catch(()=>{})}
+async function syQr(el=$('#syqrimg')){if(!el)return;if(!window.qrcode){await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='vendor/qrcode/qrcode.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)}).catch(()=>{})}
  if(!window.qrcode){el.textContent='QR kód se nepodařilo vytvořit, použijte kód níže.';return}const q=qrcode(0,'M');q.addData(syLink());q.make();el.innerHTML=q.createSvgTag({cellSize:5,margin:3,scalable:true})}
-document.addEventListener('click',async e=>{const b=e.target.closest('#syb [data-sy]');if(!b)return;const a=b.dataset.sy;
+document.addEventListener('click',async e=>{const b=e.target.closest('#syb [data-sy],#isyb [data-sy]');if(!b)return;const a=b.dataset.sy;
  if(a==='new'){syStart();SYQ=true;syUI();return}
  if(a==='join'){const v=$('#sycode').value;if(!syParse(v)){alert('Kód nevypadá správně. Začíná „PV1.“, zkopírujte ho celý.');return}if(!confirm('Zapnout sdílení? Vaše výlety a sbírka se spojí s ostatními telefony, které kód používají.'))return;syStart(v);return}
  if(a==='now'){SYT=Date.now();syncNow();return}
  if(a==='qr'){SYQ=!SYQ;syUI();return}
- if(a==='copy'){try{await navigator.clipboard.writeText(syCode());b.textContent='Zkopírováno ✓'}catch(_){const i=$('#sycodeout');i.select()}return}
+ if(a==='copy'){try{await navigator.clipboard.writeText(syCode());b.textContent='Zkopírováno ✓'}catch(_){const i=b.closest('#isyb,#syb').querySelector('input[readonly]');i&&i.select()}return}
  if(a==='share'){navigator.share({title:'Prostěven – společné výlety',text:'Připoj se ke společným výletům v appce Prostěven:',url:syLink()}).catch(()=>{});return}
  if(a==='rot'){if(confirm('Vyměnit kód sdílení? Starý kód přestane platit a ostatní telefony se budou muset znovu připojit novým QR kódem.'))syRotate();return}
  if(a==='leave'){if(confirm('Odpojit tento telefon od sdílení? Data v něm zůstanou.'))syLeave()}});

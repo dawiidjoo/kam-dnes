@@ -36,6 +36,7 @@
 <g fill="var(--l4)"><path d="M30 112l10-30 10 30zM46 111l7-21 7 21zM18 112l6-18 6 18zM292 118l10-29 10 29zM309 116l7-21 7 21zM196 122l7-20 7 20z"/></g></svg></div>
 <nav role="tablist">
 <button role="tab" data-v="dnes" aria-selected="true">Výlety</button>
+<button role="tab" data-v="okoli" aria-selected="false">V okolí</button>
 <button role="tab" data-v="hist" aria-selected="false">Moje místa</button>
 <button role="tab" data-v="sbirka" aria-selected="false">Sbírka</button>
 <button role="tab" data-v="nast" aria-selected="false"><svg class="lic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Nastavení</button>
@@ -43,7 +44,7 @@
 
 <main class="wrap">
 <section id="v-dnes">
-<div class="note onb" id="onbhint" hidden><span>Nastavte appku podle sebe: s kým jezdíte, odkud, jak daleko a co vás baví. Zabere to dvě minuty.</span><span class="row2"><button type="button" class="small" id="onbno">Teď ne</button><button type="button" class="go" id="onbgo">Nastavit</button></span></div>
+<div class="note onb" id="onbhint" hidden><span>Nastavte appku podle sebe: s kým jezdíte, odkud a co vás baví. Zabere to dvě minuty, zatím doporučujeme všechny druhy míst.</span><span class="row2"><button type="button" class="small" id="onbno">Teď ne</button><button type="button" class="go" id="onbgo">Nastavit</button></span></div>
 <div id="home" hidden></div>
 <div class="grid">
 <form class="card" id="ask">
@@ -87,12 +88,12 @@
 <div class="foot po" style="margin-top:14px">Offline volíte počasí ručně. Když je appka online, vezme si předpověď z Open-Meteo.</div>
 </details>
 <button class="go" type="submit" id="askgo">Najít výlety</button>
-<button class="go2 po" type="button" id="nearb"><svg class="lic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg> Co je v okolí</button>
+<button class="go2 po" type="button" id="nearb"><svg class="lic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg> Všechna místa v okolí</button>
 <button type="button" class="linkb po" id="psave" style="margin-top:10px">☆ Uložit toto zadání jako oblíbené</button>
 </form>
 <div>
 <div class="mapbox"><div id="map" role="region" aria-label="Mapa s doporučenými výlety"></div><div class="mapnote" id="mapnote"></div></div><div class="hmstrip" id="hmstrip"></div>
-<div class="mapbar"><button type="button" class="small" id="maptog">Skrýt mapu</button><input type="search" id="q" placeholder="Hledat místo podle názvu" aria-label="Hledat místo podle názvu" autocomplete="off"><button type="button" class="small" id="allp">Všechna místa na mapě</button></div>
+<div class="mapbar"><button type="button" class="small" id="maptog">Skrýt mapu</button><input type="search" id="q" placeholder="Hledat místo podle názvu" aria-label="Hledat místo podle názvu" autocomplete="off"><button type="button" class="small" id="allp">Místa pro tipy na mapě</button></div>
 <div id="qlist" class="qlist"></div>
 <div class="res" id="qres"></div>
 <div class="res" id="res"></div>
@@ -120,7 +121,7 @@
 <div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div><label class="f">Hlavní obrazovka</label><div class="chips" id="hmode"></div><p class="sub" style="font-size:13px">Nová: velké fotky a řádky tipů, formulář pod „Upravit“. Původní: formulář a seznam.</p></div></div>
 <div class="spage" id="g-rodina" data-t="Kdo jezdí" data-s="vy, spolucestující, děti" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Kdo jezdí</h2></div><div class="sbody">
 <section class="fgrp"><h3>Nejčastěji jezdím</h3><div class="chips" id="grp"></div></section>
-<section class="fgrp"><h3>Dospělí</h3><p class="sub" style="font-size:13px;margin:0 0 8px">Vy a lidé, se kterými jezdíte: partner, kamarádi, prarodiče. Nepovinné. Když zadáte aspoň dva, u každého výletu vyberete, kdo jel, a každý má ve Sbírce svou úroveň.</p><div id="ads"></div><button class="small" id="addad" type="button">+ Přidat dospělého</button></section>
+<section class="fgrp"><h3>Dospělí</h3><p class="sub" style="font-size:13px;margin:0 0 8px">Vy a lidé, se kterými jezdíte: partner, kamarádi, prarodiče. Nepovinné. Každý má ve Sbírce svou úroveň, a když zadáte aspoň dva, u každého výletu vyberete, kdo jel.</p><div id="ads"></div><button class="small" id="addad" type="button">+ Přidat dospělého</button></section>
 <section class="fgrp"><h3>Děti</h3><div id="kids"></div><button class="small" id="addkid" type="button">+ Přidat dítě</button></section>
 </div></div>
 <div class="spage" id="g-domov" data-t="Domov a uložená místa" data-s="odkud vyrážíte" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Domov a uložená místa</h2></div><div class="sbody">
@@ -130,10 +131,10 @@
 <button class="small" id="homegps" type="button" style="margin-top:8px">Nastavit podle polohy (jsem doma)</button>
 <h3 style="margin-top:22px">Uložená místa</h3><p class="hint" style="margin-top:0">Chata, práce, u rodičů… Při plánování výletu je pak vyberete v „Odkud“.</p>
 <div id="saved"></div><button class="small" id="addsaved" type="button">+ Přidat místo</button>
-<label class="check" style="margin-top:18px"><input type="checkbox" id="fromask"> Při spuštění se zeptat, odkud vyrážíte</label>
+<label class="check" style="margin-top:18px"><input type="checkbox" id="fromask"> Při spuštění se zeptat, odkud, jak a jak daleko vyrážíte</label>
 </div></div>
 <div class="spage" id="g-bezpeci" data-t="Pomoc a bezpečí" data-s="tísňová čísla, poloha, rady na cesty" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Pomoc a bezpečí</h2></div><div class="sbody"></div></div>
-<div class="spage" id="g-zajmy" data-t="Zájmy a potřeby" data-s="oblíbená místa, chůze, zázemí, vstupné" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Zájmy a potřeby</h2></div><div class="sbody"><section class="fgrp"><h3>Co vás baví</h3><div class="chips konly" id="edw" role="group" aria-label="Zájmy pro"></div><p class="sub konly" id="edwn" style="font-size:13px;margin:6px 0 0" hidden>Zájmy pro výlety bez dětí, třeba lezení, golf nebo vinné sklepy. Použijí se, když ve formuláři zvolíte „Bez dětí“. Věk dětí, kočárek ani dětské tempo se pak nepočítají.</p><div id="ints" style="margin-top:10px"></div><p class="sub" style="font-size:13px">Rozbalte skupinu a vyberte, co vás baví. Při plánování vlastního výletu pak stačí zvolit jen hlavní skupinu.</p></section>
+<div class="spage" id="g-zajmy" data-t="Zájmy a potřeby" data-s="oblíbená místa, chůze, zázemí, vstupné" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Zájmy a potřeby</h2></div><div class="sbody"><section class="fgrp"><h3>Co vás baví</h3><div class="chips konly" id="edw" role="group" aria-label="Zájmy pro"></div><p class="sub konly" id="edwn" style="font-size:13px;margin:6px 0 0" hidden>Zájmy pro výlety bez dětí, třeba lezení, golf nebo vinné sklepy. Použijí se, když ve formuláři zvolíte „Bez dětí“. Věk dětí, kočárek ani dětské tempo se pak nepočítají.</p><div id="ints" style="margin-top:10px"></div><p class="sub" style="font-size:13px">Rozbalte skupinu a vyberte aspoň tři druhy míst, které vás baví. Appka pak doporučuje jen je. Dokud nevyberete aspoň tři, doporučuje všechno. Při plánování vlastního výletu pak stačí zvolit jen hlavní skupinu.</p></section>
 <section class="fgrp"><h3>Chůze</h3>
 <label class="f" for="walk">Kolik ujdete pěšky celkem</label><div class="val" id="walkv"></div>
 <input type="range" id="walk" min="1" max="15" step="1"><p class="hint">Docházka od auta nebo zastávky tam a zpět i okruh na místě.</p>
@@ -162,17 +163,17 @@
 <button class="go" type="button" id="upd">Aktualizovat data</button>
 <div id="prog" style="margin-top:14px"></div><table><thead><tr><th>Kategorie</th><th>Míst</th></tr></thead><tbody id="pkg"></tbody></table>
 <p class="sub" style="font-size:14px">Počasí se nestahuje dopředu. Když jste zrovna online, appka si vezme předpověď z Open-Meteo, jinak ho volíte ručně. Podkladová mapa se načítá z internetu a dlaždice, které jste už viděli, zůstanou v mezipaměti. Navigaci předá do appky Mapy.com, která má vlastní offline mapy.</p></div></div>
-<div class="spage" id="g-soukromi" data-t="Soukromí a smazání dat" data-s="co kde je, začít znovu" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Soukromí a smazání dat</h2></div><div class="sbody"><p class="sub" style="font-size:14px">Profil, domov, výlety i sbírka jsou uložené v tomto telefonu. Odcházejí jen ve třech případech: počasí dostane přibližnou polohu (asi 10 km), Mapy.com nebo IDOS dostanou výchozí a cílové místo, když v nich otevřete trasu, a zapnuté Sdílení s blízkými posílá zašifrovaný balík.</p><a class="doccard" href="soukromi.html"><span class="si"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg></span><span class="stx"><b>Zásady soukromí a podmínky užívání</b><span>Co appka ukládá, komu co posílá a za co ručíme</span></span><span class="sch">›</span></a><h3>Začít znovu</h3><p class="sub" style="font-size:14px">Smaže zapsané výlety, seznamy a sbírku v tomto telefonu. Data o místech zůstanou. „Smazat úplně vše“ smaže i profil a domov a odstraní zašifrovaný záznam Sdílení s blízkými ze serveru.</p><div class="row"><div><button class="small" type="button" id="wipe">Smazat výlety a sbírku</button></div><div><button class="small danger" type="button" id="wipeall">Smazat úplně vše</button></div></div>
+<div class="spage" id="g-soukromi" data-t="Soukromí a smazání dat" data-s="co kde je, začít znovu" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Soukromí a smazání dat</h2></div><div class="sbody"><p class="sub" style="font-size:14px">Profil, domov, výlety i sbírka jsou uložené v tomto telefonu. Odcházejí jen ve třech případech: počasí dostane přibližnou polohu (asi 10 km), Mapy.com nebo IDOS dostanou výchozí a cílové místo, když v nich otevřete trasu, a zapnuté Sdílení s blízkými posílá zašifrovaný balík.</p><div id="cntset" hidden><label class="check"><input type="checkbox" id="cnton"> Započítat, když appku otevřu</label><p class="hint">Bez cookies, jen do souhrnného počtu návštěv. Nic z toho, co do appky zadáte, se neposílá.</p></div><a class="doccard" href="soukromi.html"><span class="si"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg></span><span class="stx"><b>Zásady soukromí a podmínky užívání</b><span>Co appka ukládá, komu co posílá a za co ručíme</span></span><span class="sch">›</span></a><h3>Začít znovu</h3><p class="sub" style="font-size:14px">Smaže zapsané výlety, seznamy a sbírku v tomto telefonu. Data o místech zůstanou. „Smazat úplně vše“ smaže i profil a domov a odstraní zašifrovaný záznam Sdílení s blízkými ze serveru.</p><div class="row"><div><button class="small" type="button" id="wipe">Smazat výlety a sbírku</button></div><div><button class="small danger" type="button" id="wipeall">Smazat úplně vše</button></div></div>
 </div></div>
 <div class="spage" id="g-napoveda" data-t="Nápověda a průvodce" data-s="jak appku používat" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Nápověda a průvodce</h2></div><div class="sbody"><p class="sub" style="font-size:14px">S kým jezdíte, domov, potřeby a zájmy asi za dvě minuty.</p><button class="small" type="button" id="introagain">Projít úvodní nastavení</button>
 </div></div>
 <div class="spage" id="g-dotaznik" data-t="Dotazník pro testery" data-s="pár otázek, odešlete jen vy" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Dotazník pro testery</h2></div><div class="sbody" id="dotf">
-<p class="sub" style="font-size:14px;margin-top:0">Appka nic nesleduje, takže jen z vašich odpovědí poznáme, co funguje. Nic neodchází samo: na konci uvidíte celý text a pošlete ho, komu chcete (zprávou nebo e-mailem).</p>
+<p class="sub" style="font-size:14px;margin-top:0">Co v appce děláte, nevidíme, takže jen z vašich odpovědí poznáme, co funguje. Odpovědi neodcházejí samy: na konci uvidíte celý text a pošlete ho, komu chcete (zprávou nebo e-mailem).</p>
 <label class="f">Jak často byste appku použili?</label><div class="chips" data-q="cast" data-opts="Skoro každý víkend|Občas|Spíš ne"></div>
 <label class="f">Vedla opravdu k výletu?</label><div class="chips" data-q="vylet" data-opts="Ano|Zatím ne|Ne"></div>
 <label class="f">Jak dobré byly první tipy?</label><div class="chips" data-q="tipy" data-opts="1 – mimo|2 – slabé|3 – ujdou|4 – dobré|5 – trefa"></div>
-<label class="f">Co se vám líbilo?</label><div class="chips" data-q="fce" data-multi data-opts="Pestrá trojka|Tohle, nebo tohle?|Ať vybere dítě|Co je v okolí|Hledání a mapa|Plán dne a kombinace|Úrovně a odznaky|Pasy a turistické známky|Motivy vzhledu"></div>
-<label class="f">Co bylo zbytečné nebo matoucí?</label><div class="chips" data-q="zbytecne" data-multi data-opts="Pestrá trojka|Tohle, nebo tohle?|Ať vybere dítě|Co je v okolí|Hledání a mapa|Plán dne a kombinace|Úrovně a odznaky|Pasy a turistické známky|Motivy vzhledu"></div>
+<label class="f">Co se vám líbilo?</label><div class="chips" data-q="fce" data-multi data-opts="Pestrá trojka|Tohle, nebo tohle?|Ať vybere dítě|Všechna místa v okolí|Hledání a mapa|Plán dne a kombinace|Úrovně a odznaky|Pasy a turistické známky|Motivy vzhledu"></div>
+<label class="f">Co bylo zbytečné nebo matoucí?</label><div class="chips" data-q="zbytecne" data-multi data-opts="Pestrá trojka|Tohle, nebo tohle?|Ať vybere dítě|Všechna místa v okolí|Hledání a mapa|Plán dne a kombinace|Úrovně a odznaky|Pasy a turistické známky|Motivy vzhledu"></div>
 <label class="f" for="dq_txt">Co vám chybělo nebo vadilo?</label><textarea id="dq_txt" rows="3" style="width:100%" placeholder="Klidně jednou větou"></textarea>
 <label class="f">Zaplatili byste za appku?</label><div class="chips" data-q="cena" data-opts="Ne, jen zdarma|Do 100 Kč za rok|Do 300 Kč za rok|Víc"></div>
 <label class="check" style="margin-top:12px"><input type="checkbox" id="dq_stat" checked> Přiložit souhrn bez osobních údajů (počet výletů, úroveň, s kým nejčastěji jezdíte)</label>
@@ -181,6 +182,23 @@
 <div class="row2" id="dq_acts" hidden><a class="go" id="dq_mail" href="mailto:vylet.asistent@email.cz">Poslat e-mailem</a><button type="button" class="small" id="dq_copy">Zkopírovat</button><button type="button" class="go" id="dq_share">Sdílet…</button></div>
 </div></div>
 </div>
+</section>
+
+<section id="v-okoli" hidden>
+<div class="head2"><h2>Všechna místa v okolí<button type="button" class="inf" data-infot="Všechna místa v okolí" data-infoh="Tady najdete všechna místa vybraného druhu, která známe z OpenStreetMap. Vaše zájmy, vstupné ani otevírací doba je neskrývají. Ty ovlivňují jen tipy na záložce Výlety.<br><br>Když tu něco chybí, není to zatím zakreslené v OpenStreetMap." aria-label="Nápověda">i</button></h2></div>
+<div class="card okbox">
+<div class="okfr"><span>Kolem: <span id="okfrom"></span></span><button type="button" class="linkb" data-okgps>Kde jsem teď</button><button type="button" class="linkb" data-okhome>Odkud vyrážím</button></div>
+<p class="sub" id="okerr" style="color:var(--neg)" hidden></p>
+<div class="okob"><input type="text" id="okobec" placeholder="Jiná obec, třeba Dobříš" aria-label="Hledat kolem jiné obce"></div>
+<div class="chips okch" id="okrad" role="group" aria-label="Okruh"></div>
+<div class="chips okch" id="okcat" role="group" aria-label="Skupina míst"></div>
+<div class="chips okch oksubs" id="oksub" role="group" aria-label="Druh míst"></div>
+</div>
+<div class="mapbox"><div id="omap" role="region" aria-label="Mapa míst v okolí"></div><div class="mapnote" id="okmn"></div></div>
+<div class="okbar"><h3 id="okhead" aria-live="polite"></h3><div class="chips okch" id="okso" role="group" aria-label="Řazení"></div></div>
+<input type="search" id="okq" placeholder="Hledat v seznamu podle názvu" aria-label="Hledat v seznamu podle názvu" autocomplete="off">
+<div id="oknote"></div>
+<div id="oklist" class="qlist"></div>
 </section>
 
 <section id="v-hist" hidden>

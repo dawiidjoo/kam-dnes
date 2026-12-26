@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import https from 'node:https';
+import { execFileSync } from 'node:child_process';
+import * as Vse from './vsechna-mista.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OVERPASS_ENV = process.env.OVERPASS_URL;
@@ -15,7 +17,7 @@ const T0 = Date.now(), MIN = 60000;
 const BUDGET = +process.env.OSM_BUDGET_MIN || 110;
 let DEADLINE = T0 + BUDGET * 0.64 * MIN;
 const GROUP = 6; // kolik druhů míst se ptá najednou
-const left = () => DEADLINE - Date.now();
+const left = (end = DEADLINE) => end - Date.now();
 
 const OK = {
   'Středočeský': 'Benešov,Beroun,Kladno,Kolín,Kutná Hora,Mělník,Mladá Boleslav,Nymburk,Praha-východ,Praha-západ,Příbram,Rakovník',
@@ -281,12 +283,12 @@ function post(url, body, ms = 12 * 60000) {
   });
 }
 const htmlMsg = t => (t.match(/<p>[\s\S]*?<\/p>/g) || []).map(x => x.replace(/<[^>]+>/g, ' ')).join(' ').replace(/\s+/g, ' ').trim() || t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-async function overpass(q, off = 0, tries = 5) {
+async function overpass(q, off = 0, tries = 5, end) {
   for (let i = 0; i < tries; i++) {
     const url = SERVERS[(i + off) % SERVERS.length];
-    if (left() < 2 * MIN) throw new Error('časový rozpočet vyčerpán');
+    if (left(end) < 2 * MIN) throw new Error('časový rozpočet vyčerpán');
     try {
-      const r = await post(url, 'data=' + encodeURIComponent(q), Math.min(12 * MIN, left()));
+      const r = await post(url, 'data=' + encodeURIComponent(q), Math.min(12 * MIN, left(end)));
       const text = r.text;
       if (r.ok && text.trimStart().startsWith('{')) {
         const j = JSON.parse(text);
@@ -294,7 +296,7 @@ async function overpass(q, off = 0, tries = 5) {
         else return j.elements || [];
       } else console.warn('Overpass', url, r.status, htmlMsg(text).slice(0, 220));
     } catch (e) { console.warn('Overpass chyba', url, e.message); }
-    if (left() > 3 * MIN && i < tries - 1) await sleep(Math.min(60000, 15000 * (i + 1)));
+    if (left(end) > 3 * MIN && i < tries - 1) await sleep(Math.min(60000, 15000 * (i + 1)));
   }
   throw new Error('Overpass nedostupné');
 }
@@ -460,6 +462,9 @@ async function main() {
   await nearbyFacilities([...byKey.values()]);
   // 2b2) otevírací doba, vstupné a web ze stejnojmenných bodů v okolí (pokladna, vstup, muzeum v zámku)
   try { await ohFromNeighbors([...byKey.values()]); } catch (e) { console.warn('Doplnění ze sousedních bodů přeskočeno:', e.message); }
+  // 2b3) úplný seznam míst pro „V okolí“ (bez filtru kvality); stahuje se souběžně s Wikidaty a fotkami, nejdéle 35 minut
+  const vseEls = MOCK ? Promise.resolve({ els: JSON.parse(fs.readFileSync(MOCK, 'utf8')).vse || [], failed: new Set() })
+    : Vse.download({ overpass, cz: CZ, deadline: Date.now() + 35 * MIN, sleep }).catch(e => { console.warn('Úplný seznam nestažen:', e.message); return null; });
   // 2c) Wikidata a Wikipedie: fotka, česká Wikipedie, známost podle návštěvnosti článku
   DEADLINE = Math.max(Date.now() + 10 * MIN, T0 + BUDGET * MIN);
   await wikiEnrich([...byKey.values()]);
@@ -494,15 +499,21 @@ async function main() {
   places.forEach(p => p.t.forEach(k => counts[k] = (counts[k] || 0) + 1));
   const nOkresy = new Set(places.map(p => p.okres)).size;
   const out = { ...(obce ? { obce } : {}), ...(pristresky ? { pristresky } : {}), meta: { generated: new Date().toISOString().slice(0, 10), total: places.length, curated: curated.length, okresy: nOkresy, counts, v: 2, source: '© přispěvatelé OpenStreetMap (ODbL), Wikidata, Wikipedie (CC BY-SA), turisticke-znamky.cz a ručně vybraná místa' }, places: places.map(compact) };
+  const vseRaw = await vseEls;
   // pojistka: když nová data vyjdou výrazně menší než minulá, něco se pokazilo a necháme minulá
   const prevN = prev.length;
   if (!MOCK && prevN && places.length < prevN * 0.85) {
     summary([`### ⚠️ Data neuložena`, `Nově jen ${places.length} míst, minule ${prevN}. Necháváme minulá data, další pokus proběhne automaticky za týden.`]);
     process.exitCode = 1; return;
   }
+  try { const m = vseRaw && Vse.save(path.join(ROOT, 'data/vse'), vseRaw, { classify, where, places, norm, dist, niceName }, out.meta.generated); if (m) out.meta.vse = m; }
+  catch (e) { console.warn('Úplný seznam neuložen:', e.message); }
+  if (!out.meta.vse) try { const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/places.json'), 'utf8')).meta.vse; if (m) out.meta.vse = m; } catch (e) { }
+  // workflow ukládá jen vyjmenované soubory, složku s úplným seznamem proto k uložení přidáme tady
+  if (process.env.GITHUB_ACTIONS && out.meta.vse) try { execFileSync('git', ['add', 'data/vse'], { cwd: ROOT }); } catch (e) { console.warn('data/vse nejde přidat do gitu:', e.message); }
   fs.writeFileSync(path.join(ROOT, 'data/places.json'), JSON.stringify(out));
   if (!MOCK || process.env.PVC_WRITE) fs.writeFileSync(PVF, JSON.stringify({ v: 1, pv: PVC, ds: WDC }));
-  summary([`### ✅ Hotovo: ${places.length} míst`, `Minule ${prevN || '?'} · za ${Math.round((Date.now() - T0) / MIN)} min` + (empty ? ` · ${empty} dotazů nevyšlo, chybějící druhy doplněny z minulých dat` : '')]);
+  summary([`### ✅ Hotovo: ${places.length} míst`, `V úplném seznamu dalších ${out.meta.vse ? out.meta.vse.total : 0} · minule ${prevN || '?'} · za ${Math.round((Date.now() - T0) / MIN)} min` + (empty ? ` · ${empty} dotazů nevyšlo, chybějící druhy doplněny z minulých dat` : '') + (!vseRaw || vseRaw.failed.size ? ` · v úplném seznamu se nestáhlo: ${vseRaw ? [...vseRaw.failed].join(', ') : 'nic'}` : '')]);
 }
 // obce: [název, šířka, délka, index okresu]; čtvrti jen ve velkých městech jako „Praha – Chodov“
 function buildObce(els, where, names) {
