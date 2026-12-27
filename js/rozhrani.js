@@ -235,7 +235,7 @@ const PACE=()=>!HASK()||ADULT()&&GRP()==='solo'?S.profile.pace||15:ADULT()?Math.
 // offline data
 // otevírací doba z OpenStreetMap (běžné zápisy; co nepřečteme, bereme jako neznámé)
 const MN='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),DN='Su Mo Tu We Th Fr Sa'.split(' ');
-const RM='(?:'+MN.join('|')+')(?:\\s*\\d{1,2})?',RMR=RM+'(?:\\s*-\\s*'+RM+')?',RD='(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)',RDR=RD+'(?:\\s*-\\s*'+RD+')?';
+const RM='(?:'+MN.join('|')+')(?:\\s*\\d{1,2}(?![\\d:]))?',RMR=RM+'(?:\\s*-\\s*'+RM+')?',RD='(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)',RDR=RD+'(?:\\s*-\\s*'+RD+')?';
 const reM=new RegExp('^('+RMR+'(?:\\s*,\\s*'+RMR+')*)\\s*:?\\s*'),reD=new RegExp('^('+RDR+'(?:\\s*,\\s*'+RDR+')*)(?=\\s|$)\\s*');
 const mval=(x,end)=>{const m=x.trim().match(/^([A-Z][a-z]{2})\s*(\d{1,2})?$/);return m?(MN.indexOf(m[1])+1)*100+(m[2]?+m[2]:end?31:1):null};
 function ohRule(r,d){
@@ -243,6 +243,7 @@ function ohRule(r,d){
  let m=s.match(reM);if(m){any=true;mOk=m[1].split(',').some(g=>{const [a,b]=g.split('-');const x=mval(a,false),y=b?mval(b,true):(/\d/.test(a)?x:mval(a,true));if(x==null||y==null)throw 0;return x<=y?cur>=x&&cur<=y:cur>=x||cur<=y});s=s.slice(m[0].length)}
  m=s.match(reD);if(m){any=true;dOk=m[1].split(',').some(g=>{const [a,b]=g.split('-').map(x=>x.trim());if(a==='PH'||a==='SH')return false;const x=DN.indexOf(a),y=b?DN.indexOf(b):x;if(x<0||y<0)return false;return x<=y?wd>=x&&wd<=y:wd>=x||wd<=y});s=s.slice(m[0].length)}
  s=s.trim();
+ if(/^unknown$/i.test(s))return mOk&&dOk?{unk:true}:null; // pro tohle období otevírací dobu neznáme
  if(/^(off|closed)$/i.test(s))return mOk&&dOk?{open:false}:null;
  const tm=s.match(/^\d{1,2}:\d\d\s*-\s*\d{1,2}:\d\d\+?(\s*,\s*\d{1,2}:\d\d\s*-\s*\d{1,2}:\d\d\+?)*$/);
  if(!tm&&!(s===''&&any)&&!/^(open|sunrise-sunset|24\/7)$/i.test(s))throw 0;
@@ -253,7 +254,7 @@ const ohCache=new Map();
 function ohDay(oh,d){
  const key=oh+'|'+iso(d);if(ohCache.has(key))return ohCache.get(key);
  let res=null;
- try{if(/^24\/7$/.test(oh.trim()))res={open:true,txt:'nonstop'};else{let hit=null,cnt=0;for(const r of oh.split(/;|\|\|/)){if(!r.trim())continue;cnt++;const x=ohRule(r,d);if(x)hit=x}res=cnt?(hit||{open:false}):null}}catch(e){res=null}
+ try{if(/^24\/7$/.test(oh.trim()))res={open:true,txt:'nonstop'};else{let hit=null,cnt=0;for(const r of oh.split(/;|\|\|/)){if(!r.trim())continue;cnt++;const x=ohRule(r,d);if(x)hit=x}res=cnt?(hit?hit.unk?null:hit:{open:false}):null}}catch(e){res=null}
  ohCache.set(key,res);return res;
 }
 const closeAt=txt=>{const m=[...String(txt).matchAll(/(\d{1,2}):(\d\d)–(\d{1,2}):(\d\d)/g)].pop();if(!m)return null;const o=+m[1]*60+ +m[2],c=+m[3]*60+ +m[4];return c>o?c:null};
@@ -314,6 +315,7 @@ const hcard=(r,big)=>named(r.p)&&`<button type="button" class="hcard${big?' big'
 // rodina se mění: appka se občas sama zeptá (nic nemění bez potvrzení), nejvýš jedna otázka naráz
 const WREC=y=>y<3?3:y<6?5:y<9?7:y<12?9:12,DAY=864e5;
 // stěhování na vlastní doménu: stará adresa (github.io) vyzve ke stažení zálohy, nová (prosteven.cz) nabídne obnovu
+function bkAsk(){if(!bkDue())return '';const n=S.hist.length,z=(S.znn||[]).length;return `<div class="fam">${lic('zaloha',20)}<div><p><b>Uložte si zálohu.</b> ${n?`Máte tu ${n} ${n===1?'výlet':n<5?'výlety':'výletů'}`:''}${n&&z?' a ':n?'':'Máte tu '}${z?`${z} ${z===1?'známku':z<5?'známky':'známek'}`:''}, a jen v tomto telefonu. Bez zálohy o ně při ztrátě nebo výměně telefonu přijdete.</p><div class="famb"><button type="button" class="small" data-goto="zaloha">Uložit zálohu</button><button type="button" class="small" data-bkno>Teď ne</button></div></div></div>`}
 function famAsk(){if(ADULT()||!S.profile.kids.length)return '';const pr=S.profile,F=S.fam,now=Date.now(),ages=pr.kids.filter(k=>k.y).map(kidAge),y=ages.length?Math.min(...ages):null;
  const box=(t,b)=>`<div class="fam">${lic('rodina',20)}<div><p>${t}</p><div class="famb">${b}</div></div></div>`;
  if(pr.stroller&&y!=null&&y>=4&&now-(F.str||0)>120*DAY)return box(`Nejmladšímu je ${letTxt(y)}. <b>Ještě vozíte kočárek?</b> S kočárkem appka vynechává místa, kam se s ním nedá.`,`<button type="button" class="small" data-fam="strno">Už ne</button><button type="button" class="small" data-fam="stryes">Ještě ano</button>`);
@@ -349,7 +351,7 @@ function homeRender(help=helpHTML()){const hs=$('#home .hhero'),hx=hs?hs.scrollL
  const n=BEST.length,by=S.ask.cats.length?catTxt():IK().length>=3?'podle vašich zájmů':'ze všech druhů míst';
  $('#home').innerHTML=`${hFrom()}${n?`<section class="hrec"><div class="hbar"><p class="hsum"><span class="hsk">Doporučujeme na ${esc(dayTxt())}</span> ${esc(by)}</p></div>
  <div class="hhero">${BEST.map(r=>hcard(r,true)).join('')}</div><div class="hdots">${BEST.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>${FITR.ok.length>=2?`<div class="hbtns"><button type="button" class="small kidb" id="duelb">Tohle, nebo tohle?</button>${ADULT()?'':'<button type="button" class="small kidb" id="kidpick">Ať vybere dítě</button>'}</div>`:''}</section>`:''}${help}`;
- $('#home2').innerHTML=`${famAsk()}<div class="hwayb"><button type="button" data-hrain>${lic('destnik',20)}<b>Začalo pršet</b><span>kam se schovat</span></button><button type="button" data-hsos>${lic('stit',20)}<b>Pomoc a bezpečí</b><span>čísla, poloha, rady</span></button></div>`;
+ $('#home2').innerHTML=`${famAsk()||bkAsk()}<div class="hwayb"><button type="button" data-hrain>${lic('destnik',20)}<b>Začalo pršet</b><span>kam se schovat</span></button><button type="button" data-hsos>${lic('stit',20)}<b>Pomoc a bezpečí</b><span>čísla, poloha, rady</span></button></div>`;
  const hero=$('#home .hhero');if(hero&&hx)hero.scrollLeft=hx;if(hero)hero.onscroll=()=>{const i=Math.round(hero.scrollLeft/(hero.firstElementChild.offsetWidth+12));$('#home .hdots').querySelectorAll('i').forEach((d,j)=>d.classList.toggle('on',i===j))}}
 const homeClick=async e=>{
  const dt=e.target.closest('.hdots i');if(dt){const h=$('#home .hhero'),i=[...dt.parentNode.children].indexOf(dt);if(h&&h.children[i])h.scrollTo({left:h.children[i].offsetLeft-h.offsetLeft,behavior:'smooth'});return}
@@ -358,6 +360,7 @@ const homeClick=async e=>{
   else if(k==='wkup'){const y=Math.min(...pr.kids.filter(x=>x.y).map(kidAge));pr.walk=WREC(y);F.wk=now;walk.value=pr.walk;wl()}else if(k==='wkno')F.wk=now;
   else if(k==='ok')F.t=now;else if(k==='edit'){F.t=now;save();show('nast','rodina');return}
   save();if(k==='strno'||k==='wkup')run();else homeRender();return}
+ if(e.target.closest('[data-bkno]')){S.bk={...(S.bk||{}),no:Date.now()};save();homeRender();return}
  if(e.target.closest('[data-hrain]')){rainSheet();return}
  if(e.target.closest('[data-hsos]')){const d=document.createElement('div');d.innerHTML=safetyHTML();safetyWire(d);sheet('Pomoc a bezpečí',d);return}
  if(e.target.closest('#duelb')){duel();return}if(e.target.closest('#kidpick')){kidPick();return}
@@ -373,13 +376,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if
 function renderData(){
  const n=age(),c=META.counts||{};
  $('#dstat').innerHTML=`<div class="stats"><div><b>${META.generated?dfmt(META.generated):'?'}</b><span>stáří dat: ${n} dní</span></div><div><b>${(META.total||P.length).toLocaleString('cs')}</b><span>míst s podrobnostmi</span></div>${META.vse?`<div><b>${((META.total||P.length)+META.vse.total).toLocaleString('cs')}</b><span>míst celkem</span></div>`:''}<div><b>${navigator.onLine?'Online':'Offline'}</b><span>stav připojení</span></div></div>`+
- `<div class="note">Data se stahují z OpenStreetMap jednou měsíčně automaticky na serveru. Appka si nová data vezme, když je online, nebo po klepnutí na tlačítko níže. Všechno zdarma.</div>`;
+ `<div class="note">Data se stahují z OpenStreetMap jednou měsíčně automaticky na serveru. Appka si nová data vezme, když je online, nebo po klepnutí na tlačítko níže. Všechno zdarma.</div><div class="note"><b>Opravy jsou společné pro všechny.</b> Ručně ověřené údaje teď máme u ${mist(Object.keys(OPR).length)}. Když u místa něco nesedí, otevřete Více a klepněte na „Něco nesedí“. Po ověření opravu dostanou všichni, vaše výlety přitom zůstávají jen u vás.</div>`;
  $('#pkg').innerHTML=Object.entries(CAT).map(([g,[gn,sub]])=>`<tr><td><b>${gn}</b><br><span class="sub" style="font-size:13px">${Object.entries(sub).map(([k,v])=>esc(v)+' '+(c[k]||0)).join(' · ')}</span></td><td>${Object.keys(sub).reduce((x,k)=>x+(c[k]||0),0).toLocaleString('cs')}</td></tr>`).join('')+`<tr><td colspan="2" class="sub" style="font-size:13px">${esc(META.source||'')}</td></tr>`;
 }
 $('#upd').onclick=async()=>{
  const btn=$('#upd');btn.disabled=true;btn.textContent='Stahuji…';
- try{const r=await fetch('data/places.json',{cache:'reload'});const j=await r.json();await fetch('data/foto-credits.json',{cache:'reload'}).catch(()=>{});
-  if(j.meta&&j.meta.generated!==META.generated){$('#prog').innerHTML='<div class="note"><b>Nová data z '+dfmt(j.meta.generated)+'.</b> Appka se načte znovu.</div>';setTimeout(()=>location.reload(),1200)}
+ try{const r=await fetch('data/places.json',{cache:'reload'});const j=await r.json();await fetch('data/foto-credits.json',{cache:'reload'}).catch(()=>{});const o0=JSON.stringify(OPR);let on=false;try{const o=await (await fetch('data/opravy.json',{cache:'reload'})).json();on=JSON.stringify(o.m||{})!==o0}catch(_){}
+  if(on||j.meta&&j.meta.generated!==META.generated){$('#prog').innerHTML='<div class="note"><b>'+(j.meta&&j.meta.generated!==META.generated?'Nová data z '+dfmt(j.meta.generated):'Nové opravy míst')+'.</b> Appka se načte znovu.</div>';setTimeout(()=>location.reload(),1200)}
   else $('#prog').innerHTML='<div class="note">Data jsou aktuální.</div>'}
  catch(e){$('#prog').innerHTML='<div class="note">Aktualizace se nepovedla. Jste online?</div>'}
  btn.disabled=false;btn.textContent='Aktualizovat data'};

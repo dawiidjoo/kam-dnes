@@ -647,3 +647,9 @@ body.busy :is(#home .hrec,#res,#lhead){opacity:.45;transition:opacity .15s}
 .scb{display:inline-block;margin-left:8px;padding:3px 10px;border:0;border-radius:999px;background:color-mix(in srgb,var(--pine) 14%,var(--card));color:var(--pine);font:800 13.5px/1.4 Nunito,sans-serif;cursor:pointer;white-space:nowrap;position:relative;min-height:0;vertical-align:middle}.scb::after{content:'';position:absolute;inset:-9px -4px}
 .hch .scb{margin:0;background:var(--pine)!important;color:#fff!important}
 .scl{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:4px 0 12px}.scl>div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}.scl span{min-width:0;flex:1}.scl b{white-space:nowrap;color:var(--pine)}.scl .neg b{color:var(--neg)}.scl .sum{border:0;border-top:2px solid var(--ink);font-weight:800;margin-top:-1px}.scin{margin:10px 0;padding:10px 14px;border-radius:14px;background:var(--soft)}
+/* co o místě víme a nevíme */
+.kn{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;margin-top:4px}
+.kn .ky{color:var(--pine);font-weight:700}.kn .kno{color:var(--neg);font-weight:700}.kn .kq{color:var(--mut)}
+.unk{font-size:14px;margin-top:4px;color:var(--mut)}.unk a{white-space:nowrap}
+#rtxt{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-sizing:border-box}
+.item .acts{gap:6px}.item .acts a,.item .acts button{padding:8px 11px;font-size:13.5px}

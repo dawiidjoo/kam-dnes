@@ -610,7 +610,10 @@ function osmExtra(t) {
     if (n >= 10 && n <= 2000) x.price = Math.round(n * 3 / 10) * 10; // asi 2 dospělí a 2 děti za poloviční
     else { x.price = null; if (t.fee === 'yes') x.pf = 1; }
   }
-  x.fac = (t.toilets === 'yes' ? 'w' : '') + (t.changing_table === 'yes' ? 'b' : '') + (t.dog === 'yes' ? 'd' : '') + (t.wheelchair === 'yes' ? 'k' : '');
+  x.fac = (t.toilets === 'yes' ? 'w' : '') + (t.changing_table === 'yes' ? 'b' : '') + (/^(yes|leashed|outside)$/.test(t.dog || '') ? 'd' : '') + (/^(yes|designated)$/.test(t.wheelchair || '') ? 'k' : '');
+  // co tam podle OSM prokazatelně není; appka pak řekne „není“ místo „nevíme“
+  const no = (t.toilets === 'no' ? 'w' : '') + (t.changing_table === 'no' ? 'b' : '') + (t.dog === 'no' ? 'd' : '') + (t.wheelchair === 'no' ? 'k' : '');
+  if (no) x.no = no;
   const im = String(t.wikimedia_commons || t.image || '');
   const f = im.match(/^File:(.+)$/i) || im.match(/commons\.wikimedia\.org\/wiki\/File:([^?#]+)/i);
   if (f) x.img = decodeURIComponent(f[1]).replace(/_/g, ' ');

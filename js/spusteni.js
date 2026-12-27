@@ -51,7 +51,7 @@ function intro(i,gate){let m=document.getElementById('intro');if(!m){m=document.
    `<label class="f" for="iwalk">Pěšky celkem nejvýš</label><div class="val" id="iwalkv">${pr.walk} km</div><input type="range" id="iwalk" min="1" max="${HASK()?15:30}" step="1" value="${pr.walk}">
    <label class="f">Tempo i s pauzami</label><div class="chips" style="justify-content:center">${(WK?[[0,'Podle věku dětí'],[25,'Pomalé'],[18,'Běžné'],[13,'Svižné']]:[[25,'Pomalé'],[18,'Pohodové'],[0,'Běžné'],[12,'Svižné']]).map(([k,v])=>`<button type="button" data-pc="${k}" aria-pressed="${(pr.pace||0)===k}">${v}</button>`).join('')}</div>`,
    ()=>''],
-  ['Co potřebujete na místě?','Místa s tím, co potřebujete, dostanou přednost. Místa s vyšším vstupným, než zvolíte, appka nenabídne.',
+  ['Co potřebujete na místě?','Místa s tím, co potřebujete, dostanou přednost. U psa a bezbariérového přístupu zatím u většiny míst údaj chybí, karta pak napíše „nevíme“. Místa s vyšším vstupným, než zvolíte, appka nenabídne.',
    `${WK?`<label class="check" style="justify-content:center"><input type="checkbox" id="istroller"${pr.stroller?' checked':''}> S kočárkem</label>`:''}
    <label class="f">Zázemí</label><div class="chips" style="justify-content:center">${Object.entries(kidless(needOpts(),(k,v)=>/Přebalovák|Hřiště/.test(v),pr.needs)).map(([k,v])=>`<button type="button" data-nd="${k}" aria-pressed="${pr.needs.includes(k)}">${esc(v)}</button>`).join('')}</div>
    <h3 class="ih3">Kolik může stát vstupné ${WK?'pro celou rodinu':'na osobu'}?</h3><div class="chips" style="justify-content:center">${bud.map(([k,v])=>`<button type="button" data-bud="${k}" aria-pressed="${+pr.budget===k}">${v}</button>`).join('')}</div>`,
@@ -60,7 +60,7 @@ function intro(i,gate){let m=document.getElementById('intro');if(!m){m=document.
    `<div class="igrp">${Object.entries(CAT).map(([g,[gn]])=>`<details class="igr"><summary><span class="gt" style="--gc:${GCOL[g]}">${ico(g,20)} ${esc(gn)}</span><small data-gc="${g}"></small></summary><div class="chips">${Object.entries(iOpts(g)).map(([k,v])=>`<button type="button" data-int="${k}" aria-pressed="${ints().includes(k)}">${esc(v)}</button>`).join('')}</div><button type="button" class="linkb" data-gall="${g}">Vybrat celou skupinu</button></details>`).join('')}</div><p class="sub" id="icnt" style="text-align:center;font-size:13px"></p>`,
    ()=>ints().length&&ints().length<3?'Vyberte aspoň tři druhy míst, nebo žádný.':''],
   [pr.grp==='solo'?'Chcete výlety s někým sdílet?':'Používá appku i někdo další z vás?','Společné výlety a sbírka se pak samy sdílí mezi telefony, šifrovaně. Není to povinné a nastavíte to i později v Nastavení → Sdílení s blízkými.',
-   `${FB()?`<div id="isyb"><button type="button" class="small" data-isync style="width:100%;margin:0">${SYS?'Zobrazit QR kód':'Nastavit sdílení'}</button></div>`:''}<p class="ihelp" style="margin-top:14px"><b>Vše, co jste v průvodci vyplnili, je uložené</b> v tomto telefonu.</p><p class="sub" style="font-size:13px">Po výletu klepněte na „Zapsat návštěvu“ a dejte hvězdičky, tipy se tím zpřesní. V prohlížeči zvolte „Přidat na plochu“ a appka pojede i offline.</p>`,
+   `${FB()?`<div id="isyb"><button type="button" class="small" data-isync style="width:100%;margin:0">${SYS?'Zobrazit QR kód':'Nastavit sdílení'}</button></div>`:''}<p class="ihelp" style="margin-top:14px"><b>Vše, co jste v průvodci vyplnili, je uložené</b> v tomto telefonu.</p><p class="sub" style="font-size:13px">Po výletu klepněte na „Zapsat návštěvu“ a dejte hvězdičky, tipy se tím zpřesní. Tip pošlete kamarádům tlačítkem „Poslat“. V prohlížeči zvolte „Přidat na plochu“ a appka pojede i offline.</p>`,
    ()=>'']];
  const N=steps.length;
  // délka chůze: poprvé předvyplnit podle nejmladšího dítěte
@@ -100,7 +100,7 @@ function intro(i,gate){let m=document.getElementById('intro');if(!m){m=document.
   if(b.dataset.gall){const L=ints(),ks=Object.keys(iOpts(b.dataset.gall)),all=ks.every(k=>L.includes(k));ks.forEach(k=>{const j=L.indexOf(k);if(all&&j>=0)L.splice(j,1);else if(!all&&j<0)L.push(k)});b.closest('details').querySelectorAll('[data-int]').forEach(x=>x.setAttribute('aria-pressed',String(L.includes(x.dataset.int))));save();cnt();return}
   if(b.dataset.igps!=null){const v=m.querySelector('#igpsv');if(v._m){v._m.remove();v._m=null}v.textContent='Zjišťuji polohu…';try{const g=await getGPS();pr.ll=[g[0],g[1]];pr.acc=g[2];pr.lls='gps';pr.lsOk=1;save();if(sel)sel.value='';err('');homeBox()}catch(er){v.textContent=er.message}return}
   if(b.dataset.isync!=null){// QR kód rovnou v průvodci, bez odchodu do Nastavení
-   if(!SYS)syStart();m.querySelector('#isyb').innerHTML=`<p class="sub" style="font-size:14px;margin-top:0"><b>Sdílení je zapnuté.</b> Naskenujte QR kód fotoaparátem druhého telefonu. Sdílí se výlety, seznamy, sbírka, jména${HASK()?', narození dětí':''} a uložená místa, adresa domova ne.</p><div id="isyqr" aria-label="QR kód sdílení"></div><input type="text" readonly value="${esc(syCode())}" aria-label="Kód sdílení"><div class="acts" style="margin-top:8px"><button type="button" class="small" data-sy="copy">Zkopírovat kód</button>${navigator.share?'<button type="button" class="small" data-sy="share">Poslat odkaz</button>':''}</div><p class="sub" style="font-size:13px">Kód je jako klíč od domu, ukazujte ho jen lidem, se kterými chcete výlety sdílet. Najdete ho i v Nastavení → Sdílení s blízkými, kde sdílení také vypnete.</p>`;
+   if(!SYS)syStart();m.querySelector('#isyb').innerHTML=`<p class="sub" style="font-size:14px;margin-top:0"><b>Sdílení je zapnuté.</b> Naskenujte QR kód fotoaparátem druhého telefonu. Sdílí se výlety, sbírka, jména${HASK()?', narození dětí':''} a uložená místa. Adresa domova a seznamy „Na později“ a „Nezajímá“ zůstávají každému svoje.</p><div id="isyqr" aria-label="QR kód sdílení"></div><input type="text" readonly value="${esc(syCode())}" aria-label="Kód sdílení"><div class="acts" style="margin-top:8px"><button type="button" class="small" data-sy="copy">Zkopírovat kód</button>${navigator.share?'<button type="button" class="small" data-sy="share">Poslat odkaz</button>':''}</div><p class="sub" style="font-size:13px">Kód je jako klíč od domu, ukazujte ho jen lidem, se kterými chcete výlety sdílet. Najdete ho i v Nastavení → Sdílení s blízkými, kde sdílení také vypnete.</p>`;
    await syQr(m.querySelector('#isyqr'));return}
   if(b.dataset.inext!=null){if(i===0){if(!setAd())return;if(pr.grp==='party'){pr.ad=pr.ad.filter((a,j)=>!j||a.n);pr.kids=pr.kids.filter(k=>k.y||k.n);S.ask.who=HASK()?'kids':'adults';save();m.querySelector('#iads').innerHTML=adRows();m.querySelector('#ikids').innerHTML=kidRows();wireAd();wire()}}const t=check();if(t)return err(t);return intro(i+1)}
   if(b.dataset.iback!=null)return intro(i-1);
@@ -111,12 +111,16 @@ $('#introagain').onclick=()=>intro(0);
 // nenápadná připomínka na hlavní stránce, dokud uživatel průvodce nedokončí nebo ji neodmítne
 function onbHint(){const h=$('#onbhint');if(h)h.hidden=!!(S.onb||S.onbNo||S.hist.length||!S.intro||S.profile.kids.length||S.profile.grp)}
 $('#onbgo').onclick=()=>intro(0);$('#onbno').onclick=()=>{S.onbNo=1;save();onbHint()};onbHint();
-if(!S.intro){if(S.hist.length||S.profile.kids.length){S.intro=1;save()}else setTimeout(()=>intro(-1),400)}
+// tip poslaný kamarádem se ukáže jako první; úvod nebo dotaz na domov přijde až po zavření karty
+const afterTip=f=>{if(!window.KD_MISTO)return setTimeout(f,400);const id=window.KD_MISTO;
+ openShared(id).then(()=>{const m=$('#sheet');if(m.hidden)return f();const o=new MutationObserver(()=>{if(m.hidden){o.disconnect();f()}});o.observe(m,{attributes:true,attributeFilter:['hidden']})})};
+if(!S.intro){if(S.hist.length||S.profile.kids.length){S.intro=1;save()}else afterTip(()=>intro(-1))}
 // i stávající uživatelé bez domova musí domov doplnit, než appku použijí
-else if(needHome())setTimeout(()=>intro(1,true),400);
+else if(needHome())afterTip(()=>intro(1,true));
+else if(window.KD_MISTO)setTimeout(()=>openShared(window.KD_MISTO),600);
 const go=()=>{const [h,g]=location.hash.slice(1).split('/');if(h==='nast'&&g&&document.getElementById('g-'+g)){history.replaceState(null,'','#nast');show('nast');openGrp(g);return}show(['profil','hist','sbirka','data','nast'].includes(h)?h:'dnes')};
 fbar();
-window.addEventListener('hashchange',go);
+window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#misto=([^&]+)/);if(m){history.replaceState(null,'','#');openShared(decodeURIComponent(m[1]));return}go()});
 // po spuštění vždy Výlety (ne naposledy otevřená záložka); po návratu do appky po delší době taky, s čerstvými tipy
 if(location.hash&&location.hash!=='#')history.replaceState(null,'','#');go();
 {let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}if(!hid||Date.now()-hid<15*6e4)return;hid=0;
@@ -128,7 +132,7 @@ if(location.hash&&location.hash!=='#')history.replaceState(null,'','#');go();
 
 // při každém zapnutí appky (nebo po půl hodině v pozadí): odkud, jak a jak daleko dnes. Naposledy zvolené je předvybrané,
 // takže beze změny stačí jedno klepnutí; force = hned po průvodci, i když je otázka vypnutá
-function fromAsk(force){if(!force&&S.ui&&S.ui.noFromAsk)return;if(!S.intro||needHome()||document.getElementById('intro')&&!$('#intro').hidden)return;if(location.hash.length>1)return;
+function fromAsk(force){if(!force&&window.KD_MISTO){window.KD_MISTO=null;return}if(!force&&S.ui&&S.ui.noFromAsk)return;if(!S.intro||needHome()||document.getElementById('intro')&&!$('#intro').hidden)return;if(location.hash.length>1)return;
  const o=fromOpts();let k0=o[S.ask.from]?S.ask.from:'home',tr=S.ask.tr,mt=S.ask.maxt,busy=false;const d=document.createElement('div');
  const mts=IMAXT.some(([k])=>k===mt)?IMAXT:[[mt,'do '+fmt(mt)],...IMAXT];
  d.innerHTML=`<label class="f" style="margin-top:0">Odkud</label><div class="fask">${Object.entries(o).filter(([k])=>k!=='gps').map(([k,v])=>`<button type="button" class="srow" data-fa="${k}"><span class="si">${lic(k==='home'?'domov':'pin',20)}</span><span class="stx"><b>${esc(v)}</b><span>${esc(k==='home'?(S.profile.ll&&S.profile.lls!=='obec'?whereTxt(S.profile.ll).split(' · ')[0].replace(/^poblíž /,''):S.profile.addr):k==='ob'?'střed obce':savedWhere(S.profile.saved[+k.slice(1)]))}</span></span></button>`).join('')}

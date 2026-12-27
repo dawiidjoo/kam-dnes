@@ -10,11 +10,17 @@ Všechno běží v zařízení, bez AI a bez placených služeb.
   a doplní ručně ověřeným výběrem z `data/curated.json`. Výsledek je `data/places.json`.
 - **Úplný seznam** (`data/vse/*.json`) obsahuje i méně známá místa; tipy se vybírají i z nich, známější mají přednost. Stahuje ho
   `scripts/vsechna-mista.mjs` ve stejném běhu a seznam na Výletech je ukazuje ve dvou podobách: Nejblíž (všechna místa v dosahu bez ohledu na zájmy) a Nejvhodnější (jen místa, která projdou nastavením, historií a učením).
+- **Společné opravy** (`data/opravy.json`) jsou ručně ověřené otevírací doby, ceny a zázemí a místa, která už neexistují.
+  Mají přednost před staženými daty, měsíční stahování je nepřepíše a dostanou je všichni. Formát: `id místa → {oh, price, pa, web, fac, no, gone, v, z}`,
+  kde `oh` je zápis OpenStreetMap (`unknown` = pro to období nevíme), `price` cena pro 2 dospělé a 2 děti, `pa` pro jednoho dospělého,
+  `fac`/`no` písmena zázemí, která tam jsou / prokazatelně nejsou, `gone: 1` zrušené místo, `v` měsíc ověření a `z` zdroj.
+  Hlášení „Něco nesedí“ přijde e-mailem, po ověření se zapíše sem.
 - **Appka** si data uloží do telefonu. Nová data si vezme po klepnutí na
   „Aktualizovat data“ v záložce Data.
 - **Počasí** z Open-Meteo, jen když je telefon online. Offline se volí ručně.
 - **Mapa** z OpenStreetMap. S klíčem Mapy.com (tarif zdarma) turistická mapa Mapy.com.
-- **Profil, historie, sbírka** jsou jen v zařízení (localStorage). Záloha přes záložku Data.
+- **Profil, historie, sbírka** jsou jen v zařízení (localStorage). Záloha přes Nastavení → Záloha, appka ji občas připomene.
+  „Na později“ a „Nezajímá“ má každý telefon svoje, i když je propojený; společné se zapínají ve Sdílení s blízkými.
 
 ## Instalace do telefonu
 

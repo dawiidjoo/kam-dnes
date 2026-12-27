@@ -35,3 +35,10 @@ const credOk=c=>!!(c&&c[1]&&(credFree(c[1])||(c[0]&&!/^(admin|own work|own|vlast
 function credApply(data,j){if(!j||!j.m)return;CRED=j.m;for(const p of data.places||[])if(p.img&&!credOk(CRED[p.id]))delete p.img}
 // odkaz na text licence podle jejího krátkého názvu
 const licUrl=l=>{const m=/^CC (BY(?:-SA)?) (\d\.\d)(?: ([a-z]{2}))?$/i.exec(l||'');return m?`https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/${m[3]?m[3].toLowerCase()+'/':''}`:/^CC0/.test(l||'')?'https://creativecommons.org/publicdomain/zero/1.0/':''};
+
+// společné opravy (data/opravy.json): id místa → jen to, co se má změnit. Klíče: oh, price (2 dospělí a 2 děti), pa (jeden dospělý), pf, web, fac (co tam je),
+// no (co tam prokazatelně není, stejná písmena jako NEED), sez, mon, gone (místo už není), v (kdy ověřeno, RRRR-MM), z (odkud)
+let OPR={};const OPK=['oh','price','pa','pf','web','sez','mon','gone','v','no'];
+const oprav=p=>{const o=OPR[p.id];if(!o)return p;for(const k of OPK)if(k in o)p[k]=o[k];
+ if('fac' in o)p.fac=[...new Set((p.fac||'')+o.fac)].join('');if(p.no)p.fac=[...(p.fac||'')].filter(c=>!p.no.includes(c)).join('');return p};
+function opravy(data,j){if(j&&j.m)OPR=j.m;(data.places||[]).forEach(oprav)}

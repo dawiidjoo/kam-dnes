@@ -8,7 +8,7 @@ const SHELL = ['./', 'index.html', 'styles.css', 'js/start.js', 'js/katalog.js',
   'vendor/fonts/nunito-latin-900-normal.woff2', 'vendor/fonts/nunito-latin-ext-900-normal.woff2',
   'vendor/fonts/nunito-sans-latin-400-normal.woff2', 'vendor/fonts/nunito-sans-latin-ext-400-normal.woff2',
   'vendor/fonts/nunito-sans-latin-700-normal.woff2', 'vendor/fonts/nunito-sans-latin-ext-700-normal.woff2',
-  'data/places.json', 'data/foto-credits.json'];
+  'data/places.json', 'data/foto-credits.json', 'data/opravy.json'];
 const TILES = 'kamdnes-tiles', MAXTILES = 3000, PHOTOS = 'kamdnes-photos', MAXPHOTOS = 500, VSE = 'kamdnes-vse';
 
 self.addEventListener('install', e => {
@@ -49,7 +49,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin) return; // počasí, počítadlo apod. jen přímo ze sítě
   // ruční aktualizace dat (cache: 'reload') jde do sítě a uloží novou verzi
   if (r.cache === 'reload' || r.cache === 'no-store') {
-    e.respondWith(fetch(r).then(res => { if (res.ok) { const cl = res.clone(); caches.open(V).then(c => c.put(u.pathname.endsWith('places.json') ? 'data/places.json' : r, cl)); } return res; }));
+    e.respondWith(fetch(r).then(res => { if (res.ok) { const cl = res.clone(); caches.open(V).then(c => c.put((u.pathname.match(/data\/(places|opravy|foto-credits)\.json$/) || [r])[0], cl)); } return res; }));
     return;
   }
   // úplný seznam míst: vlastní mezipaměť, která přežije novou verzi appky; adresa nese datum dat (?v=), starší verze slouží jen offline

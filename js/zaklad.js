@@ -66,7 +66,7 @@ const byId=Object.fromEntries(P.map(p=>[p.id,p]));
 // místo z úplného seznamu (data/vse): má jen název, polohu a druh; zbytek (uvnitř, okruh, věk…) se vezme podle druhu
 const XTYP={};P.forEach(p=>{const k=p.t[0];if(!p.cur&&!XTYP[k])XTYP[k]={in:p.in,w:p.w,st:p.st,age:p.age,m:p.m}});
 function xpDress(p){if(p.stay==null)p.stay=60;const o=onsite(p);p.stay=Math.round((o[0]+o[1])/2+(p.w||0)*15);p.urb=p.okres==='Praha'||CITY.some(([a,b,r])=>dist(a,b,p.lat,p.lon)<r);p.fame=p.f!=null?p.f:p.wiki?1:0;return p}
-const xpMake=o=>xpDress({...DFLT,in:false,w:.5,st:true,age:0,m:'p',...XTYP[o.t[0]],...o,oh:o.oh||undefined,cur:false,q:1,x:1,un:o.n?0:1});
+const xpMake=o=>xpDress(oprav({...DFLT,in:false,w:.5,st:true,age:0,m:'p',...XTYP[o.t[0]],...o,oh:o.oh||undefined,cur:false,q:1,x:1,un:o.n?0:1}));
 // místa z úplného seznamu, která má uživatel zapsaná (výlet, na později, nezajímá, pas), se uloží k profilu, ať je appka zná hned po spuštění
 const xpKeep=()=>{const X=S.xp||{},N={};[...S.hist.map(h=>h.p),...S.wish,...S.ign,...Object.values(S.pass||{}).flatMap(o=>Object.keys(o||{}))].forEach(id=>{const p=byId[id];if(p&&p.x)N[id]={n:p.un?'':p.n,lat:p.lat,lon:p.lon,t:p.t,okres:p.okres,kraj:p.kraj,...(p.oh?{oh:p.oh}:{}),...(p.web?{web:p.web}:{})};else if(!p&&X[id])N[id]=X[id]});S.xp=N};
 const xpLoad=X=>{for(const[id,o]of Object.entries(X||{}))if(!byId[id]&&o&&Array.isArray(o.t)&&o.t.length&&o.t.every(k=>k in SUB)&&isFinite(o.lat)&&isFinite(o.lon))byId[id]=xpMake({...o,id,n:String(o.n||'')})};
@@ -116,7 +116,7 @@ const whoFix=()=>{const pr=S.profile;if(HASK()){if(S.ask.who==='adults'){if(KIN(
 // nejdelší chůze za den: při výletu rodičů bez dětí aspoň 15 km, jinak (i u lidí, co jezdí hlavně sami) přesně podle nastavení
 const WALKMAX=()=>HASK()&&ADULT()&&GRP()!=='solo'?Math.max(S.profile.walk,15):S.profile.walk;
 // ceny v datech jsou za 2 dospělé a 2 děti (= 3 dospělí); bez dětí se ukazuje cena na osobu
-const priceOf=p=>ADULT()&&p.price?Math.round(p.price/30)*10:p.price;
+const priceOf=p=>ADULT()&&p.price?p.pa||Math.round(p.price/30)*10:p.price;
 const priceTxt=p=>'asi '+priceOf(p)+' Kč'+(ADULT()?' na osobu':'');
 // stupně vstupného: hodnota je vždy v ceně pro rodinu, bez dětí je popisek na osobu
 const BUDG=()=>HASK()?[[0,'Nerozhoduje'],[1000,'Do 1 000 Kč'],[500,'Do 500 Kč'],[-1,'Jen zdarma']]:[[0,'Nerozhoduje'],[900,'Do 300 Kč'],[450,'Do 150 Kč'],[-1,'Jen zdarma']];

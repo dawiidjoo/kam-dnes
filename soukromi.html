@@ -33,7 +33,7 @@
 <p class="meta">Appka Prostěven · platné od 26. 12. 2026</p>
 <div class="toc" role="navigation" aria-label="Obsah"><a href="#soukromi">Zásady soukromí</a><a href="#podminky">Podmínky užívání</a></div>
 
-<p class="lead"><b>Krátce:</b> Prostěven je zdarma a nemá účty, přihlašování ani reklamy. Počítáme jen, kolikrát se appka otevřela a odkud lidé přišli, bez cookies a bez profilů (bod 4a). Všechno, co do appky zadáte (jména, domov, výlety, sbírka, fotky), zůstává ve vašem zařízení a provozovatel to nevidí. Když otevřete trasu v Mapy.com nebo spojení v IDOS, předá se jim výchozí a cílové místo. Když zapnete Sdílení s blízkými, odchází mezi telefony jen balík zašifrovaný přímo v telefonu, který nikdo jiný nepřečte. Tipy na výlety jsou orientační: před cestou si ověřte otevírací dobu, cenu i bezpečnost a na výletě dbejte na sebe i na ty, kdo jedou s vámi.</p>
+<p class="lead"><b>Krátce:</b> Prostěven je zdarma a nemá účty, přihlašování ani reklamy. Počítáme jen, kolikrát se appka otevřela a odkud lidé přišli, bez cookies a bez profilů (bod 4a). Všechno, co do appky zadáte (jména, domov, výlety, sbírka, fotky), zůstává ve vašem zařízení a provozovatel to nevidí. Když otevřete trasu v Mapy.com, předá se jim výchozí a cílové místo, IDOS dostane jen nejbližší obce. Když zapnete Sdílení s blízkými, odchází mezi telefony jen balík zašifrovaný přímo v telefonu, který nikdo jiný nepřečte. Tipy na výlety jsou orientační: před cestou si ověřte otevírací dobu, cenu i bezpečnost a na výletě dbejte na sebe i na ty, kdo jedou s vámi.</p>
 
 <h2 id="soukromi" class="part">Část A – Zásady soukromí</h2>
 
@@ -65,7 +65,8 @@
 <li><b>Google Firebase</b> (Google) slouží jen pro Sdílení s blízkými, pokud ho zapnete. Ukládá zašifrované balíky v datovém centru v EU, anonymní přihlášení běží v USA, viz bod 6a. <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase a soukromí</a></li>
 <li><b>Wikimedia Commons</b> (Wikimedia Foundation, USA) dodává fotky míst v náhledech. <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy" target="_blank" rel="noopener">Zásady Wikimedia</a></li>
 </ul>
-<p><b>Trasy a spojení:</b> když klepnete na trasu nebo mapu v Mapy.com, předáme v odkazu výchozí a cílové místo, tedy i polohu domova nebo vaši aktuální polohu, pokud odtud vyrážíte. IDOS dostane název výchozího a cílového místa. Bez klepnutí se nic nepředá.</p>
+<p><b>Trasy a spojení:</b> když klepnete na trasu nebo mapu v Mapy.com, předáme v odkazu výchozí a cílové místo, tedy i polohu domova nebo vaši aktuální polohu, pokud odtud vyrážíte. IDOS dostane jen název obce, která je nejblíž výchozímu a cílovému místu, den a čas. Když jsou obě místa ve stejné obci, otevře se spojení MHD v Mapách Google, které od nás dostanou jen cíl. Bez klepnutí se nic nepředá.</p>
+<p><b>Poslat tip:</b> tlačítko „Poslat“ předá název místa a odkaz na jeho kartu aplikaci, kterou si sami vyberete. V odkazu je jen kód místa, nic o vás, vašem domově ani o tom, kdy tam jedete. Kód je v části za znakem #, kterou prohlížeč na server neposílá.</p>
 <p>Ostatní odkazy (například na Wikipedii) se také otevřou až po vašem kliknutí a dál platí pravidla daného webu. Volání na tísňové a jiné linky appka spustí jen po vašem potvrzení.</p>
 
 <h2 id="pocitadlo"><span class="num">4a.</span>Počítadlo návštěv</h2>
@@ -80,7 +81,7 @@
 </ul>
 
 <h2><span class="num">5.</span>Kdy údaje dostane provozovatel</h2>
-<p>Jen když mu sami napíšete, například odpovědi z dotazníku pro testery nebo dotaz na kontaktní e-mail. Odpovědi se nikdy neodešlou samy: appka zobrazí text a vy rozhodnete, jestli ho pošlete.</p>
+<p>Jen když mu sami napíšete, například odpovědi z dotazníku pro testery, hlášení „Něco nesedí“ u místa nebo dotaz na kontaktní e-mail. Nic z toho se neodešle samo: appka připraví text a vy rozhodnete, jestli ho pošlete. Hlášení obsahuje název a kód místa, co u něj teď appka uvádí, a co do něj sami napíšete. Ověřenou opravu pak vložíme do společných dat pro všechny, bez údaje, kdo ji poslal.</p>
 <ul>
 <li><b>Jaké údaje:</b> vaše e-mailová adresa, jméno (pokud ho uvedete) a obsah zprávy.</li>
 <li><b>Proč a na jakém základě:</b> abychom vám mohli odpovědět a appku zlepšit. Právním základem je oprávněný zájem provozovatele na odpovědi a zlepšování appky (čl. 6 odst. 1 písm. f) GDPR).</li>
@@ -91,12 +92,12 @@
 
 <h2><span class="num">6.</span>Záloha a přenos souborem</h2>
 <ul>
-<li>Zálohu a soubor pro přenos vytváříte sami a sami rozhodujete, kam ho uložíte nebo komu ho pošlete. Obsahuje jména lidí v profilu, rok narození dětí, výlety, sbírku, uložená místa a fotky z dětských pasů, záloha i polohu domova.</li>
+<li>Zálohu a soubor pro přenos vytváříte sami a sami rozhodujete, kam ho uložíte nebo komu ho pošlete. Obsahuje jména lidí v profilu, rok narození dětí, výlety, seznamy, sbírku, uložená místa a fotky z dětských pasů, záloha i polohu domova.</li>
 <li>S heslem je soubor zašifrovaný (AES-GCM) a bez hesla ho nikdo nepřečte. Heslo se nikam neukládá a nejde obnovit. Pokud máte v pasech fotky, appka soubor bez hesla nevytvoří.</li>
 </ul>
 
 <h2><span class="num">6a.</span>Sdílení s blízkými (synchronizace)</h2>
-<p>Funkce je dobrovolná a zapnete ji v <b>Nastavení → Sdílení s blízkými</b>. Propojené telefony si pak samy vyměňují výlety, seznamy, sbírku, smajlíky z dětských pasů, jména lidí v profilu, rok a měsíc narození dětí a uložená místa (například chatu). Fotky z dětských pasů a adresa domova se nesdílejí.</p>
+<p>Funkce je dobrovolná a zapnete ji v <b>Nastavení → Sdílení s blízkými</b>. Propojené telefony si pak samy vyměňují výlety, sbírku, smajlíky z dětských pasů, jména lidí v profilu, rok a měsíc narození dětí a uložená místa (například chatu). Fotky z dětských pasů a adresa domova se nesdílejí. Seznamy „Na později“ a „Nezajímá“ zůstávají každému svoje a z telefonu neodcházejí, pokud je sami nezapnete jako společné.</p>
 <ul>
 <li><b>Šifrování v telefonu:</b> balík se zašifruje přímo v telefonu (AES-GCM, klíč 256 bitů). Klíč je součástí kódu sdílení (QR kódu) a nikdy se neodesílá na server. Bez něj obsah nepřečte provozovatel, Google ani nikdo jiný. Kód proto ukazujte jen lidem, se kterými chcete výlety sdílet. Kdo kód má, vidí i jména a roky narození, které ostatní do appky zadali.</li>
 <li><b>Co se ukládá na serveru:</b> zašifrovaný balík, náhodné označení skupiny a telefonu, čas poslední změny a anonymní identifikátor přihlášení Firebase (bez jména, e-mailu či telefonu). Google jako každá služba vidí IP adresu zařízení.</li>
@@ -124,7 +125,7 @@
 
 <h2><span class="num">11.</span>Tipy jsou orientační</h2>
 <ul>
-<li>Údaje o místech pocházejí hlavně z OpenStreetMap, Wikidat a Wikipedie, které tvoří dobrovolníci, a doplňují je veřejně uvedené údaje z oficiálních webů míst. Appka je zpracovává automaticky a obnovuje zhruba jednou měsíčně. Mohou být neúplné, zastaralé nebo chybné.</li>
+<li>Údaje o místech pocházejí hlavně z OpenStreetMap, Wikidat a Wikipedie, které tvoří dobrovolníci, a doplňují je veřejně uvedené údaje z oficiálních webů míst. Appka je zpracovává automaticky a obnovuje zhruba jednou měsíčně. U části nejnavštěvovanějších míst jsme otevírací dobu a vstupné dohledali ručně, u místa je pak měsíc ověření. Údaje mohou být neúplné, zastaralé nebo chybné.</li>
 <li>Otevírací doby, vstupné, zázemí, časy cesty, počasí i vhodnost pro děti jsou jen odhad. Před cestou si je ověřte u provozovatele místa.</li>
 <li>Appka nepozná aktuální stav terénu, uzavírky, nebezpečí ani to, jestli místo zvládnete právě vy a lidé, kteří jedou s vámi. Na výletě se řiďte vlastním úsudkem, místním značením a pokyny, dbejte na bezpečnost a za děti, které jedou s vámi, odpovídáte vy. Když jdete sami, řekněte někomu, kam jdete a kdy se vrátíte.</li>
 <li>Místa jsme na místě neprověřovali. U vody, skal, jeskyní, zřícenin a rozhleden hrozí úraz, děti mějte stále na dohled. U studánek a zdrojů pitné vody ověřte na místě, že je voda pitná.</li>
@@ -143,13 +144,13 @@
 <li>Data o místech: © přispěvatelé <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, licence <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL 1.0</a>. Databáze míst, kterou appka používá, je jako odvozené dílo dostupná pod stejnou licencí ODbL v souboru <a href="data/places.json">data/places.json</a>. Licence ODbL se nevztahuje na popisy z Wikipedie (CC BY-SA 4.0) ani na čísla a názvy turistických známek, k nimž mají práva jejich vydavatelé.</li>
 <li>Doplňující údaje: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0) a počty zobrazení článků Wikipedie (Wikimedia Foundation).</li>
 <li>Krátké popisy míst označené „Wikipedie“ jsou úvody článků z <a href="https://cs.wikipedia.org" target="_blank" rel="noopener">české Wikipedie</a>, zkrácené, pod licencí <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Autoři jsou uvedeni v historii daného článku, na který appka u místa odkazuje.</li>
-<li>Otevírací doby a vstupné u části míst pocházejí z veřejně uvedených údajů na oficiálních webech daných míst. Jde o fakta, appka z webů nepřebírá texty ani obrázky.</li>
+<li>Otevírací doby a vstupné u části míst pocházejí z veřejně uvedených údajů na oficiálních webech daných míst, případně na turistických portálech prague.eu, Kudy z nudy a BRNO iD. Jde o fakta, appka z webů nepřebírá texty ani obrázky.</li>
 <li>Turistické známky: čísla a polohy podle <a href="https://www.turisticke-znamky.cz" target="_blank" rel="noopener">turisticke-znamky.cz</a>. Turistické známky jsou ochranná známka jejich vydavatele, appka s ním není nijak spojena.</li>
 <li>Mapové podklady: © přispěvatelé OpenStreetMap, případně © Seznam.cz, a.s. (Mapy.com).</li>
 <li>Fotky míst: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. U fotek je uveden autor a licence, po zvětšení i odkaz na stránku fotky a text licence. Náhledy jsou zmenšené a místy oříznuté. Fotky, u kterých autora nebo licenci neznáme, appka nezobrazuje.</li>
 <li>Počasí: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</li>
 <li>Písma Baloo 2, Nunito a Nunito Sans (SIL Open Font License), mapová knihovna Leaflet (BSD), knihovna pro QR kódy od Kazuhika Araseho (MIT).</li>
-<li>Název, logo a vzhled appky patří provozovateli. Odkazy na jiné služby (Mapy.com, IDOS, Kudy z nudy, Wikipedie) neznamenají, že s nimi appka spolupracuje.</li>
+<li>Název, logo a vzhled appky patří provozovateli. Odkazy na jiné služby (Mapy.com, IDOS, Mapy Google, Kudy z nudy, Wikipedie) neznamenají, že s nimi appka spolupracuje.</li>
 </ul>
 
 <h2><span class="num">15.</span>Změny a rozhodné právo</h2>

@@ -50,7 +50,7 @@ function score(p,ll,closedOut){
  if(t==null)return null;
  const no=(w,c)=>{closedOut&&closedOut.push([p,w,t,c]);return null};
  // Nezajímá a Dnes ne: v nabídce vůbec nejsou, ani po výběru skupiny; najít je jde podle názvu a vrátit z karty nebo z Moje místa
- if(S.ign.includes(p.id)||S.snooze[p.id]&&S.snooze[p.id]>=iso(day()))return null;
+ if(p.gone||S.ign.includes(p.id)||S.snooze[p.id]&&S.snooze[p.id]>=iso(day()))return null;
  // bez zvolené skupiny platí zájmy z nastavení: druhy míst, které nebaví, se nenabízí (kromě seznamu Na později)
  const out=outInt(p);
  if(!kind&&!ANYK&&out&&IK().length>=3&&!S.wish.includes(p.id)){if(a.maxt==null||t<=a.maxt)REJ.int++;return null}
@@ -100,8 +100,8 @@ function score(p,ll,closedOut){
  if(p.climb>=150&&young<6)add(-8,'stoupání '+p.climb+' m');
  if(!p.st&&kocar())add(-20,'s kočárkem obtížné');
  if(ADULT()&&p.t.some(k=>KIDONLY.has(k))&&p.t.every(k=>KIDONLY.has(k)||SUBCAT[k]==='jidlo')&&!IK().some(k=>p.t.includes(k)))add(-18,'spíš pro děti');
- // potřeby: u míst s údaji o vybavení chybějící věc výrazně ubírá, u míst bez údajů jen trochu (nevíme)
- const fk=p.cur||!!p.fac,miss=fk?pr.needs.filter(n=>!p.fac.includes(n)):[],unk=fk?0:pr.needs.length,ok=pr.needs.filter(n=>p.fac.includes(n));
+ // potřeby: co tam prokazatelně není, výrazně ubírá; co nevíme, jen trochu
+ const miss=pr.needs.filter(n=>needSt(p,n)<0),unk=pr.needs.filter(n=>needSt(p,n)===0).length,ok=pr.needs.filter(n=>p.fac.includes(n));
  if(unk)add(-3*unk,null,'zázemí, které potřebujete, neznáme');
  if(ok.length)add(4*ok.length,'je tu '+ok.map(n=>NEED[n].toLowerCase()).join(', '));
  if(miss.length)add(-10*miss.length,'chybí '+miss.map(n=>NEED[n].toLowerCase()).join(', '));
