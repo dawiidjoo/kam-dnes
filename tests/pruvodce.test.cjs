@@ -21,7 +21,7 @@ async function boot(state){
  for(const f of ['vendor/leaflet/leaflet.js','config.js','stack.js'])w.eval(fs.readFileSync(A+f,'utf8'));
  w.eval(src+'\nwindow.__S=()=>S;window.__x=c=>eval(c);');await sl(2000);
  return {w,doc:w.document,S:w.__S,x:w.__x,err}}
-const base=(pr={},o={})=>({intro:1,onbNo:1,ui:{noFromAsk:1},v:5,profile:{kids:[],addr:'Praha 4 – Chodov',lls:'pin',ll:[50.031,14.491],saved:[],walk:5,stroller:false,needs:[],budget:0,ints:['zoo','hrady','zamky','vrcholy'],...pr},hist:[],wish:[],ign:[],snooze:{},znn:[],zn:[],pass:{},data:{last:null},ask:{hrs:6,maxt:60,tr:'car',mood:'p',mode:'any',wx:'cloud',env:'auto',cats:[],from:'home',when:'today',multi:'one',znf:'any',vibe:'any',subs:[]},...o});
+const base=(pr={},o={})=>({intro:1,onbNo:1,ui:{noFromAsk:1,so:'fit'},v:5,profile:{kids:[],addr:'Praha 4 – Chodov',lls:'pin',ll:[50.031,14.491],saved:[],walk:5,stroller:false,needs:[],budget:0,ints:['zoo','hrady','zamky','vrcholy'],...pr},hist:[],wish:[],ign:[],snooze:{},znn:[],zn:[],pass:{},data:{last:null},ask:{hrs:6,maxt:60,tr:'car',mood:'p',mode:'any',wx:'cloud',env:'auto',cats:[],from:'home',when:'today',multi:'one',znf:'any',vibe:'any',subs:[]},...o});
 const kid={n:'Ema',y:2022,m:0};
 const vis=el=>{for(let e=el;e&&e.nodeType===1;e=e.parentElement)if(e.hidden||(e.classList.contains('konly')&&el.ownerDocument.body.classList.contains('nokids')))return false;return true};
 
@@ -53,7 +53,7 @@ test('nový člověk sám: žádné otázky na děti ani dopravu, po průvodci s
  sh.querySelector('[data-ftr=pt]').click();sh.querySelector('[data-fmt="90"]').click();assert.strictEqual(S().ask.tr,'car','platí až po potvrzení');
  sh.querySelector('[data-fgo]').click();await sl(900);
  assert.ok(sh.hidden);assert.strictEqual(S().ask.tr,'pt');assert.strictEqual(S().ask.maxt,90);
- assert.match(doc.querySelector('.hsum').textContent,/sólo.*vlak.*1,5 h|sólo.*vlak/i);assert.ok(doc.querySelectorAll('.hcard').length>2,'má tipy');assert.deepStrictEqual(err,[]);
+ assert.match(doc.querySelector('[data-fp=way]').textContent,/Vlak.*1\s?h.30/);assert.ok(doc.querySelectorAll('.hcard').length>2,'má tipy');assert.deepStrictEqual(err,[]);
 });
 
 test('skupina: dospělý i dítě s měsícem a rokem, nápověda, prázdné řádky nevadí',async()=>{

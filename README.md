@@ -9,7 +9,7 @@ Všechno běží v zařízení, bez AI a bez placených služeb.
 - **Místa** se jednou měsíčně stáhnou z OpenStreetMap (GitHub Actions, zdarma)
   a doplní ručně ověřeným výběrem z `data/curated.json`. Výsledek je `data/places.json`.
 - **Úplný seznam** (`data/vse/*.json`) obsahuje i méně známá místa; tipy se vybírají i z nich, známější mají přednost. Stahuje ho
-  `scripts/vsechna-mista.mjs` ve stejném běhu a celý ho ukazuje část „Vyberte si sami“ na Výletech, bez filtru zájmů.
+  `scripts/vsechna-mista.mjs` ve stejném běhu a seznam na Výletech je ukazuje ve dvou podobách: Nejblíž (všechna místa v dosahu bez ohledu na zájmy) a Nejvhodnější (jen místa, která projdou nastavením, historií a učením).
 - **Appka** si data uloží do telefonu. Nová data si vezme po klepnutí na
   „Aktualizovat data“ v záložce Data.
 - **Počasí** z Open-Meteo, jen když je telefon online. Offline se volí ručně.

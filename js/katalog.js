@@ -11,7 +11,9 @@ const GCOL={priroda:'#4f8a5b',vyhledy:'#4a7ea1',kultura:'#9a6548',zabava:'#7768a
 const IP={priroda:'<path d="M12 3l6 9h-4l4 6H6l4-6H6z"/><path d="M12 18v3"/>',vyhledy:'<path d="M9 21l3-16 3 16"/><path d="M10 15h4M10.8 10h2.4"/><path d="M8 5h8"/>',kultura:'<path d="M4 21V8h3v3h2V8h6v3h2V8h3v13z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>',zabava:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5l-5.3 2.9 1.2-6-4.5-4.1 6-.7z"/>',zvirata:'<circle cx="7" cy="10" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="17" cy="10" r="1.8"/><path d="M8 18c0-3 2-5 4-5s4 2 4 5c0 2-8 2-8 0z"/>',jidlo:'<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2M8 3v3M11 3v3"/>'};
 const ico=(c,z=24)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[c]}</svg>`;
 const ENV={auto:'Podle počasí',out:'Raději venku',in:'Raději uvnitř',any:'Je mi to jedno'};
-const MOOD={a:'Aktivní',p:'Pohodová',z:'Zvídavá',d:'Dobrodružná'};
+// jaký výlet dnes chcete: jen dobrovolná volba, bez ní (n) nedává žádné body; MOODW = důvod na kartě
+const MOOD={n:'Nerozhoduje',p:'V klidu',a:'Rozhýbat se',z:'Něco se dozvědět',d:'Dobrodružství'};
+const MOODW={p:'klidný výlet, jak chcete',a:'rozhýbete se, jak chcete',z:'něco se tu dozvíte, jak chcete',d:'dobrodružství, jak chcete'};
 const TR={car:'Auto',pt:'Vlak / bus',bike:'Kolo',walk:'Pěšky'};
 const MODE={new:'Něco nového',old:'Osvědčené',any:'Je mi to jedno'};
 const WX={fc:'Podle předpovědi',sun:'Slunečno',cloud:'Zataženo',rain:'Prší'};

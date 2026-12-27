@@ -44,80 +44,63 @@
 <main class="wrap">
 <section id="v-dnes">
 <div class="note onb" id="onbhint" hidden><span>Nastavte appku podle sebe: s kým jezdíte, odkud a co vás baví. Zabere to dvě minuty, zatím doporučujeme všechny druhy míst.</span><span class="row2"><button type="button" class="small" id="onbno">Teď ne</button><button type="button" class="go" id="onbgo">Nastavit</button></span></div>
-<div id="home" hidden></div>
-<section id="v-okoli" class="card">
-<div class="okh"><h2>Vyberte si sami<button type="button" class="inf" data-infot="Vyberte si sami" data-infoh="Klepněte na druh a uvidíte všechna taková místa v okolí, která známe z OpenStreetMap. Vaše zájmy, vstupné ani otevírací doba je tady neskrývají.<br><br>Tipy nahoře vybíráme ze stejných míst, ale podle vašich zájmů, času a počasí. Místa, o kterých víme víc, mají přednost.<br><br>Když tu něco chybí, není to zatím zakreslené v OpenStreetMap." aria-label="Nápověda">i</button></h2><button type="button" class="linkb" id="okx" data-okx hidden>Skrýt</button></div>
-<p class="sub okp">Všechna místa v okolí podle druhu, bez ohledu na vaše zájmy.</p>
-<div class="chips okch" id="okcat" role="group" aria-label="Skupina míst"></div>
-<div id="okbody" hidden>
-<div class="okbox">
-<div class="chips okch oksubs" id="oksub" role="group" aria-label="Druh míst"></div>
-<div class="chips okch" id="okrad" role="group" aria-label="Okruh"></div>
-<div class="okfr"><span>Kolem: <span id="okfrom"></span></span><button type="button" class="linkb" data-okgps>Kde jsem teď</button><button type="button" class="linkb" data-okhome>Odkud vyrážím</button></div>
-<p class="sub" id="okerr" style="color:var(--neg)" hidden></p>
-<div class="okob"><input type="text" id="okobec" placeholder="Jiná obec, třeba Dobříš" aria-label="Hledat kolem jiné obce"></div>
-</div>
-<div class="mapbox okmap"><div id="omap" role="region" aria-label="Mapa míst v okolí"></div><div class="mapnote" id="okmn"></div></div>
-<div class="okbar"><h3 id="okhead" aria-live="polite"></h3><div class="chips okch" id="okso" role="group" aria-label="Řazení"></div></div>
-<input type="search" id="okq" placeholder="Hledat v seznamu podle názvu" aria-label="Hledat v seznamu podle názvu" autocomplete="off">
-<div id="oknote"></div>
-<div id="oklist" class="qlist"></div>
-</div>
-</section>
-<div id="home2" hidden></div>
-<div class="grid">
-<form class="card" id="ask">
-<div class="h2row"><h2>Kam vyrazit?</h2><div class="chips seg konly" id="who" role="group" aria-label="Kdo jede"></div></div>
-<div id="presw" class="po"><div class="chips" id="presets"></div></div>
-<label class="f po">Kdy</label>
-<div class="chips po" id="when"></div>
-<input type="date" class="po" id="wdate" style="margin-top:8px" hidden>
-<label class="f po" for="atr">V kolik vyrážíte</label>
-<div class="val po" id="atv"></div>
-<input type="range" class="po" id="atr" min="0" max="61" step="1" aria-label="Čas odjezdu">
-<label class="f po" for="hrs">Kolik máte času</label>
-<div class="val po" id="hrsv"></div>
-<input type="range" class="po" id="hrs" min="2" max="12" step="1">
-<label class="f">Jak pojedete</label>
-<div class="chips" id="tr"></div>
-<label class="f po">Na co máte chuť</label>
-<div class="chips po" id="cats"></div>
-<div id="subsw" class="po" hidden><div class="sub" style="font-size:13px;margin:8px 0 4px">Jen něco konkrétního? (nevybráno = vše ze skupiny)</div><div class="chips" id="subs"></div></div>
-<details class="more"><summary>Upřesnit: odkud, kam se vám chce, nálada, počasí…</summary>
-<label class="f">Odkud</label>
-<div class="chips" id="from"></div>
+<div class="card tipb">
+<form id="ask">
+<div class="fbar" id="fbar"></div>
+<div class="fpan" data-fpan="from" hidden>
+<div class="chips" id="from" role="group" aria-label="Odkud vyrážíte"></div>
+<div class="fob"><input type="text" id="fobec" placeholder="Jiná obec, třeba Dobříš" aria-label="Vyrazit z jiné obce"></div>
 <div class="sub" id="fromv" style="font-size:13px;margin-top:6px"></div>
-<label class="f po">Kam se vám chce</label>
-<div class="chips po" id="vibe"></div>
-<label class="f" for="maxt">Nejdéle na cestu tam</label>
+</div>
+<div class="fpan" data-fpan="when" hidden>
+<div class="chips" id="when" role="group" aria-label="Kdy"></div>
+<input type="date" id="wdate" style="margin-top:8px" aria-label="Datum" hidden>
+</div>
+<div class="fpan" data-fpan="time" hidden>
+<label class="f">Od kdy do kdy můžete být pryč<button type="button" class="inf" data-infot="Čas" data-infoh="" data-infw="time" aria-label="Nápověda: Čas">i</button></label>
+<div class="winui"></div>
+</div>
+<div class="fpan" data-fpan="way" hidden>
+<div class="chips" id="tr" role="group" aria-label="Jak pojedete"></div>
+<label class="f" for="maxt">Nejdéle na cestu tam<button type="button" class="inf" data-infot="Nejdéle na cestu tam" data-infoh="Jak dlouho chcete nejvýš jet jedním směrem. Vzdálenější místa se neukážou. Časy cesty jsou odhad." aria-label="Nápověda: Nejdéle na cestu tam">i</button></label>
 <div class="val" id="maxtv"></div>
 <input type="range" id="maxt" min="0" max="7" step="1">
-<label class="f po">Nálada</label>
-<div class="chips po" id="mood"></div>
-<label class="f po">Nové, nebo osvědčené</label>
-<div class="chips po" id="mode"></div>
-<label class="f po" id="wxl">Počasí</label>
-<div class="chips po" id="wx"></div>
-<label class="f po">Kde chcete být</label>
-<div class="chips po" id="env"></div>
-<label class="f po">Kolik míst</label>
-<div class="chips po" id="multi"></div>
-<label class="f po">Turistické známky</label>
-<div class="chips po" id="znf"></div>
-<div class="foot po" style="margin-top:14px">Offline volíte počasí ručně. Když je appka online, vezme si předpověď z Open-Meteo.</div>
-</details>
-<button class="go" type="submit" id="askgo">Najít výlety</button>
-<button class="go2 po" type="button" id="nearb"><svg class="lic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg> Všechna místa v okolí</button>
-<button type="button" class="linkb po" id="psave" style="margin-top:10px">☆ Uložit toto zadání jako oblíbené</button>
+</div>
+<div class="fpan" data-fpan="who" hidden><label class="f">Kdo dnes jede<button type="button" class="inf" data-infot="Kdo jede" data-infoh="" data-infw="who" aria-label="Nápověda: Kdo jede">i</button></label>
+<div class="whoui"></div></div>
+<div class="fpan" data-fpan="more" hidden>
+<div id="presw"><div class="chips" id="presets"></div></div>
+<label class="f">Kam se vám chce<button type="button" class="inf" data-infot="Kam se vám chce" data-infoh="<b>Pryč z města</b> ukáže jen místa mimo město.<br><br><b>Skryté klenoty</b> vynechají město i hodně známá místa a dají přednost těm, kde bývá víc klidu.<br><br><b>Klidně ve městě</b> dá přednost místům ve městech." aria-label="Nápověda: Kam se vám chce">i</button></label>
+<div class="chips" id="vibe"></div>
+<label class="f">Jaký výlet dnes chcete<button type="button" class="inf" data-infot="Jaký výlet dnes chcete" data-infoh="Dobrovolná volba jen pro dnešek. Místům, která se k ní hodí, přidá body, ostatní nezmizí.<br><br><b>V klidu</b>: pohodová místa bez spěchu.<br><b>Rozhýbat se</b>: místa, kde se projdete nebo vyřádíte.<br><b>Něco se dozvědět</b>: památky, muzea a zajímavosti.<br><b>Dobrodružství</b>: místa, kde čeká něco nevšedního." aria-label="Nápověda: Jaký výlet dnes chcete">i</button></label>
+<div class="chips" id="mood"></div>
+<label class="f">Nové, nebo osvědčené<button type="button" class="inf" data-infot="Nové, nebo osvědčené" data-infoh="<b>Něco nového</b> dá přednost místům, kde podle zapsaných výletů ještě nemáte návštěvu.<br><br><b>Osvědčené</b> dá přednost místům, která jste hodnotili dobře a dlouho jste tam nebyli." aria-label="Nápověda: Nové, nebo osvědčené">i</button></label>
+<div class="chips" id="mode"></div>
+<label class="f" id="wxl">Počasí</label>
+<div class="chips" id="wx"></div>
+<label class="f">Kde chcete být<button type="button" class="inf" data-infot="Kde chcete být" data-infoh="<b>Podle počasí</b> za deště doporučí místa pod střechou, za sluníčka spíš venku.<br><br><b>Raději venku</b> a <b>Raději uvnitř</b> platí bez ohledu na počasí." aria-label="Nápověda: Kde chcete být">i</button></label>
+<div class="chips" id="env"></div>
+<label class="f">Kolik míst<button type="button" class="inf" data-infot="Kolik míst" data-infoh="<b>Jedno místo</b>: jeden cíl a zpátky.<br><br><b>Klidně dvě</b>: k cíli přidáme druhé místo, které se do vašeho času ještě vejde.<br><br><b>Pěší okruh</b>: procházka, která spojí několik míst a vrátí se na začátek." aria-label="Nápověda: Kolik míst">i</button></label>
+<div class="chips" id="multi"></div>
+<label class="f">Turistické známky<button type="button" class="inf" data-infot="Turistické známky" data-infoh="<b>Jen kde ještě nemám známku</b> ukáže jen místa s turistickou známkou, kterou nemáte zapsanou ve Sbírce." aria-label="Nápověda: Turistické známky">i</button></label>
+<div class="chips" id="znf"></div>
+<div class="foot" style="margin-top:14px">Offline volíte počasí ručně. Když je appka online, vezme si předpověď z Open-Meteo.</div>
+<button type="button" class="linkb" id="psave" style="margin-top:10px">☆ Uložit tyto volby jako oblíbené</button>
+</div>
+<div class="fcat"><div class="fcath"><b>Na co máte chuť</b><button type="button" class="inf" data-infot="Na co máte chuť" data-infoh="<b>Moje zájmy</b> doporučí jen druhy míst, které máte v nastavení. Když vyberete skupinu nebo druh, třeba Cukrárny a kavárny, doporučení i seznam se omezí na ně.<br><br><b>Nejblíž</b> v seznamu dole ukazuje opravdu všechna místa, která v dosahu známe, od nejbližšího. Vaše zájmy je neomezují, jen u karty uvidíte, když se vám místo nehodí.<br><br><b>Nejvhodnější</b> vybírá a řadí podle vašich zájmů, limitů, hodnocení, navštívených míst a toho, co se appka naučila. Místa označená „Nezajímá“ nejsou nikde." aria-label="Nápověda">i</button><button type="button" class="linkb" data-freset hidden>Zrušit volby</button></div>
+<div class="chips" id="cats" role="group" aria-label="Skupina míst"></div>
+<div id="subsw" hidden><div class="chips" id="subs" role="group" aria-label="Druh míst"></div></div></div>
+<p class="fprof" id="fprof"></p>
 </form>
-<div>
-<div class="mapbox"><div id="map" role="region" aria-label="Mapa s doporučenými výlety"></div><div class="mapnote" id="mapnote"></div></div><div class="hmstrip" id="hmstrip"></div>
-<div class="mapbar"><button type="button" class="small" id="maptog">Skrýt mapu</button><input type="search" id="q" placeholder="Hledat místo podle názvu" aria-label="Hledat místo podle názvu" autocomplete="off"><button type="button" class="small" id="allp">Známější místa na mapě</button></div>
+<div id="home"></div>
+</div>
+<div id="home2"></div>
+<div class="lbar" id="lbar"><h2 id="lhead" aria-live="polite"></h2><div class="lctl"><div class="chips seg" id="lso" role="group" aria-label="Řazení"></div><div class="chips seg" id="lview" role="group" aria-label="Zobrazení"></div></div></div>
+<div id="mapw" hidden><div class="mapbox"><div id="map" role="region" aria-label="Mapa s doporučenými výlety"></div><div class="mapnote" id="mapnote"></div></div><div class="hmstrip" id="hmstrip"></div>
+<button type="button" class="small" id="allp">Známější místa v celé ČR</button></div>
+<div class="mapbar"><input type="search" id="q" placeholder="Hledat místo podle názvu" aria-label="Hledat místo podle názvu" autocomplete="off"></div>
 <div id="qlist" class="qlist"></div>
-<div class="res" id="qres"></div>
 <div class="res" id="res"></div>
-</div>
-</div>
 </section>
 
 <section id="v-nast" hidden>
@@ -137,7 +120,7 @@
 <input type="checkbox" id="kidlearn" hidden>
 <section class="fgrp"><h3>Čas cesty</h3><div class="hint" id="tfv"></div></section>
 </div></div>
-<div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div><label class="f">Hlavní obrazovka</label><div class="chips" id="hmode"></div><p class="sub" style="font-size:13px">Nová: velké fotky a řádky tipů, formulář pod „Upravit“. Původní: formulář a seznam.</p></div></div>
+<div class="spage" id="g-vzhled" data-t="Vzhled" data-s="motiv, světlý nebo tmavý" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Vzhled</h2></div><div class="sbody"><label class="f">Motiv</label><div class="themes" id="themes"></div><label class="f">Světlý nebo tmavý</label><div class="chips" id="tmode"></div></div></div>
 <div class="spage" id="g-rodina" data-t="Kdo jezdí" data-s="vy, spolucestující, děti" hidden><div class="sback"><button type="button" class="linkb" data-sback>‹ Nastavení</button><h2>Kdo jezdí</h2></div><div class="sbody">
 <section class="fgrp"><h3>Nejčastěji jezdím</h3><div class="chips" id="grp"></div></section>
 <section class="fgrp"><h3>Dospělí</h3><p class="sub" style="font-size:13px;margin:0 0 8px">Vy a lidé, se kterými jezdíte: partner, kamarádi, prarodiče. Nepovinné. Každý má ve Sbírce svou úroveň, a když zadáte aspoň dva, u každého výletu vyberete, kdo jel.</p><div id="ads"></div><button class="small" id="addad" type="button">+ Přidat dospělého</button></section>

@@ -77,7 +77,7 @@ const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
 const DEF={profile:{kids:[],addr:'Praha 1 – Staré Město',ll:null,saved:[],walk:5,stroller:false,needs:['w'],budget:0,ints:[]},
 hist:[],
 wish:[],ign:[],snooze:{},znn:[],znd:{},zn:[],zncount:0,pass:{},gps:null,
-ask:{at:'now',hrs:6,maxt:null,tr:'car',mood:'p',mode:'any',wx:'fc',env:'auto',cats:[],from:'home',when:'today',date:'',multi:'one',znf:'any',vibe:'any',subs:[]},
+ask:{at:'now',hrs:12,win:'c',wa:0,off:[],maxt:null,tr:'car',mood:'n',mode:'any',wx:'fc',env:'auto',cats:[],from:'home',when:'today',date:'',multi:'one',znf:'any',vibe:'any',subs:[]},
 data:{last:null},v:5};
 let S;
 try{S=JSON.parse(localStorage.getItem('kamdnes.app'))}catch(e){}
@@ -87,7 +87,7 @@ if(S.v<5&&S.profile.ints.includes('vyhlidky'))S.profile.ints.push('vrcholy');
 if(S.v<4){S.profile.ints=[...new Set(S.profile.ints.map(k=>({louky:'lesy',zriceniny:'hrady',podzemi:'technika'})[k]||k))].filter(k=>k in SUB);S.v=4}
 if(S.v<5){S.profile.ints=[...new Set(S.profile.ints)].filter(k=>k in SUB);S.v=5}
 // kdo jede: s dětmi / bez dětí (vlastní zájmy pro výlety dospělých)
-if(!S.profile.intsA)S.profile.intsA=[];if(!S.ask.who)S.ask.who='kids';
+if(!S.profile.intsA)S.profile.intsA=[];if(!S.ask.who)S.ask.who='kids';if(!Array.isArray(S.ask.off))S.ask.off=[];
 const ADULT=()=>S.ask.who==='adults';
 // s kým uživatel nejčastěji jezdí: solo / party (S.profile.grp z průvodce, jinak odhad z profilu); děti pozná appka podle profilu (HASK)
 const HASK=()=>S.profile.kids.length>0;
@@ -106,7 +106,11 @@ const catOpts=(c,sel=[])=>Object.fromEntries(Object.entries(CAT[c][1]).filter(([
 // zázemí na výběr: přebalovák a hřiště jen s dětmi (nebo když už jsou zvolené)
 const needOpts=()=>Object.fromEntries(Object.entries(NEED).filter(([k,v])=>HASK()||!/Přebalovák|Hřiště/.test(v)||S.profile.needs.includes(k)));
 // bez dětí v profilu platí vždy režim „bez dětí“; zájmy se převezmou, ať se výběr neztratí
-const whoFix=()=>{const pr=S.profile;if(!HASK()&&S.ask.who!=='adults'){S.ask.who='adults';if(pr.intsA.length<3)pr.intsA=[...pr.ints]}
+// kdo jede: S.ask.off = kdo je z výběru vynechaný (k:jméno dítěte, a:jméno dospělého), nově přidaní tak jedou sami od sebe
+const KEYK=(k,i)=>'k:'+(k.n||'#'+i),KIN=()=>S.profile.kids.filter((k,i)=>!S.ask.off.includes(KEYK(k,i)));
+const KOFF=on=>{S.ask.off=S.ask.off.filter(x=>!x.startsWith('k:')).concat(on?[]:S.profile.kids.map(KEYK))};
+const whoFix=()=>{const pr=S.profile;if(HASK()){if(S.ask.who==='adults'){if(KIN().length)KOFF(false)}else if(!KIN().length)KOFF(true)}else KOFF(true);
+ if(!HASK()&&S.ask.who!=='adults'){S.ask.who='adults';if(pr.intsA.length<3)pr.intsA=[...pr.ints]}
  if(HASK()&&S.ask.who==='kids'&&pr.ints.length<3&&pr.intsA.length>=3)pr.ints=[...pr.intsA];
  if(HASK()&&pr.walk>15)pr.walk=15};
 // nejdelší chůze za den: při výletu rodičů bez dětí aspoň 15 km, jinak (i u lidí, co jezdí hlavně sami) přesně podle nastavení
@@ -136,19 +140,28 @@ const dwYear=y=>{y=+y;if(yearOnly(y))return {d:y+'-07-01',dy:1};const t=iso(new 
 const birthMin=()=>{const y=S.profile.kids.filter(k=>k.y).map(k=>k.y);return y.length?Math.min(...y):null};
 const hFam=h=>{if(h.w)return h.w==='fam';if(!S.profile.kids.length||!hKnown(h))return false;const b=birthMin();return b==null||+String(h.d).slice(0,4)>=b};
 // dospělí v profilu (nepovinné jen jména); h.ka = kdo z dospělých na výletě byl (chybí = všichni)
+const AIN=()=>AD().filter(n=>!S.ask.off.includes('a:'+n));
+// komu zapsat návštěvu, když nejeli všichni (jen lidé se jménem)
+const hWho=()=>{const o={w:ADULT()?'me':'fam'},a=AIN(),k=KIN().filter(x=>x.n).map(x=>x.n);if(a.length&&a.length<AD().length)o.ka=a;if(o.w==='fam'&&k.length&&KIN().length<S.profile.kids.length)o.kk=k;return o};
 const AD=()=>(S.profile.ad||[]).filter(a=>a.n).map(a=>a.n);
 const adHas=(n,h)=>!h.ka||h.ka.includes(n);
 // h.kk = jména dětí, které na výletě byly (chybí = všechny děti)
 const kidHas=(k,h)=>hFam(h)&&(!h.kk||h.kk.includes(k.n))&&(!k.y||!hKnown(h)||String(h.d)>=k.y+'-'+String(k.m||1).padStart(2,'0'));
 kidsFix();whoFix();budFix();kidsUI();if(!S.fam)S.fam={t:Date.now(),str:0,wk:0};
-// doporučení appky vs. vlastní výlet: doporučení berou jen základ (kdo, doprava, odkud, max. cesta), zbytek zadání patří vlastnímu výletu
-const PLANK=['when','date','at','hrs','cats','subs','vibe','mood','mode','wx','env','multi','znf'];
+// jednorázové volby: platí chvíli (4 hodiny, nejdéle do půlnoci nebo do data výletu), pak se appka vrátí k výchozím.
+// Kdo jede, odkud, jak a jak daleko zůstává, dokud to uživatel nezmění.
+const PLANK=['when','date','cats','subs','vibe','mood','mode','wx','env','multi','znf'];
 const clo=x=>JSON.parse(JSON.stringify(x));
 const recAsk=()=>{PLANK.forEach(k=>S.ask[k]=clo(DEF.ask[k]))};
-let ASKM='plan',SUBM=false;
-// vlastní výlet platí jen chvíli: po 4 hodinách, druhý den nebo po datu výletu se appka vrátí k doporučením
-if(S.planOn&&(Date.now()-(S.planT||0)>4*36e5||(S.ask.when==='date'&&S.ask.date&&S.ask.date<new Date().toISOString().slice(0,10))||new Date(S.planT||0).toDateString()!==new Date().toDateString()))S.planOn=false;
-if(!(S.ui&&S.ui.home==='old')&&!S.planOn)recAsk();
+const askSet=()=>PLANK.some(k=>k!=='date'&&!(k==='when'&&S.ask.wa)&&JSON.stringify(S.ask[k])!==JSON.stringify(DEF.ask[k]));
+for(const k in DEF.ask)if(S.ask[k]===undefined)S.ask[k]=clo(DEF.ask[k]);
+// dřív byla nálada „pohodová“ předvyplněná, i když ji nikdo nevybral
+if(!S.ui)S.ui={};if(!S.ui.mood2){S.ui.mood2=1;if(S.ask.mood==='p')S.ask.mood='n';(S.presets||[]).forEach(x=>{if(x.a&&x.a.mood==='p')x.a.mood='n'})}
+// starší verze: samostatný vlastní výlet a původní obrazovka
+if(S.planOn&&S.planT)S.askT=S.planT;delete S.planOn;delete S.planT;delete S.planAsk;if(S.ui)['home','mapOff','ok'].forEach(k=>delete S.ui[k]);
+if(!S.askT||Date.now()-S.askT>4*36e5||(S.ask.when==='date'&&S.ask.date&&S.ask.date<iso(new Date()))||iso(new Date(S.askT))!==iso(new Date())){recAsk();if(S.ask.from==='ob')S.ask.from='home'}
+// v úplném seznamu jsou i běžné hospody a kina, názvy skupin tomu odpovídají
+const subA=k=>({restaurace:'Restaurace a hospody',divadla:'Divadla a kina'})[k]||SUB[k];
 const IK=()=>ADULT()?S.profile.intsA:S.profile.ints;
 const KIDONLY=new Set(['pohadky','pohstezky','mazlicci','herny','hriste','dinoparky']);
 let lvlCheck=null;

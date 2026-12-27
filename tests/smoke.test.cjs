@@ -26,7 +26,7 @@ async function boot(state,data=DATA,extra=''){
  await sl(2500);
  return {w,doc:w.document,errs,S:()=>JSON.parse(w.localStorage.getItem('kamdnes.app'))};
 }
-const base=(o={})=>Object.assign({intro:1,onbNo:1,profile:{kids:[{n:'Ema',a:4}],addr:'Praha 4 – Chodov',ll:null,saved:[],walk:5,stroller:false,needs:['w'],budget:0,ints:['zoo','hrady','zamky','rozhledny','jeskyne','farmy','hriste']},hist:[],wish:[],ign:[],snooze:{},znn:[],zn:[],pass:{},data:{last:null},ask:{hrs:6,maxt:45,tr:'car',mood:'p',mode:'any',wx:'sun',env:'auto',cats:[],from:'home',when:'today',date:'',multi:'one',znf:'any',vibe:'any',subs:[]},v:5},o);
+const base=(o={})=>Object.assign({intro:1,onbNo:1,ui:{so:'fit'},profile:{kids:[{n:'Ema',a:4}],addr:'Praha 4 – Chodov',ll:null,saved:[],walk:5,stroller:false,needs:['w'],budget:0,ints:['zoo','hrady','zamky','rozhledny','jeskyne','farmy','hriste']},hist:[],wish:[],ign:[],snooze:{},znn:[],zn:[],pass:{},data:{last:null},ask:{hrs:6,maxt:45,tr:'car',mood:'p',mode:'any',wx:'sun',env:'auto',cats:[],from:'home',when:'today',date:'',multi:'one',znf:'any',vibe:'any',subs:[]},v:5},o);
 
 test('appka se načte bez chyb a doporučí tipy',async()=>{
  const {doc,errs}=await boot(base());
