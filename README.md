@@ -14,7 +14,7 @@ Všechno běží v zařízení, bez AI a bez placených služeb.
   Mají přednost před staženými daty, měsíční stahování je nepřepíše a dostanou je všichni. Formát: `id místa → {oh, price, pa, web, fac, no, gone, v, z}`,
   kde `oh` je zápis OpenStreetMap (`unknown` = pro to období nevíme), `price` cena pro 2 dospělé a 2 děti, `pa` pro jednoho dospělého,
   `fac`/`no` písmena zázemí, která tam jsou / prokazatelně nejsou, `gone: 1` zrušené místo, `v` měsíc ověření a `z` zdroj.
-  Hlášení „Něco nesedí“ přijde e-mailem, po ověření se zapíše sem.
+  Hlášení „Něco nesedí“ pošle skript Google (`repUrl` v `config.js`) e-mailem, po ověření se zapíše sem.
 - **Appka** si data uloží do telefonu. Nová data si vezme po klepnutí na
   „Aktualizovat data“ v záložce Data.
 - **Počasí** z Open-Meteo, jen když je telefon online. Offline se volí ručně.

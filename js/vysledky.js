@@ -81,7 +81,7 @@ const unkRow=p=>{const u=[openTxt(p)===null?'otevírací dobu':'',priceT(p)===nu
 const verTxt=p=>{const o=OPR[p.id],w=o&&o.v?[o.oh?'otevírací doba':'',o.price!=null?'vstupné':''].filter(Boolean):[];return w.length?`${w.join(' a ')} ověřeno ${+o.v.slice(5)}/${o.v.slice(0,4)}`:''};
 // vlakem a autobusem: IDOS dostane jen nejbližší obec, ne název místa (ten nezná) ani adresu domova
 const obecOf=ll=>{let b=null,bd=1e9;for(const x of OBCE){const d=(x.ll[0]-ll[0])**2+((x.ll[1]-ll[1])*.64)**2;if(d<bd){bd=d;b=x}}return b?b.l.replace(/ \(okres .*\)$/,'').split(' – ')[0].replace(/^(Praha) \d+$/,'$1'):''};
-const idosU=(a,b,m)=>{const d=day(),h=Math.max(0,Math.min(1439,Math.round(m)));return `https://idos.cz/vlakyautobusymhdvse/spojeni/?f=${encodeURIComponent(obecOf(a))}&t=${encodeURIComponent(obecOf(b))}&date=${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}&time=${hm(h)}`};
+const idosU=(a,b,m)=>{const d=day(),h=Math.max(0,Math.min(1439,Math.round(m)));return `https://idos.cz/vlakyautobusymhdvse/spojeni/vysledky/?f=${encodeURIComponent(obecOf(a))}&t=${encodeURIComponent(obecOf(b))}&date=${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}&time=${hm(h)}`};
 // tam: odjezd podle voleb; zpět: po obvyklé délce návštěvy, nejpozději tak, aby šlo být doma do konce zvoleného času
 const ptLinks=(p,r,st)=>{const t=r.t||0,ll=[p.lat,p.lon],back=Math.max(depMin()+t+30,Math.min(depMin()+t+p.stay,WEND-t));if(obecOf(st.ll)===obecOf(ll))return `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=transit" target="_blank" rel="noopener" data-rt="${p.id}">Spojení MHD</a>`; // v jedné obci IDOS bez zastávek nepomůže; Google dostane jen cíl
  return `<a href="${idosU(st.ll,ll,depMin())}" target="_blank" rel="noopener" data-rt="${p.id}">Spojení tam</a><a href="${idosU(ll,st.ll,back)}" target="_blank" rel="noopener">Spojení zpět</a>`};
@@ -91,16 +91,32 @@ async function sendTip(p){named(p);const text=`Co takhle ${p.n}? ${p.t.map(subA)
  if(navigator.share){try{await navigator.share({title:p.n,text,url});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(text+' '+url);toast('<b>Tip je zkopírovaný.</b> Vložte ho do zprávy kamarádům.')}
  catch(e){const d=document.createElement('div');d.innerHTML=`<p>Zkopírujte text a vložte ho do zprávy:</p><textarea readonly rows="4" style="width:100%">${esc(text+' '+url)}</textarea>`;sheet('Poslat tip',d);d.querySelector('textarea').select()}}
-// nahlásit chybu: připraví e-mail, odešle ho až uživatel sám
+// nahlásit chybu: odešle se samo přes skript provozovatele (repUrl v config.js). Bez signálu počká v telefonu (REPK) a odejde později.
+// Bez repUrl, nebo když ho skript nepřijme, připraví e-mail, který uživatel odešle sám.
+const REPK='kamdnes.hlaseni',repUrl=()=>String((window.KAMDNES_CONFIG||{}).repUrl||'');
+const repQ=()=>{try{const q=JSON.parse(localStorage.getItem(REPK)||'[]');return Array.isArray(q)?q:[]}catch(e){return []}};
+const repSave=q=>{try{q.length?localStorage.setItem(REPK,JSON.stringify(q.slice(-20))):localStorage.removeItem(REPK)}catch(e){}};
+// 'ok' = přijato, 'no' = skript odmítl (další pokus nepomůže), 'net' = zkusit později
+async function repPost(r){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const x=await fetch(repUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r),credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal});if(!x.ok)return 'net';const j=await x.json();return j.ok?'ok':j.p==='tvar'||j.p==='velikost'?'no':'net'}catch(e){return 'net'}finally{clearTimeout(t)}}
+let REPB=false;
+async function repFlush(){if(REPB||!repUrl()||!navigator.onLine)return;REPB=true;try{for(const r of repQ()){const x=await repPost(r);if(x==='net')break;repSave(repQ().filter(y=>y.h!==r.h))}}finally{REPB=false}}
+window.addEventListener('online',repFlush);setTimeout(repFlush,8000);
 const FIXW=['Místo už neexistuje','Otevírací doba','Vstupné','WC, pes, bezbariérovost','Poloha na mapě','Něco jiného'];
-function reportSheet(p){named(p);const d=document.createElement('div'),W=new Set();
+function reportSheet(p){named(p);const d=document.createElement('div'),W=new Set(),auto=!!repUrl();
  d.innerHTML=`<p style="margin-top:0">Co u místa nesedí?</p><div class="chips">${FIXW.map(x=>`<button type="button" data-rw="${x}" aria-pressed="false">${x}</button>`).join('')}</div>
  <label class="f" for="rtxt">Jak je to správně?</label><textarea id="rtxt" rows="3" style="width:100%" placeholder="Třeba: v zimě mají jen víkendy 10–16"></textarea>
- <p class="sub" style="font-size:13px">Otevře se váš e-mail s předvyplněnou zprávou, odešlete ji sami. Po ověření opravu dostanou všichni uživatelé appky.</p>
- <div class="row2"><a class="go" data-rmail href="#">Připravit e-mail</a><button type="button" class="small" data-rcopy>Zkopírovat text</button></div>`;
+ <input type="text" id="rweb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+ <p class="sub" style="font-size:13px">${auto?'Odešle se jen místo a to, co tu vyplníte. Nic o vás ani o vašem domově. Osobní údaje sem prosím nepište.':'Otevře se váš e-mail s předvyplněnou zprávou, odešlete ji sami.'} Po ověření opravu dostanou všichni uživatelé appky.</p>
+ <p class="sub" id="rerr" style="color:var(--neg)" hidden></p>
+ <div class="row2">${auto?'<button type="button" class="go" data-rsend>Odeslat</button>':'<a class="go" data-rmail href="#">Připravit e-mail</a><button type="button" class="small" data-rcopy>Zkopírovat text</button>'}</div>`;
+ const er=t=>{const e=d.querySelector('#rerr');e.innerHTML=t;e.hidden=!t};
  const msg=()=>`Místo: ${p.n} (${p.okres||''})\nCo nesedí: ${[...W].join(', ')||'neuvedeno'}\nSprávně: ${d.querySelector('#rtxt').value.trim()||'nevím'}\n\nOdkaz: ${mistoU(p)}\nV appce teď: ${openTxt(p)||'otevírací doba neznámá'}; ${priceT(p)||'cena neznámá'}`;
- const upd=()=>{d.querySelector('[data-rmail]').href='mailto:vylet.asistent@email.cz?subject='+encodeURIComponent('Oprava místa: '+p.n)+'&body='+encodeURIComponent(msg())};upd();
+ const mail=()=>'mailto:vylet.asistent@email.cz?subject='+encodeURIComponent('Oprava místa: '+p.n)+'&body='+encodeURIComponent(msg());const upd=()=>{const a=d.querySelector('[data-rmail]');if(a)a.href=mail()};upd();
  d.addEventListener('input',upd);d.addEventListener('click',async e=>{const b=e.target.closest('[data-rw]');if(b){const x=b.dataset.rw;W.has(x)?W.delete(x):W.add(x);b.setAttribute('aria-pressed',String(W.has(x)));upd();return}
+  const o=e.target.closest('[data-rsend]');if(o){const t=d.querySelector('#rtxt').value.trim();if(!W.size&&!t)return er('Vyberte, co nesedí, nebo to napište.');er('');o.disabled=true;o.textContent='Odesílám…';
+   const q={a:'prosteven',h:Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join(''),id:p.id,n:p.n,o:p.okres||'',co:[...W].join(', '),t:t.slice(0,1000),ted:`${openTxt(p)||'otevírací doba neznámá'}; ${priceT(p)||'cena neznámá'}`,web:d.querySelector('#rweb').value};
+   const x=navigator.onLine?await repPost(q):'net';if(x==='no'){o.disabled=false;o.textContent='Odeslat';er(`Odeslat se to nepodařilo. <a href="${esc(mail())}">Poslat e-mailem</a>`);return}
+   if(x==='net')repSave([...repQ(),q]);shclose();toast(x==='ok'?'<b>Díky, odesláno.</b> Po ověření opravu dostanou všichni.':'<b>Hlášení je uložené v telefonu.</b> Odešle se samo, až to půjde.');return}
   const c=e.target.closest('[data-rcopy]');if(c){try{await navigator.clipboard.writeText(msg()+'\n\nPoslat na: vylet.asistent@email.cz');c.textContent='Zkopírováno ✓'}catch(_){c.textContent='Nejde zkopírovat, použijte e-mail'}}});
  sheet('Něco nesedí: '+p.n,d)}
 document.addEventListener('click',e=>{const s=e.target.closest('[data-send]'),f=e.target.closest('[data-rep]');if(!s&&!f)return;e.preventDefault();e.stopPropagation();const p=byId[(s?s.dataset.send:f.dataset.rep)];if(p)s?sendTip(p):reportSheet(p)},true);

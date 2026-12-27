@@ -54,7 +54,7 @@ test('poslat tip a otevřít ho u kamaráda',async()=>{
  assert.deepStrictEqual(err.concat(n.err),[])});
 
 test('nahlásit chybu: předvyplněný e-mail bez osobních údajů',async()=>{
- const {w,doc,x}=await boot(base());x("reportSheet(byId.karlstejn)");doc.querySelector('[data-rw="Otevírací doba"]').click();const t=doc.querySelector('#rtxt');t.value='v zimě jen víkend';t.dispatchEvent(new w.Event('input',{bubbles:true}));
+ const {w,doc,x}=await boot(base());x("window.KAMDNES_CONFIG.repUrl=''");x("reportSheet(byId.karlstejn)");doc.querySelector('[data-rw="Otevírací doba"]').click();const t=doc.querySelector('#rtxt');t.value='v zimě jen víkend';t.dispatchEvent(new w.Event('input',{bubbles:true}));
  const h=decodeURIComponent(doc.querySelector('[data-rmail]').getAttribute('href'));assert.match(h,/^mailto:vylet\.asistent@email\.cz/);assert.match(h,/Karlštejn/);assert.match(h,/Co nesedí: Otevírací doba/);assert.match(h,/v zimě jen víkend/);assert.ok(!/Chodov/.test(h))});
 
 test('připomínka zálohy: až je co ztratit, jde odložit a po záloze zmizí',async()=>{
@@ -70,3 +70,13 @@ test('Na později a Nezajímá: každý telefon svoje, společné jen po zapnut�
  await x("syncMerge(window.__m,{w:SYL('w'),i:SYL('i')})");assert.deepStrictEqual([S().wish.join(),S().ign.join()],['karlstejn','ntm'],'cizí seznam nic nezmění');assert.strictEqual(S().hist.length,1,'výlet přišel');
  x("S.syl={w:0,i:1}");d=x('JSON.parse(JSON.stringify(syData()))');assert.ok(!('wish' in d)&&d.ign.join()==='ntm');
  await x("syncMerge(window.__m,{w:SYL('w'),i:SYL('i')})");assert.deepStrictEqual([S().wish.join(),[...S().ign].sort().join()],['karlstejn','ntm,zoopraha'])});
+
+test('hlášení se odešle samo, bez signálu počká v telefonu a odejde později',async()=>{
+ const {w,doc,x}=await boot(base());x("window.KAMDNES_CONFIG.repUrl='https://script.google.com/x'");const sent=[];let mode='net';w.fetch=async(u,o)=>{if(!/script\.google/.test(u))throw new Error('offline');if(mode==='net')throw new Error('net');sent.push(JSON.parse(o.body));return {ok:true,json:async()=>mode==='no'?{ok:false,p:'tvar'}:{ok:true}}};
+ const send=async()=>{x('reportSheet(byId.karlstejn)');doc.querySelector('[data-rw="Vstupné"]').click();doc.querySelector('#rtxt').value='300 Kč';doc.querySelector('[data-rsend]').click();await sl(60)};
+ x('reportSheet(byId.karlstejn)');doc.querySelector('[data-rsend]').click();await sl(20);assert.ok(!doc.querySelector('#rerr').hidden,'prázdné hlášení neodejde');
+ await send();assert.strictEqual(x('repQ().length'),1,'bez signálu čeká');assert.ok(doc.querySelector('#sheet').hidden);
+ mode='ok';await x('repFlush()');assert.strictEqual(x('repQ().length'),0);assert.strictEqual(sent.length,1);
+ assert.deepStrictEqual(Object.keys(sent[0]).sort(),['a','co','h','id','n','o','t','ted','web']);assert.ok(!/Chodov|50\.03/.test(JSON.stringify(sent[0])));assert.match(sent[0].h,/^[a-z0-9]{24}$/);
+ await send();assert.strictEqual(sent.length,2);assert.strictEqual(x('repQ().length'),0);
+ mode='no';await send();assert.ok(doc.querySelector('#rerr a[href^="mailto:"]'),'odmítnuté nabídne e-mail')});

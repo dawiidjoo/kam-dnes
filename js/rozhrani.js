@@ -392,7 +392,7 @@ $('#wipe').onclick=()=>{if(!confirm('Smazat historii výletů, seznamy (Na pozd�
  Object.assign(S,{hist:[],wish:[],ign:[],snooze:{},zn:[],znn:[],znd:{},zncount:0,pass:{},lvl:1});save();phWipe().then(()=>location.reload())};
 $('#wipeall').onclick=async()=>{if(!confirm('Smazat úplně všechno, včetně profilu, adresy domova, fotek a nastavení? Appka bude jako po první instalaci.'+(SYS?'\n\nTelefon se také odpojí od Sdílení s blízkými a jeho zašifrovaný záznam se smaže ze serveru. Data v ostatních telefonech zůstanou.':'')))return;
  if(SYS&&!await syErase()&&!confirm(SYERR))return;SYX=true;SYS=null;
- try{localStorage.removeItem('kamdnes.app');localStorage.removeItem('kamdnes.sync')}catch(e){}phWipe().then(()=>location.reload())};
+ try{localStorage.removeItem('kamdnes.app');localStorage.removeItem('kamdnes.sync');localStorage.removeItem('kamdnes.hlaseni')}catch(e){}phWipe().then(()=>location.reload())};
 // Posuvné řádky i na počítači: šipky, tažení myší, klávesy (platí pro všechny .hhero/.hscroll v appce)
 const HSEL='.hhero,.hscroll';
 const hsUpd=s=>{const w=s.parentNode;if(!w||!w.classList.contains('hsw'))return;const m=s.scrollWidth-s.clientWidth;w.classList.toggle('canl',s.scrollLeft>4);w.classList.toggle('canr',s.scrollLeft<m-4)};
