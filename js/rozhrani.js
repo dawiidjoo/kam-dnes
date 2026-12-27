@@ -155,7 +155,7 @@ chips($('#vibe'),VIBE,()=>S.ask.vibe,k=>{S.ask.vibe=k;save()});
 const allK=()=>S.ask.cats.length===Object.keys(CAT).length;
 const drawSubs=()=>{const o={};S.ask.cats.forEach(c=>Object.keys(CAT[c][1]).forEach(k=>o[k]=subA(k)));S.ask.subs=S.ask.subs.filter(k=>k in o);$('#subsw').hidden=!S.ask.cats.length||allK();chips($('#subs'),o,()=>S.ask.subs,k=>tog(S.ask.subs,k),true)};
 const drawCats=()=>{const c=S.ask.cats,own=IK().length>=3,every=allK(),b=(k,t,on)=>`<button type="button" data-k="${k}" aria-pressed="${on}">${esc(t)}</button>`;
- $('#cats').innerHTML=(own?b('','Moje zájmy',!c.length):'')+b('*','Všechny druhy',every||!own&&!c.length)+Object.entries(CAT).map(([k,x])=>b(k,x[0],!every&&c.includes(k))).join('')};
+ $('#cats').innerHTML=(own?b('','Moje zájmy',!c.length):'')+Object.entries(CAT).map(([k,x])=>b(k,x[0],!every&&c.includes(k))).join('')+b('*','Všechny druhy',every||!own&&!c.length)};
 $('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,a=S.ask;if(!k)a.cats=[];else if(k==='*')a.cats=IK().length>=3?Object.keys(CAT):[];else{if(allK())a.cats=[];tog(a.cats,k)}save();drawCats();drawSubs()};
 drawCats();drawSubs();
 const catTxt=()=>allK()?'všechny druhy':(S.ask.subs.length?S.ask.subs.map(subA):S.ask.cats.map(c=>CAT[c][0])).join(', ');
@@ -372,7 +372,7 @@ applyTheme();drawThemes();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b){if(b.closest('#sheet'))shclose();show('nast',b.dataset.goto);history.replaceState(null,'','#nast')}});
 function renderData(){
  const n=age(),c=META.counts||{};
- $('#dstat').innerHTML=`<div class="stats"><div><b>${META.generated?dfmt(META.generated):'?'}</b><span>stáří dat: ${n} dní</span></div><div><b>${(META.total||P.length).toLocaleString('cs')}</b><span>známějších míst</span></div>${META.vse?`<div><b>${((META.total||P.length)+META.vse.total).toLocaleString('cs')}</b><span>míst celkem</span></div>`:''}<div><b>${navigator.onLine?'Online':'Offline'}</b><span>stav připojení</span></div></div>`+
+ $('#dstat').innerHTML=`<div class="stats"><div><b>${META.generated?dfmt(META.generated):'?'}</b><span>stáří dat: ${n} dní</span></div><div><b>${(META.total||P.length).toLocaleString('cs')}</b><span>míst s podrobnostmi</span></div>${META.vse?`<div><b>${((META.total||P.length)+META.vse.total).toLocaleString('cs')}</b><span>míst celkem</span></div>`:''}<div><b>${navigator.onLine?'Online':'Offline'}</b><span>stav připojení</span></div></div>`+
  `<div class="note">Data se stahují z OpenStreetMap jednou měsíčně automaticky na serveru. Appka si nová data vezme, když je online, nebo po klepnutí na tlačítko níže. Všechno zdarma.</div>`;
  $('#pkg').innerHTML=Object.entries(CAT).map(([g,[gn,sub]])=>`<tr><td><b>${gn}</b><br><span class="sub" style="font-size:13px">${Object.entries(sub).map(([k,v])=>esc(v)+' '+(c[k]||0)).join(' · ')}</span></td><td>${Object.keys(sub).reduce((x,k)=>x+(c[k]||0),0).toLocaleString('cs')}</td></tr>`).join('')+`<tr><td colspan="2" class="sub" style="font-size:13px">${esc(META.source||'')}</td></tr>`;
 }

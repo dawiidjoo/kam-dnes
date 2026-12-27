@@ -133,6 +133,33 @@ test('skóre: je na kartách, řadí Nejvhodnější a rozpis se přesně sečte
  const b=doc.querySelector('#home .hcard [data-scb]');assert.match(b.textContent,/^\d+ bod/);b.click();assert.match(doc.querySelector('#sht').textContent,/^Skóre: /);assert.ok(doc.querySelector('#shb .sum').textContent.includes(b.textContent));
  assert.ok(doc.querySelector('.item [data-scb]'));assert.deepStrictEqual(x.errs,[]);x.close();
 });
+test('mimo zájmy: nikdy na první příčce, i když je vybráno víc druhů nebo je místo na později; v bodech je to vidět',async()=>{
+ const x=await boot({state:{profile:PR({budget:0,ints:[],intsA:['hrady','zamky','rozhledny']}),ask:AS({maxt:60,hrs:8})}}),{ev}=x.w.T,S=ev('S'),inn=r=>r.p.t.some(k=>['hrady','zamky','rozhledny'].includes(k));
+ for(const [cats,multi] of [[[],'one'],[Object.keys(ev('CAT')),'one'],[['kultura'],'one'],[Object.keys(ev('CAT')),'two']]){S.ask.cats=cats;S.ask.multi=multi;
+  S.wish=ev('NEAR').filter(r=>!inn(r)).slice(0,5).map(r=>r.p.id);await ev('run()');const ok=ev('FITR').ok,B=ev('BEST');
+  assert.ok(inn(B[0])&&inn(ok[0]),cats.length+multi);if(multi==='one'){const l=ok.slice(3).filter(r=>!S.wish.includes(r.p.id)).map(inn);assert.ok(l.lastIndexOf(true)<l.indexOf(false)||!l.includes(false),'nejdřív zájmy')}}
+ S.ask.multi='one';S.ask.cats=Object.keys(ev('CAT'));S.wish=[];await ev('run()');const o=ev('FITR').ok.find(r=>!inn(r));assert.ok(ev('scSplit')(o.p).b.some(([v,t])=>v===-30&&/mimo vaše zájmy/.test(t)));
+ S.ask.cats=['jidlo'];await ev('run()');assert.ok(ev('FITR').ok.length>20&&!ev('FITR').ok[0].out,'vybraná skupina bez zájmů se nesráží');
+ const ch=[...x.doc.querySelectorAll('#cats button')].map(b=>b.dataset.k);assert.strictEqual(ch.at(-1),'*');assert.strictEqual(ch[0],'');
+ assert.deepStrictEqual(x.errs,[]);x.close();
+});
+test('zájmy dospělých: když jede rodina bez dětí a dospělí nic nastaveného nemají, platí rodinné bez čistě dětských míst',async()=>{
+ const x=await boot({state:{profile:PR({kids:[{n:'Eda',a:3}],ints:['hrady','zamky','rozhledny','hriste'],intsA:[]}),ask:AS({who:'adults',off:['k:Eda'],maxt:60})}}),{ev}=x.w.T;
+ assert.deepStrictEqual([...ev('IK()')],['hrady','zamky','rozhledny']);ev("S.profile.intsA=['muzea']");assert.deepStrictEqual([...ev('IK()')],['muzea']);x.close();
+});
+test('učení: známka 3 ani hromadný zápis nejsou špatné hodnocení, nedávno nelíbené klesne, smajlíky jen od dětí, které jedou',async()=>{
+ const x=await boot({state:{profile:PR({kids:[{n:'Eda',a:3},{n:'Ota',a:9}],budget:0,ints:['hrady','zamky','rozhledny'],intsA:[]}),ask:AS({who:'kids',maxt:60,hrs:8})}}),{ev}=x.w.T,S=ev('S'),B=ev('FITR').ok.slice(0,3).map(r=>r.p),p=B[0];
+ const pts=h=>{S.hist=h;ev('igCount()');return ev('scSplit')(p).s},n0=pts([]),old='2025-06-01',now='2026-06-08';
+ assert.strictEqual(pts([{p:p.id,d:old,r:3,again:false,src:'znamky'}]),n0-16);assert.strictEqual(pts([{p:p.id,d:old,r:3,again:false}]),n0-16);
+ assert.strictEqual(pts([{p:p.id,d:old,r:1,again:false}]),n0-27);assert.strictEqual(pts([{p:p.id,d:now,r:1,again:false}]),n0-27);assert.strictEqual(pts([{p:p.id,d:old,r:5,again:true}]),n0);
+ const like=h=>{S.hist=h;ev('igCount()');return Object.keys(ev('LIKE')).length};assert.strictEqual(like(B.map(q=>({p:q.id,d:old,r:3,src:'znamky'}))),0);assert.ok(like(B.map(q=>({p:q.id,d:old,r:5})))>0);
+ S.hist=[];S.pass={Ota:Object.fromEntries(B.map(q=>[q.id,3]))};ev('igCount()');assert.ok(Object.keys(ev('KLIKE')).length);S.ask.off=['k:Ota'];ev('igCount()');assert.strictEqual(Object.keys(ev('KLIKE')).length,0);
+ assert.deepStrictEqual(x.errs,[]);x.close();
+});
+test('mapa celé ČR ukáže jen opravdu známá místa',async()=>{
+ const x=await boot({state:{profile:PR({}),ask:AS({})}}),{ev}=x.w.T;await click(x,'#allp',200);const n=ev('ALL').getLayers().length;
+ assert.ok(n>=20&&n<1500&&n<ev('P').length,'počet '+n);assert.match(x.doc.querySelector('#mapnote').textContent,/ známějších míst/);await click(x,'#allp',100);assert.deepStrictEqual(x.errs,[]);x.close();
+});
 test('blízkost: u jídla rozhoduje víc než u ostatních míst a štítek říká důvod',async()=>{
  const x=await boot({});const r=x.w.T.ev(`(()=>{ANYK=true;const b=BEST[0].p,near=start().ll,mk=(t,d)=>({...b,id:'t'+t+d,t:[t],lat:near[0]+d,lon:near[1]});const s=(t,d)=>score(mk(t,d),near,[]).s;return {food:s('sladke',.02)-s('sladke',.15),hrad:s('hrady',.02)-s('hrady',.15),top:BEST[0].s===Math.max(...BEST.map(x=>x.s))&&/^náš nejlepší tip/.test(BEST[0].lab),lab:labWhy({why:[[13,'blízko, 10 min cesty'],[14,'baví vás: zámky'],[12,'novinka']]})}})()`);
  assert.ok(r.hrad>=3,'hrad '+r.hrad);assert.ok(r.top,'štítek má první karta');assert.ok(r.food>=r.hrad+3,JSON.stringify(r));assert.strictEqual(r.lab,': blízko a podle zájmů');assert.deepStrictEqual(x.errs,[]);x.close();
@@ -160,7 +187,7 @@ test('tipy se vybírají i z úplného seznamu, známější místa mají předn
 });
 test('bez stažených souborů tipy fungují dál jen ze známějších míst',async()=>{
  const x=await boot({fail:true,state:{profile:prof,ask:ASK}});assert.ok(x.w.T.MORE().all.length>5);assert.ok(!x.w.T.MORE().all.some(r=>r.p.x));
- assert.ok(x.req.filter(u=>/vse/.test(u)).length<=6,'každý soubor nejvýš jednou, ne dokola');assert.match(x.doc.querySelector('.status').textContent,/jen známější místa/);assert.deepStrictEqual(x.errs,[]);x.close();
+ assert.ok(x.req.filter(u=>/vse/.test(u)).length<=6,'každý soubor nejvýš jednou, ne dokola');assert.match(x.doc.querySelector('.status').textContent,/zatím jen část míst/);assert.deepStrictEqual(x.errs,[]);x.close();
 });
 test('dvojníci: kavárna u zámku není dvojník, socha u zámku ano',async()=>{
  const x=await boot(),f=(n,t,d)=>({p:{n,t:[t],lat:LL[0]+d,lon:LL[1]}});

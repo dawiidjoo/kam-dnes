@@ -162,6 +162,7 @@ if(S.planOn&&S.planT)S.askT=S.planT;delete S.planOn;delete S.planT;delete S.plan
 if(!S.askT||Date.now()-S.askT>4*36e5||(S.ask.when==='date'&&S.ask.date&&S.ask.date<iso(new Date()))||iso(new Date(S.askT))!==iso(new Date())){recAsk();if(S.ask.from==='ob')S.ask.from='home'}
 // v úplném seznamu jsou i běžné hospody a kina, názvy skupin tomu odpovídají
 const subA=k=>({restaurace:'Restaurace a hospody',divadla:'Divadla a kina'})[k]||SUB[k];
-const IK=()=>ADULT()?S.profile.intsA:S.profile.ints;
 const KIDONLY=new Set(['pohadky','pohstezky','mazlicci','herny','hriste','dinoparky']);
+// kdo nemá pro dospělé (nebo pro děti) nastavené žádné zájmy, tomu platí ty druhé; pro dospělé bez čistě dětských míst
+const IK=()=>{const p=S.profile;return ADULT()?(p.intsA.length?p.intsA:p.ints.filter(k=>!KIDONLY.has(k))):p.ints.length?p.ints:p.intsA};
 let lvlCheck=null;

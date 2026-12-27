@@ -94,7 +94,7 @@ function applyImport(files){
  let ok=[],miss=[];
  for(const [fn,text] of files)for(const it of parse(fn,text)){
   const p=match(it.name,it.ll);if(!p){miss.push(it.name||'(bez názvu)');continue}
-  if(it.k==='hist'){if(!S.hist.some(h=>h.p===p.id&&h.src))S.hist.push({p:p.id,d:/^\d{4}-\d\d-\d\d$/.test(it.d||'')?it.d:ago(365),r:it.r||4,again:(it.r||4)>=4,src:fn});S.wish=S.wish.filter(x=>x!==p.id)}
+  if(it.k==='hist'){if(!S.hist.some(h=>h.p===p.id&&h.src))S.hist.push({p:p.id,d:/^\d{4}-\d\d-\d\d$/.test(it.d||'')?it.d:ago(365),r:it.r||4,again:(it.r||4)>=4,src:fn,...(it.r?{}:{nr:1})});S.wish=S.wish.filter(x=>x!==p.id)}
   else if(!S.wish.includes(p.id)&&!S.hist.some(h=>h.p===p.id))S.wish.push(p.id);
   ok.push([it.name,p.n,it.k])}
  save();renderHist();

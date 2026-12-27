@@ -54,7 +54,7 @@ select,input[type=text],input[type=password],input[type=search],input[type=numbe
 .more[open]>summary::before{content:"–"}
 .mapbox{position:relative;background:var(--card);border-radius:20px;padding:10px;box-shadow:var(--shadow)}
 svg#map{display:block;width:100%;height:auto}
-.mapnote{position:absolute;left:20px;bottom:14px;font-size:13px;color:var(--mut)}
+.mapnote{position:absolute;z-index:500;left:20px;bottom:40px;max-width:calc(100% - 40px);font-size:13px;color:var(--mut);background:var(--card);padding:3px 9px;border-radius:9px}.mapnote:empty{display:none}
 .res{display:grid;gap:14px;margin-top:20px}
 .item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;background:var(--card);border-radius:20px;padding:18px;cursor:pointer;box-shadow:var(--shadow);border:2px solid transparent}
 .item.on{border-color:var(--sun)}

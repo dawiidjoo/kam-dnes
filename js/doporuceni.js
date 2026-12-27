@@ -19,10 +19,18 @@ const znOwned=()=>{const s2=new Set(S.znn.map(n=>'#'+n));S.zn.forEach(id=>{const
 // učení lze vypnout celé i po zdrojích (Nastavení → Jak se appka učí)
 if(S.profile.kidLearn===false){S.learn=Object.assign(S.learn||{},{kids:false});S.profile.kidLearn=true}
 const LRN=k=>{const l=S.learn||{};return l.all!==false&&l[k]!==false};
-let IGC={},LIKE={},KLIKE={};const igCount=()=>{IGC={};S.ign.forEach(id=>{const p=byId[id];p&&p.t.forEach(k=>IGC[k]=(IGC[k]||0)+1)});
+let IGC={},LIKE={},KLIKE={};
+// zájmy pro dnešek: se zvolenou skupinou jen ty z ní (a ručně vybrané druhy); null = o zájmy teď nejde (žádné nejsou, nebo je vybrané něco úplně jiného)
+let WANT=null;const wantSet=()=>{const a=S.ask,ik=IK().filter(k=>!a.cats.length||a.cats.includes(SUBCAT[k]));WANT=ik.length?new Set([...ik,...a.subs]):null};
+// restaurace jako vedlejší druh nestačí (pivovar s restaurací je pořád pivovar), leda když si ji uživatel vybral
+const hits=(p,set)=>p.t.filter((k,i)=>(i===0||k!=='restaurace'||S.ask.cats.length>0)&&set.has(k));
+const outInt=p=>!!WANT&&!hits(p,WANT).length;
+// návštěva bez skutečné známky (hromadný zápis podle turistických známek, import) neříká, jestli se tam líbilo
+const rated=h=>+h.r>0&&!h.nr&&h.src!=='znamky';
+const igCount=()=>{wantSet();IGC={};S.ign.forEach(id=>{const p=byId[id];p&&p.t.forEach(k=>IGC[k]=(IGC[k]||0)+1)});
  // učení z hodnocení: průměrná známka podobných míst (3 = neutrální)
- KLIKE={};if(S.profile.kidLearn!==false&&LRN('kids'))for(const my of Object.values(S.pass||{}))for(const[id,v]of Object.entries(my)){const p=byId[id];if(!p||!v)continue;p.t.forEach(k=>{const o=KLIKE[k]||(KLIKE[k]={s:0,n:0});o.s+=[0,1,.3,-1][v];o.n++})}
- LIKE={};if(LRN('rate'))S.hist.forEach(h=>{const p=byId[h.p];if(!p||!h.r)return;p.t.forEach(k=>{const o=LIKE[k]||(LIKE[k]={s:0,n:0});o.s+=(+h.r-3);o.n++})})};
+ KLIKE={};if(S.profile.kidLearn!==false&&LRN('kids')){const go=new Set(KIN().map(k=>k.n));for(const[kid,my]of Object.entries(S.pass||{}))if(go.has(kid))for(const[id,v]of Object.entries(my||{})){const p=byId[id];if(!p||!v)continue;p.t.forEach(k=>{const o=KLIKE[k]||(KLIKE[k]={s:0,n:0});o.s+=[0,1,.3,-1][v];o.n++})}}
+ LIKE={};if(LRN('rate'))S.hist.forEach(h=>{const p=byId[h.p];if(!p||!rated(h))return;p.t.forEach(k=>{const o=LIKE[k]||(LIKE[k]={s:0,n:0});o.s+=(+h.r-3);o.n++})})};
 // druhy míst, kde se vstup obvykle platí (cenu v datech většinou nemáme)
 const TYPPAID=new Set(['muzea','zamky','hrady','zoo','safari','akvaria','technika','science','atrakce','dinoparky','plavby','lyze','herny','hvezdarny','skanzeny','jeskyne','zeleznice','bobovky','lanovky','koruny','koupaliste','divadla','hry']);
 // drobná místa: samotná moc nejsou cíl výletu, proto jdou v tipech za ostatní (výběr konkrétního druhu je ukáže všechna stejně)
@@ -43,9 +51,9 @@ function score(p,ll,closedOut){
  const no=(w,c)=>{closedOut&&closedOut.push([p,w,t,c]);return null};
  // Nezajímá a Dnes ne: v nabídce vůbec nejsou, ani po výběru skupiny; najít je jde podle názvu a vrátit z karty nebo z Moje místa
  if(S.ign.includes(p.id)||S.snooze[p.id]&&S.snooze[p.id]>=iso(day()))return null;
- // bez zvolené skupiny platí zájmy z nastavení: druhy míst, které nebaví, se nenabízí (kromě seznamu Na později);
- // restaurace jako vedlejší druh nestačí (pivovar s restaurací je pořád pivovar)
- if(!kind&&!ANYK&&IK().length>=3&&!p.t.some((k,i)=>(i===0||k!=='restaurace')&&IK().includes(k))&&!S.wish.includes(p.id)){if(a.maxt==null||t<=a.maxt)REJ.int++;return null}
+ // bez zvolené skupiny platí zájmy z nastavení: druhy míst, které nebaví, se nenabízí (kromě seznamu Na později)
+ const out=outInt(p);
+ if(!kind&&!ANYK&&out&&IK().length>=3&&!S.wish.includes(p.id)){if(a.maxt==null||t<=a.maxt)REJ.int++;return null}
  // limit cesty tam je pevný (s dětmi v autě se nepřetahuje); o kousek delší jen na vyžádání
  if(a.maxt!=null&&t>a.maxt){if(t<=a.maxt+15)OVERT++;if(MNEXT!=null&&t<=MNEXT)REJ.far++;if(!TOL||t>a.maxt+15)return null}
  const avail=a.hrs*60;
@@ -81,8 +89,9 @@ function score(p,ll,closedOut){
  if(ik.length){const n=Math.max(...ik.map(k=>IGC[k]));add(-Math.min(24,n*4),'podobná místa často skrýváte ('+ik.map(k=>SUB[k].toLowerCase()).join(', ')+')')}
  {const pf=LRN('duel')&&S.pref||{},ks=p.t.filter(k=>Math.abs(pf[k]||0)>=2);if(ks.length){const v=Math.max(-8,Math.min(8,Math.round(ks.reduce((x,k)=>x+pf[k],0)/ks.length*1.5)));if(v>=3)add(v,'v soubojích vybíráte: '+ks.filter(k=>pf[k]>0).map(k=>SUB[k].toLowerCase()).join(', '));else if(v<=-3)add(v,null,'v soubojích podobná místa nevybíráte')}}
  if(p.zn&&!hasZn(p))add(a.znf==='new'?10:4,'turistická známka, kterou ještě nemáte');
- const hit=p.t.filter(k=>IK().includes(k));
+ const hit=WANT?hits(p,WANT).filter(k=>IK().includes(k)):[];
  if(hit.length)add(Math.min(2,hit.length)*14,'baví vás: '+hit.map(k=>SUB[k].toLowerCase()).join(', '));
+ else if(out&&IK().length>=3)add(-30,null,'mimo vaše zájmy');
  if(MOODW[a.mood]&&p.m.includes(a.mood))add(14,MOODW[a.mood]);
  const ages=ADULT()?[]:KIN().map(k=>+k.a).filter(x=>!isNaN(x)),young=ages.length?Math.min(...ages):99;
  if(p.age>young)add(-20,'spíš pro starší děti (od '+p.age+' let)');
@@ -90,7 +99,7 @@ function score(p,ll,closedOut){
  if(wt>WALK)add(-20,'celkem asi '+km1(wt)+' km pěšky, víc než zvládnete');
  if(p.climb>=150&&young<6)add(-8,'stoupání '+p.climb+' m');
  if(!p.st&&kocar())add(-20,'s kočárkem obtížné');
- if(ADULT()&&p.t.every(k=>KIDONLY.has(k))&&!IK().some(k=>p.t.includes(k)))add(-18,'spíš pro děti');
+ if(ADULT()&&p.t.some(k=>KIDONLY.has(k))&&p.t.every(k=>KIDONLY.has(k)||SUBCAT[k]==='jidlo')&&!IK().some(k=>p.t.includes(k)))add(-18,'spíš pro děti');
  // potřeby: u míst s údaji o vybavení chybějící věc výrazně ubírá, u míst bez údajů jen trochu (nevíme)
  const fk=p.cur||!!p.fac,miss=fk?pr.needs.filter(n=>!p.fac.includes(n)):[],unk=fk?0:pr.needs.length,ok=pr.needs.filter(n=>p.fac.includes(n));
  if(unk)add(-3*unk,null,'zázemí, které potřebujete, neznáme');
@@ -120,11 +129,11 @@ function score(p,ll,closedOut){
  {const x=Math.min(1,t/Math.max(45,a.maxt!=null?a.maxt:a.hrs*20));add(Math.max(-14,16-(SUBCAT[p.t[0]]==='jidlo'?32:16)*x),t<=30?'blízko, '+fmt(t)+' cesty':null,'vzdálenost, '+fmt(t)+' cesty')}
  const v=S.hist.filter(h=>h.p===p.id).sort((x,y)=>y.d.localeCompare(x.d));
  const last=v[0],days=last?(Date.now()-new Date(last.d+'T12:00').getTime())/864e5:null;
- const avg=v.length?v.reduce((x,h)=>x+ +h.r,0)/v.length:0,good=v.length&&avg>=4&&v.some(h=>h.again);
+ const rv=v.filter(rated),avg=rv.length?rv.reduce((x,h)=>x+ +h.r,0)/rv.length:null,good=avg>=4&&rv.some(h=>h.again),bad=avg!=null&&avg<3;
  if(a.mode==='new'){v.length?add(-35,'už navštíveno'):add(25,'tady ještě nemáte návštěvu')}
- else if(a.mode==='old'){if(!v.length)add(-25,null,'tady ještě nemáte návštěvu');else if(good&&days>60)add(30,'osvědčené: vaše hodnocení '+avg.toFixed(1).replace('.',',')+' z 5');else if(good)add(5,'navštíveno nedávno');else add(-20,'minule se moc nelíbilo')}
- else{if(!v.length)add(12,'novinka');else if(good&&days>60)add(12,'osvědčené místo');else if(days<60)add(-10,'navštíveno nedávno');else if(!good)add(-15,'minule se moc nelíbilo')}
- return {p,s:Math.round(s),t,why,visited:v.length,pen:th?th.v+th.small:0};
+ else if(a.mode==='old'){if(!v.length)add(-25,null,'tady ještě nemáte návštěvu');else if(bad)add(-20,'minule se moc nelíbilo');else if(good&&days>60)add(30,'osvědčené: vaše hodnocení '+avg.toFixed(1).replace('.',',')+' z 5');else add(5,days<60?'navštíveno nedávno':'už navštíveno')}
+ else{if(!v.length)add(12,'novinka');else if(bad)add(-15,'minule se moc nelíbilo');else if(days<60)add(-10,'navštíveno nedávno');else if(good)add(12,'osvědčené místo');else add(-4,'už navštíveno')}
+ return {p,s:Math.round(s),t,why,visited:v.length,out,pen:th?th.v+th.small:0};
 }
 // skoro stejná místa (Berounský medvěd a Medvědárium, hrad a jeho vyhlídka): nekombinovat, nenabízet dvakrát
 const GEN=new Set('rozhledna rozhledny hrad hradu zamek zamku zricenina zriceniny muzeum muzea kostel kostela kaple klaster rybnik rybniky prirodni pamatka rezervace vyhlidka vyhlidky stezka stezky naucna naucne svateho svate svatych panny marie park parku skala skaly skalni vrch kopec horni dolni velky velka maly mala stary stara novy nova jezero udoli potok zoopark pivovar restaurace farma minizoo kavarna cukrarna cafe coffee pekarna pizzeria pizza hospoda hostinec bistro vinarna cajovna zmrzlina hriste detske koupaliste studanka pramen socha pomnik kapli krizek galerie obora'.split(' '));
@@ -204,8 +213,8 @@ function drawMap(fit){
   if(!soNear())LATER.slice(0,1000).forEach(x=>dot(x[0],false));MORE.all.slice(RES.length,3000).forEach(r=>dot(r.p,true))}
  L.marker(st.ll,{icon:pinIcon('',false,'home'),zIndexOffset:500}).bindTooltip(esc(st.n),{permanent:true,direction:'right',className:'mtip'}).addTo(LAY);
  RES.forEach((r,i)=>{L.marker([r.p.lat,r.p.lon],{icon:pinIcon(i+1,SEL===r.p.id),zIndexOffset:SEL===r.p.id?1000:0}).bindTooltip(esc(r.p.n)).on('click',()=>pick(r.p.id,true)).addTo(LAY)});
- if(fit&&pts.length>1){MAPFIT=pts;MAP.fitBounds(pts,{padding:[40,40],maxZoom:11})}
- $('#mapnote').textContent='';
+ if(fit&&pts.length>1){MAPFIT=pts;if(!allOn)MAP.fitBounds(pts,{padding:[40,40],maxZoom:11})}
+ if(!allOn)$('#mapnote').textContent='';
  try{hmStrip()}catch(e){}
 }
 // klik na název: ukáže místo na mapě (mapu případně zapne)
